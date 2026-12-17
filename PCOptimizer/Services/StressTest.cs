@@ -48,7 +48,8 @@ public static class StressTest
         return (0, 0, 100);
     }
 
-    private static void Burn(CancellationToken ct)
+    internal static int Target(double seconds,bool gradual)=>gradual?Math.Clamp(20+2*(int)seconds,20,100):100;
+    private static void Burn(CancellationToken ct,System.Diagnostics.Stopwatch clock,bool gradual)
     {
         // floating-point + SIMD work that keeps the core's execution units busy (like a light Prime95 / Cinebench load)
         var a = new Vector<double>(1.000001);
@@ -57,17 +58,24 @@ public static class StressTest
         double x = 1.0;
         while (!ct.IsCancellationRequested)
         {
-            for (int i = 0; i < 200_000; i++)
+            var start=clock.ElapsedMilliseconds;
+            int active=Target(clock.Elapsed.TotalSeconds,gradual);
+            do
             {
-                acc = acc * a + b;
-                acc = Vector.SquareRoot(Vector.Abs(acc)) + b;
-                x = Math.Sqrt(x * 1.0000001 + 0.5) + Math.Sin(x);
-            }
+                for (int i = 0; i < 20000; i++)
+                {
+                    acc = acc * a + b;
+                    acc = Vector.SquareRoot(Vector.Abs(acc)) + b;
+                    x = Math.Sqrt(x * 1.0000001 + 0.5) + Math.Sin(x);
+                }
+            }while(!ct.IsCancellationRequested && clock.ElapsedMilliseconds-start<active);
+            int rest=100-(int)(clock.ElapsedMilliseconds-start);
+            if(rest>0)ct.WaitHandle.WaitOne(rest);
         }
         GC.KeepAlive(acc); GC.KeepAlive(x);
     }
 
-    public static async Task<StressResult> RunAsync(TimeSpan duration, IProgress<StressSample> progress, CancellationToken ct)
+    public static async Task<StressResult> RunAsync(TimeSpan duration, IProgress<StressSample> progress, CancellationToken ct,bool gradual=true)
     {
         if (Running) throw new InvalidOperationException("A stress test is already running.");
         Running = true;
@@ -81,18 +89,18 @@ public static class StressTest
             var initial=await Task.Run(TemperatureService.ReadCelsius);
             if(initial==null||initial>=SafetyStopC)return new StressResult("Test not started",initial==null?"Temperature sensor unavailable.":"Let the laptop cool down first.",false,samples);
             await Task.Run(Counters);
+            var clock=System.Diagnostics.Stopwatch.StartNew();
             for (int i = 0; i < Environment.ProcessorCount; i++)
             {
-                var t = new Thread(() => Burn(stop.Token)) { IsBackground = true, Priority = ThreadPriority.BelowNormal, Name = "PCOptimizer stress " + i };
+                var t = new Thread(() => Burn(stop.Token,clock,gradual)) { IsBackground = true, Priority = ThreadPriority.BelowNormal, Name = "PCOptimizer stress " + i };
                 threads.Add(t); t.Start();
             }
-            var start = DateTime.UtcNow;
-            while (DateTime.UtcNow - start < duration && !stop.IsCancellationRequested)
+            while (clock.Elapsed < duration && !stop.IsCancellationRequested)
             {
                 try { await Task.Delay(1000, stop.Token); } catch (OperationCanceledException) { break; }
                 var (load, perf, limit) = await Task.Run(Counters);
                 double? temp = await Task.Run(TemperatureService.ReadCelsius);
-                var smp = new StressSample((int)(DateTime.UtcNow - start).TotalSeconds, load, baseMhz * perf / 100.0, limit, temp);
+                var smp = new StressSample((int)(clock.Elapsed).TotalSeconds, load, baseMhz * perf / 100.0, limit, temp);
                 samples.Add(smp);
                 progress.Report(smp);
                 if(temp==null){stoppedBy="Stopped because temperature readings are unavailable.";break;}
@@ -106,7 +114,10 @@ public static class StressTest
             await Task.Run(()=>{foreach (var t in threads)t.Join(2000);});
             Running = false;
         }
-        return Analyse(samples, stoppedBy);
+        if(!gradual)return Analyse(samples,stoppedBy);
+        var steady=samples.Where(x=>x.Second>40).ToList();
+        var result=Analyse(steady,stoppedBy);
+        return result with { Samples=samples, Details="Gradual start. Analysis excludes the first 40 seconds. "+result.Details };
     }
 
     private static StressResult Analyse(List<StressSample> s, string stoppedBy)

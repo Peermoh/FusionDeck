@@ -12,20 +12,20 @@
 
 ## Install on Windows
 
-1. Open [Releases](https://github.com/Peermoh/PCOptimizer/releases). Under **Assets**, download **PCOptimizer-2.47.4-app.zip** for 64-bit Intel or AMD Windows. The source archives are for developers.
+1. Open [Releases](https://github.com/Peermoh/PCOptimizer/releases). Under **Assets**, download **PCOptimizer-2.48.0-app.zip** for 64-bit Intel or AMD Windows. The source archives are for developers.
 2. Verify the ZIP before opening it. In PowerShell, from your download folder, run the command below and compare the result with the published hash.
 3. Right-click the ZIP, select **Extract All** and choose a permanent folder. The app includes its .NET runtime.
 4. Open **PCOptimizer.exe**. It requests administrator access for system controls. **This build is unsigned.** Only proceed if you trust the source. If Windows blocks it, leave protections enabled.
-5. Check **Settings → About PC Optimizer** for version **2.47.4** and the running file path. You can create a desktop shortcut there.
+5. Check **Settings → About PC Optimizer** for version **2.48.0** and the running file path. You can create a desktop shortcut there.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PCOptimizer-2.47.4-app.zip
+Get-FileHash -Algorithm SHA256 .\PCOptimizer-2.48.0-app.zip
 ```
 
-Expected SHA-256 for the 2.47.4 app ZIP
+Expected SHA-256 for the 2.48.0 app ZIP
 
 ```text
-7152A32E20CFAF83270A92FE26B15B5B47BA9291F9E575CA1AE6E2943FEE5989
+A11AB1F78CBBADA099BC32FECDE5124D9C0B5DF569E314AE25C20DA1D633C988
 ```
 
 A matching hash confirms that the bytes match this release. It does not authenticate the publisher.
@@ -48,11 +48,17 @@ Automatic review is optional under **Settings → General**. It waits at least t
 | Identify large files | Disk & Tools → Large files | Pick a drive or folder and review up to 200 results by size. |
 | Compare power settings | Performance → Power plan | See the active plan and review a change before applying it. |
 | Track a game or battery | Performance → Game history or Battery history | Review recorded sessions and export history. Battery samples accumulate while the app runs. |
-| See network use | Network → Live app traffic | Start the monitor to chart established TCP connections by process. |
+| See network use | Network → Live app traffic | Choose a process for the graph and bars. Switch live speeds to Top 8 to compare active processes. |
 | Limit background transfers | Network → App bandwidth | Apply Windows upload caps or opt into the download driver. |
 | Check drivers | System Info → Driver updates | Review offers from the checked catalogs. Coverage varies by device. |
 | Change laptop controls | Device Control or Fans & Thermals | Availability depends on firmware and drivers. Unsupported controls are disabled. |
 | Keep stats visible | Press **Ctrl+Alt+G** | Toggle the desktop gadget. **Ctrl+Alt+T** toggles click-through. |
+
+## Performance controls
+
+**Performance → Windows tweaks** lets you select Game Mode, taskbar animation, transparency and the gameplay capture buffer. Choose On or Off and confirm. Undo restores the original preference. Startup apps and Power mode open their own in-app sections. The seven advanced links are clearly marked as Windows Settings.
+
+**Fans & Thermals → CPU stress test** starts at 20% worker duty by default and ramps to 100% over 40 seconds. Immediate mode is optional. Actual CPU use varies. The test stops at 98 °C or on loss of temperature readings. Use the same profile and duration for comparisons. Hardware testing is still needed across systems.
 
 ## Optional components and limits
 

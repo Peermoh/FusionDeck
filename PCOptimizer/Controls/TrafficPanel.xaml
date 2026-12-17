@@ -3,13 +3,15 @@
 <StackPanel Orientation="Horizontal" Margin="0,6,0,4"><TextBlock FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource AccentLightBrush}" FontSize="20" Margin="0,0,9,0" VerticalAlignment="Center" Text="&#xE9D9;"/><TextBlock Style="{StaticResource H2}" Tag="Jump:Live app traffic" Text="Live app traffic"/></StackPanel>
 <WrapPanel><Button x:Name="Watch" Click="Monitor" Content="Start monitor"/>
 <TextBlock Style="{StaticResource Sub}" Margin="10,5" Text="IPv4 + IPv6 TCP   /   excludes UDP, QUIC and short connections"/></WrapPanel>
-<WrapPanel><ComboBox Name="HistoryApp" Width="224" SelectionChanged="Graph" Margin="0,5,8,5"/>
+<WrapPanel><TextBlock Text="Graph by process and PID" VerticalAlignment="Center" Margin="0,0,8,0"/><ComboBox Name="HistoryApp" Width="224" SelectionChanged="Graph" Margin="0,5,8,5"/>
 <TextBlock Text="Down" Foreground="{DynamicResource AccentLightBrush}" Margin="6,8"/>
 <TextBlock Text="Up" Foreground="{DynamicResource WarnBrush}" Margin="6,8"/>
 <Button Content="Clear history" Click="ClearHistory"/></WrapPanel>
 <c:Trend x:Name="HistoryPlot" Height="100"/>
 <TextBlock Name="HistoryStatus" Style="{StaticResource Sub}" TextWrapping="Wrap" Text="Start monitoring to collect local app history. Leaving Network stops sampling."/>
-<TextBlock x:Name="Note" Style="{StaticResource Sub}"/>
+<WrapPanel Margin="0,8,0,4"><TextBlock Text="Live speeds" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0"/>
+<ComboBox x:Name="Scope" Width="210" SelectedIndex="0" SelectionChanged="ScopeChanged"><ComboBoxItem Content="Selected process only"/><ComboBoxItem Content="Top 8 active processes"/></ComboBox></WrapPanel>
+<TextBlock x:Name="Note" TextWrapping="Wrap" Style="{StaticResource Sub}"/>
 <StackPanel x:Name="Bars"/>
 <StackPanel Orientation="Horizontal" Margin="0,6,0,4"><TextBlock FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource AccentLightBrush}" FontSize="20" Margin="0,0,9,0" VerticalAlignment="Center" Text="&#xEC4A;"/><TextBlock Style="{StaticResource H2}" Tag="Jump:App bandwidth" Text="App bandwidth" /></StackPanel>
 <TextBlock FontWeight="SemiBold" Text="Windows upload limit" Margin="0,8,0,4"/>
@@ -27,6 +29,7 @@
 <TextBlock FontWeight="SemiBold" Text="Download limits   /   PC Optimizer Network" Margin="0,14,0,4"/>
 <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Text="Cap background apps to leave room for games or streaming. Choose a priority app to activate the cap only while that app runs. Limits end on exit."/>
 <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Text="Up to 32 established TCP connections per app, checked every second. Short transfers, QUIC, UDP and local loopback traffic can bypass the limit. Actual speed varies." Margin="0,4"/>
+<TextBlock TextWrapping="Wrap" Style="{StaticResource Sub}" Text="The built-in library calculates the rate. WinDivert lets Windows hold incoming TCP data for pacing. Live monitoring, upload caps and direct downloads work without this driver."/>
 <WrapPanel><Button Name="SetupDriver" Click="InstallDriver" Content="Set up download control"/><TextBlock Name="DriverState" VerticalAlignment="Center" Margin="8,0" TextWrapping="Wrap"/></WrapPanel>
 <WrapPanel Name="Limits" Margin="0,6">
 <Button Click="Choose" Content="Choose background app"/>

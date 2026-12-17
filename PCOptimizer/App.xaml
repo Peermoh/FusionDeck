@@ -53,7 +53,9 @@
       <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
       <Setter Property="Margin" Value="0,0,0,4"/>
     </Style>
+    <h:SectionGlyph x:Key="SectionGlyph"/>
     <Style x:Key="H2" TargetType="TextBlock">
+      <Setter Property="h:Icon.Section" Value="True"/>
       <Setter Property="FontSize" Value="18"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
@@ -152,6 +154,7 @@
                                      VerticalAlignment="Center" Foreground="{DynamicResource SubTextBrush}" RenderTransformOrigin="0.5,0.5">
                             <TextBlock.RenderTransform><RotateTransform Angle="0"/></TextBlock.RenderTransform>
                           </TextBlock>
+                          <TextBlock Text="{Binding Header, RelativeSource={RelativeSource AncestorType=Expander}, Converter={StaticResource SectionGlyph}}" FontFamily="{StaticResource IconFont}" FontSize="16" Margin="0,0,9,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentLightBrush}"/>
                           <ContentPresenter Content="{Binding Header, RelativeSource={RelativeSource AncestorType=Expander}}" TextElement.FontWeight="SemiBold" TextElement.FontSize="14" VerticalAlignment="Center"/>
                         </DockPanel>
                       </Border>

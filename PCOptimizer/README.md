@@ -1,4 +1,11 @@
-# PC Optimizer 2.47.4
+# PC Optimizer 2.48.0
+
+## Changelog for 2.48.0
+
+- Live app traffic shows the selected process in the graph and bars by default. Top 8 shows the busiest processes while keeping the graph on the selection. The monitor still collects all eligible processes.
+- CPU stress tests default to a 40-second ramp from 20% worker duty to full load. Immediate mode remains available. Compare runs using the same mode and duration.
+- Windows tweaks has in-app shortcuts for transparency, taskbar motion, Game Mode, background recording, startup apps and power mode. Advanced options are clearly separated.
+- Added section icons and a clearer explanation of the optional download driver.
 
 ## Changelog for 2.47.4
 
@@ -31,10 +38,10 @@ Device Control > Keyboard effects offers interactive OpenRGB setup on request. T
 
 ## Getting started
 
-- Exit the previous version from its tray menu. Extract the ZIP to a permanent folder. Launch PCOptimizer.exe and confirm v2.47.4 in Settings > About PC Optimizer. Create desktop shortcut uses the app icon stored separately for this version. Older pinned shortcuts may still open an earlier build.
+- Exit the previous version from its tray menu. Extract the ZIP to a permanent folder. Launch PCOptimizer.exe and confirm v2.48.0 in Settings > About PC Optimizer. Create desktop shortcut uses the app icon stored separately for this version. Older pinned shortcuts may still open an earlier build.
 - Settings > General offers weekly file review, off by default. Existing saved choices are retained. Large files and Duplicate files share a below-normal worker. Manual scans remain available. Results stay in memory and no files are removed automatically.
 - In Fans & Thermals > Undervolt check, Refresh profiles reads only the saved G-Helper CPU offset fields (the profile check depends on G-Helper having created its local configuration file). The tool does not change voltage, launch another tuning utility or verify a live offset. CPU stress testing requires an explicit confirmation and temperature readings. The first complete run sets a baseline for this view. A repeat run of the same duration shows differences in measured temperature and estimated clock. Use matching load and power conditions. A short test cannot establish stability.
-- Windows tweaks has six reversible user settings. See the explanation below each dropdown choice. More Windows settings includes eleven explained links. Changes in Windows Settings are outside the in-app undo function.
+- Windows tweaks has six reversible user settings. See the explanation below each dropdown choice. Advanced options includes seven explained Windows links. Changes in Windows Settings are outside the in-app undo function.
 - Driver status Up to date refers to applicable updates offered by the checked catalogs. Update held, Manual update, Check incomplete and Version unknown are separate states.
 
 
@@ -54,7 +61,7 @@ Device Control > Keyboard effects offers interactive OpenRGB setup on request. T
 - The dashboard includes shortcuts to the new features. Settings > About PC Optimizer shows the running version and executable path. Exit an older copy from the notification area before starting the new version.
 - Windows tweaks uses short names for the selected setting. Power plan preselects the plan Windows marks active when you enter Performance or refresh. Selecting a different plan only previews your choice until Activate selected. Windows power mode is a separate setting.
 - Performance > Battery history shows charge and health over the last day, week or month and exports all recorded trend data as CSV. Game history charts up to the last 1,800 recorded FPS samples per saved process. Charts use sample order and omit time when the app was closed.
-- Network > Live app traffic > Start monitor records established IPv4 and IPv6 TCP connections. Brief connections, UDP and QUIC are excluded. The chart uses up to 1,200 samples with the top 64 processes per sample, identified by name and PID. The live bars show the top eight. Leaving Network stops monitoring. Clear history removes the local record.
+- Network > Live app traffic > Start monitor records established IPv4 and IPv6 TCP connections. Brief connections, UDP and QUIC are excluded. The chart uses up to 1,200 samples with the top 64 processes per sample, identified by name and PID. Live bars follow the selection or show up to eight active processes. Leaving Network stops monitoring. Clear history removes the local record.
 - Device Control > Keyboard effects offers direct ASUS TUF lighting if the firmware reports support. The temporary lighting command does not save a boot preset. Supported modes vary. OpenRGB in Program Files\OpenRGB is a separate option. Use one lighting controller at a time.
 - Device Control > Manufacturer controls detects Lenovo AdaptiveThermalManagementAC, HP Fan Always on while on AC Power or Dell thermal management via Dell Command Configure. Only recognized values are offered. Firmware changes require confirmation and can persist after reboot. Close other BIOS tools first. No firmware password is stored. Other controls vary by laptop.
 - Build from the project directory with .NET 8 SDK using dotnet publish PCOptimizer.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true

@@ -31,17 +31,34 @@ public partial class TrafficPanel:UserControl
                 Bars.Children.Clear();
                 history.Add(new(DateTime.Now,rows.Take(64).ToArray()));
                 if(history.Count>1200)history.RemoveRange(0,history.Count-1200);
+                bool first=liveRows.Count==0;
+                liveRows=rows;
                 UpdateChoices();
-                Note.Text=rows.Count==0?"Waiting for established connections...":"Current speed · bars scale to the fastest combined transfer";
-                var max=rows.Select(r=>r.Down+r.Up).Append(1).Max();
-                foreach(var r in rows.Take(8)){
-                    Bars.Children.Add(new TextBlock{Style=(Style)FindResource("Sub"),Text=$"{r.Name}     Down {r.Down:N1}     Up {r.Up:N1} KiB/s"});
-                    Bars.Children.Add(new ProgressBar{Maximum=max,Value=r.Down+r.Up,Height=6,Margin=new Thickness(0,2,0,6)});
-                }
+                if(first&&rows.Count>0&&!rows.Any(r=>r.Name==(HistoryApp.SelectedItem as string)))
+                    HistoryApp.SelectedItem=rows[0].Name;
+                ShowRates();
                 await Task.Delay(1500,source.Token);
             }
         }catch(OperationCanceledException){Note.Text="Stopped";}catch(Exception ex){Note.Text=ex.Message;}
-        finally{Save();Bars.Children.Clear();monitor=null;Watch.Content="Start monitor";}
+        finally{Save();liveRows=[];Bars.Children.Clear();monitor=null;Watch.Content="Start monitor";}
+    }
+    List<AppTraffic.Rate> liveRows=[];
+    internal static AppTraffic.Rate[] VisibleRates(IEnumerable<AppTraffic.Rate> rows,string? selected,bool top)=>
+        top?rows.Where(r=>r.Down+r.Up>=0.05).OrderByDescending(r=>r.Down+r.Up).Take(8).ToArray():
+        rows.Where(r=>r.Name==selected).ToArray();
+    void ScopeChanged(object sender,SelectionChangedEventArgs e)=>ShowRates();
+    void ShowRates(){
+        if(Bars==null||monitor==null)return;
+        Bars.Children.Clear();
+        bool top=Scope.SelectedIndex==1;
+        var rows=VisibleRates(liveRows,HistoryApp.SelectedItem as string,top);
+        Note.Text=top?(rows.Length==0?"Waiting for active TCP traffic.":"All apps ranked by current transfer rate. The graph stays on the selected process."):
+            rows.Length==0?"No current TCP sample for this process. Choose another process to view its live speed.":"The graph and live speed show the same process. Apps can use several process IDs.";
+        var max=rows.Select(r=>r.Down+r.Up).Append(1).Max();
+        foreach(var r in rows){
+            Bars.Children.Add(new TextBlock{Style=(Style)FindResource("Sub"),Text=$"{r.Name}     Down {r.Down:N1}     Up {r.Up:N1} KiB/s"});
+            Bars.Children.Add(new ProgressBar{Maximum=max,Value=r.Down+r.Up,Height=6,Margin=new Thickness(0,2,0,6)});
+        }
     }
     internal record Sample(DateTime At,AppTraffic.Rate[] Rows);
     List<Sample> history=[];
@@ -53,7 +70,7 @@ public partial class TrafficPanel:UserControl
             File.Move(historyPath+".tmp",historyPath,true);
         }catch(Exception ex){Note.Text=ex.Message;}
     }
-    void ClearHistory(object s,RoutedEventArgs e){history.Clear();Save();UpdateChoices();}
+    void ClearHistory(object s,RoutedEventArgs e){if(!Confirm("Clear saved traffic history for all processes?"))return;history.Clear();Save();UpdateChoices();ShowRates();}
     void UpdateChoices(){
         var choices=history.AsEnumerable().Reverse().SelectMany(h=>h.Rows).Select(r=>r.Name).Distinct().ToArray();
         var old=HistoryApp.SelectedItem as string;
@@ -63,7 +80,7 @@ public partial class TrafficPanel:UserControl
         }
         Draw();
     }
-    void Graph(object s,SelectionChangedEventArgs e)=>Draw();
+    void Graph(object s,SelectionChangedEventArgs e){Draw();ShowRates();}
     void Draw(){
         if(HistoryPlot==null)return;
         string? who=HistoryApp.SelectedItem as string;

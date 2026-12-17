@@ -432,9 +432,9 @@ public partial class ThermalView : UserControl
         }catch{UvProfiles.Text=cpu+"\nSaved profile data unavailable.";}
     }
     void RefreshUv(object sender,RoutedEventArgs e)=>ReadUv();
-    (int Minutes,double Temperature,double Speed,double Load)? baseline;
+    (int Minutes,bool Gradual,double Temperature,double Speed,double Load)? baseline;
     void ClearUv(object sender,RoutedEventArgs e){baseline=null;CompareUv.Text="Waiting for a baseline test.";}
-    internal void CompareTest(int minutes,List<StressSample> samples){
+    internal void CompareTest(int minutes,List<StressSample> samples,bool gradual=true){
         if(samples.Count==0||samples[^1].Second<minutes*60-2||samples.Any(s=>s.TempC==null||s.TempC>=StressTest.SafetyStopC)){
             CompareUv.Text="Incomplete test or missing thermal data. Baseline unchanged.";return;
         }
@@ -442,9 +442,10 @@ public partial class ThermalView : UserControl
         var speed=samples.Average(s=>s.Mhz);
         var load=samples.Average(s=>s.Load);
         if(baseline is not {} b){
-            baseline=(minutes,temp,speed,load);
+            baseline=(minutes,gradual,temp,speed,load);
             CompareUv.Text=$"Baseline · {minutes} min · peak {temp:0.0} °C · average {speed:0} MHz · load {load:0}%";return;
         }
+        if(gradual!=b.Gradual){CompareUv.Text="Use the same load profile as the baseline or clear it first.";return;}
         if(minutes!=b.Minutes){CompareUv.Text=$"Repeat with the baseline duration of {b.Minutes} min.";return;}
         CompareUv.Text=$"Peak {temp:0.0} °C ({temp-b.Temperature:+0.0;-0.0;0.0} °C) · average {speed:0} MHz ({speed-b.Speed:+0;-0;0} MHz) · load {load:0}% vs {b.Load:0}%";
     }
@@ -457,27 +458,29 @@ public partial class ThermalView : UserControl
     {
         if (_stressCts != null) { _stressCts.Cancel(); return; }
         int minutes = StressDur.SelectedIndex switch { 0 => 1, 2 => 5, 3 => 10, _ => 3 };
+        bool gradual=StressMode.SelectedIndex==0;
         if (SkinDialog.Show(Window.GetWindow(this),
-                $"Run the CPU stress test for {minutes} minute(s)?\n\n• All CPU cores run at 100 %, so the laptop gets hot and the fans get loud – that's the point of the test.\n" +
-                "• It stops by itself at 98 °C, and you can stop it any time.\n• Plug in the charger first for a meaningful result.",
+                $"Run the CPU stress test for {minutes} minute(s)?\n\n"+
+                (gradual?"Workload rises from 20% to 100% over 40 seconds.":"Full workload starts immediately.")+
+                "\nHeat and fan noise may increase. The test stops at 98 °C or on missing sensor data. You can stop at any time.",
                 "CPU stress test", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         _stressCts = new CancellationTokenSource();
         _stress.Clear();
         StressBtn.Content = "Stop";
-        StressDur.IsEnabled = false;
+        StressMode.IsEnabled = StressDur.IsEnabled = false;
         StressVerdict.Text = ""; StressDetails.Text = "";
         var progress = new Progress<StressSample>(smp =>
         {
             _stress.Add(smp);
-            StressLive.Text = $"{smp.Second / 60}:{smp.Second % 60:00} · load {smp.Load:0} % · {smp.Mhz / 1000:0.00} GHz · limit {smp.PerfLimit:0} %" +
+            StressLive.Text = $"Target {StressTest.Target(smp.Second,gradual)}%  /  {smp.Second / 60}:{smp.Second % 60:00} · load {smp.Load:0} % · {smp.Mhz / 1000:0.00} GHz · limit {smp.PerfLimit:0} %" +
                               (smp.TempC is { } t ? $" · {t:0} °C" : "") +
                               (ThermalGuard.Level > 0 ? $" · guard: {ThermalGuard.Describe}" : "");
             DrawStress();
         });
         try
         {
-            var r = await StressTest.RunAsync(TimeSpan.FromMinutes(minutes), progress, _stressCts.Token);
-            CompareTest(minutes,r.Samples);ReadUv();
+            var r = await StressTest.RunAsync(TimeSpan.FromMinutes(minutes), progress, _stressCts.Token,gradual);
+            CompareTest(minutes,r.Samples,gradual);ReadUv();
             StressVerdict.Text = r.Verdict;
             StressDetails.Text = r.Details;
             ActivityLog.Add("Stress test", r.Verdict);
@@ -485,7 +488,7 @@ public partial class ThermalView : UserControl
         catch (Exception ex) { StressVerdict.Text = "❌ " + ex.Message; }
         _stressCts = null;
         StressBtn.Content = "Start stress test";
-        StressDur.IsEnabled = true;
+        StressMode.IsEnabled = StressDur.IsEnabled = true;
     }
 
     private void StressChart_SizeChanged(object sender, SizeChangedEventArgs e) => DrawStress();

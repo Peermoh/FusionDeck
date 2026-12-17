@@ -36,24 +36,32 @@ public partial class WindowsTweaks : UserControl
         Choice.ItemsSource=Options;
         Choice.SelectedIndex=0;
         Loaded+=Refresh;
+        foreach(var (label,target,icon) in new (string,int,string)[]{
+            ("Transparency",0,"\uE790"),("Taskbar motion",3,"\uE7F8"),("Game Mode",1,"\uE7FC"),
+            ("Capture buffer",2,"\uE714"),("Startup apps",-1,"\uE768"),("Power mode",-2,"\uE945")})
+        {
+            var shortcut=new Button{Content=label,Margin=new Thickness(0,2,6,2),ToolTip=target>=0?Options[target].Description:"Open this section in PC Optimizer"};
+            Helpers.Icon.SetGlyph(shortcut,icon);
+            shortcut.Click+=(_,_)=>{
+                if(target>=0){Choice.SelectedIndex=target;Refresh(this,new RoutedEventArgs());Choice.BringIntoView();}
+                else if(target==-1)Helpers.Jump.To(FeatureIndex.All.First(x=>x.Title=="Startup apps"));
+                else Helpers.Jump.To(new Feature("Power mode","performance",null,"Windows power mode","\uE945"));
+            };
+            Quick.Children.Add(shortcut);
+        }
         foreach(var (name,page) in new (string,string)[]{
-            ("App GPU & windowed games","display-advancedgraphics"),("Visual effects","easeofaccess-visualeffects"),
-            ("Game Mode","gaming-gamemode"),("Captures","gaming-gamedvr"),("Startup apps","startupapps"),
+            ("App GPU & windowed games","display-advancedgraphics"),("Recording quality & audio","gaming-gamedvr"),
             ("Background apps","appsfeatures"),("Indexing","search-windows"),("Update bandwidth","delivery-optimization-advanced"),
-            ("Storage Sense","storagepolicies"),("Notifications","notifications"),("Power mode","powersleep")})
+            ("Storage Sense","storagepolicies"),("Notifications","notifications")})
         {
             var info=page switch{
                 "display-advancedgraphics"=>"Choose the graphics processor for an app. The discrete GPU can improve gaming at a battery cost.",
-                "easeofaccess-visualeffects"=>"Reduce desktop animation and transparency to simplify transitions.",
-                "gaming-gamemode"=>"Check whether Windows prioritizes detected games.",
                 "gaming-gamedvr"=>"Adjust recording quality, audio and the background clip buffer.",
-                "startupapps"=>"Stop optional apps launching at sign-in. Keep utilities you depend on.",
                 "appsfeatures"=>"Review installed apps. Some provide background permissions under Advanced options.",
                 "search-windows"=>"Exclude large folders to reduce indexing work. Searches there may take longer.",
                 "delivery-optimization-advanced"=>"Limit Windows update transfers on shared connections. Updates can take longer.",
                 "storagepolicies"=>"Schedule cleanup. Check Downloads and Recycle Bin retention before enabling.",
-                "notifications"=>"Reduce popups and interruptions from selected apps.",
-                _=>"Trade battery life and fan noise for performance, or choose Balanced."
+                _=>"Reduce popups and interruptions from selected apps." ,
             };
             var row=new StackPanel{Margin=new Thickness(0,0,0,10)};
             var button=new Button { Content=name, ToolTip=info,HorizontalAlignment=HorizontalAlignment.Left};

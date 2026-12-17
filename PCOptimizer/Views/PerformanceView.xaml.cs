@@ -172,6 +172,7 @@ public partial class PerformanceView : UserControl
     private void PowerMode_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: string name }) return;
+        if(SkinDialog.Show(Window.GetWindow(this),$"Change Windows power mode to {name}?","Power mode",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
         var (_, msg) = PerformanceService.SetPowerMode(name);
         Status.Text = msg;
         LoadPowerMode();

@@ -228,9 +228,10 @@
         <StackPanel>
           <TextBlock Text="CPU stress test – is the CPU being limited?" Style="{StaticResource H2}"/>
           <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
-                     Text="Loads every CPU core for a few minutes and watches the real clock speed, Windows' 'performance limit' and the temperature, then tells you whether the CPU slows down because of heat (thermal throttling) or the power limit. Plug in the charger and pick your fan / power mode first. It stops by itself at 98 °C, and the PC stays usable (the test runs at low priority)."/>
+                     Text="Gradual starts at 20% worker duty and reaches 100% in 40 seconds. Actual CPU use varies. The test monitors clock speed, temperature and performance limits. It stops at 98 °C or if temperature readings are lost."/>
           <WrapPanel>
             <ComboBox x:Name="StressDur" Width="120" Margin="0,0,6,6" VerticalAlignment="Center"/>
+            <ComboBox x:Name="StressMode" SelectedIndex="0" Width="188" Margin="0,0,6,6" ToolTip="CPU load profile"><ComboBoxItem Content="Gradual • 20 to 100%"/><ComboBoxItem Content="Immediate • 100%"/></ComboBox>
             <Button x:Name="StressBtn" Content="Start stress test" h:Icon.Glyph="&#xE945;" Style="{StaticResource Primary}" Click="Stress_Click"/>
             <TextBlock x:Name="StressLive" Style="{StaticResource Sub}" VerticalAlignment="Center" Margin="6,0,0,6" TextWrapping="Wrap"/>
           </WrapPanel>

@@ -71,7 +71,7 @@
             </WrapPanel>
             <TextBlock x:Name="UnlockReport" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="Collapsed"/>
 
-            <TextBlock Text="WINDOWS POWER MODE" Style="{StaticResource Label}" Margin="0,16,0,2"/>
+            <TextBlock Tag="Jump:Windows power mode" Text="WINDOWS POWER MODE" Style="{StaticResource Label}" Margin="0,16,0,2"/>
             <TextBlock x:Name="PowerModeText" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,6"
                        Text="Same as Settings → System → Power → Power mode. Works while the Balanced plan is active."/>
             <WrapPanel x:Name="PowerModeButtons">

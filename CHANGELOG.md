@@ -1,5 +1,11 @@
 # Changes
 
+## 2.48.0
+
+- Live traffic follows the selected process by default. Top 8 compares active processes.
+- CPU tests now offer gradual or immediate load and separate comparisons by mode.
+- Added in-app performance shortcuts and icons for sections and expandable groups.
+
 ## 2.47.4
 
 Automatic duplicate scans release file handles before checkpoints. They resume at the saved offset when the file length and UTC modification time match. A changed or missing file is skipped. Manual scans keep their original read behaviour.

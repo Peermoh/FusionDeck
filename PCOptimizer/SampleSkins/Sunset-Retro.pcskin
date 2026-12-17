@@ -1,0 +1,52 @@
+{
+  "Format": 1,
+  "Name": "Sunset Retro",
+  "Description": "80s synthwave: purple night, hot-pink and orange sunset, slanted switches, top tabs, UPPERCASE titles.",
+  "Icon": "E706",
+  "Menu": "top",
+  "Font": "Bahnschrift",
+  "Titles": "upper",
+  "Base": "Dark",
+  "Corners": {
+    "card": 4,
+    "panel": 4,
+    "button": 2,
+    "tab": 2,
+    "row": 2,
+    "switch": 2,
+    "knob": 1,
+    "meter": 0
+  },
+  "Colors": {
+    "Bg": "#1A0B2E",
+    "Sidebar": "#21103A",
+    "Card": "#2A1548",
+    "CardHover": "#361C5C",
+    "Border": "#4A2A78",
+    "Input": "#160925",
+    "Panel": "#21103A",
+    "Button": "#3A1D63",
+    "ButtonHover": "#4A2680",
+    "ButtonBorder": "#6A3BA8",
+    "Accent": "#FF2E88",
+    "AccentHover": "#E0156F",
+    "AccentLight": "#FFB86B",
+    "Label": "#FFB86B",
+    "Selected": "#4A1E5E",
+    "NavSelected": "#3A1A55",
+    "Text": "#FFE9F5",
+    "OnAccent": "#1A0B2E",
+    "SubText": "#C9A6D9"
+  },
+  "Background": [
+    "#2B0F4C",
+    "#120621"
+  ],
+  "Meter": [
+    "#FF2E88",
+    "#FFB86B"
+  ],
+  "SwitchSlant": -12,
+  "Glow": "#FF2E88",
+  "Icons": "glow"
+}

@@ -1,0 +1,21 @@
+# Changes
+
+## 2.47.4
+
+Automatic duplicate scans release file handles before checkpoints. They resume at the saved offset when the file length and UTC modification time match. A changed or missing file is skipped. Manual scans keep their original read behaviour.
+
+## 2.47.3
+
+Automatic review pauses on activity or loss of AC power and preserves in-memory progress while the app remains open.
+
+## 2.47.2
+
+The weekly timestamp advances only when both automatic scans succeed.
+
+## 2.47.1
+
+Improved second-launch handling, made weekly review opt-in for new settings, added upload policy cleanup and extended Reset to cover tweaks, app profiles and bandwidth limits.
+
+## 2.47.0
+
+Added a separate .NET networking library for optional per-app TCP download limits.

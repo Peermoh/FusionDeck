@@ -1,0 +1,47 @@
+{
+  "manifest_version": 3,
+  "name": "PC Optimizer Passwords",
+  "version": "2.17.0",
+  "description": "Fill logins from the PC Optimizer password vault on this PC, and save new or changed passwords to it when you sign in.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA6PxvAiH12C3X0UUBwCV0Gqa4eL3JmsX/v/tcjtOF9QfoMNTOZmWIVCjkGSI3r6JUBZysJbWKijwOIZbFLCT292xSsezk+45Jfxtk18u2MUh4EHTzcfUMANElM8q+3IwY1d0AkXSXw7MHMCcMO0daNEnXzUelvzdVxNJ3RTIXUQys3VyUc+g7goyL3JxemZNEy1Wq4NF55KaqwnvwbHnRDt5mAWa8kFONMIF9G8ZXgogBJvQLgvqxE/JXZCfa9sDsHzHlu7hMcOc39AuvRXYVPPZ6gK7SyRy9vUnmc9UZ5oex2V0zo5wci32Jrljbf120sfDLMwgjiw7Uib05zzBBAQIDAQAB",
+  "permissions": [
+    "nativeMessaging",
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "bg.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "all_frames": true,
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "PC Optimizer Passwords",
+    "default_icon": {
+      "16": "icon16.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  }
+}

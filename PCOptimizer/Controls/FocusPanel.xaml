@@ -1,0 +1,27 @@
+<UserControl x:Class="PCOptimizer.Controls.FocusPanel" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<StackPanel>
+ <DockPanel><Button DockPanel.Dock="Right" Content="Refresh apps" Click="Refresh"/><TextBlock Tag="Jump:App focus" Text="App focus" Style="{StaticResource H2}" VerticalAlignment="Center"/></DockPanel>
+ <TextBlock Text="All active adapters  /  Mbps" Style="{StaticResource Sub}" Margin="0,6,0,2"/>
+ <UniformGrid Columns="2"><TextBlock x:Name="Down" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AccentLightBrush}"/><TextBlock x:Name="Up" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource LabelBrush}"/></UniformGrid>
+ <Grid Name="Plot" Height="46" Margin="0,5,0,8" ClipToBounds="True" Background="{DynamicResource InputBrush}">
+  <Polyline Name="Upload" Stroke="{DynamicResource LabelBrush}" StrokeThickness="1.7"/><Polyline Name="Download" Stroke="{DynamicResource AccentLightBrush}" StrokeThickness="2"/>
+ </Grid>
+ <WrapPanel x:Name="Fields">
+  <StackPanel Width="142" Margin="0,0,6,7"><TextBlock Text="Focus app" Style="{StaticResource Sub}"/><ComboBox Name="AppList"/></StackPanel>
+  <StackPanel Width="142" Margin="0,0,6,7"><TextBlock Text="Windows power" Style="{StaticResource Sub}"/><ComboBox Name="Power" SelectedIndex="0"><ComboBoxItem Content="Keep current"/><ComboBoxItem Content="Efficiency"/><ComboBoxItem Content="Balanced"/><ComboBoxItem Content="Performance"/></ComboBox></StackPanel>
+  <StackPanel Width="142" Margin="0,0,6,7"><TextBlock Text="Limit other app" Style="{StaticResource Sub}"/><ComboBox Name="Other"/></StackPanel>
+  <StackPanel Width="142" Margin="0,0,6,7"><TextBlock Text="Upload cap" Style="{StaticResource Sub}"/><ComboBox Name="Speed" SelectedIndex="1"><ComboBoxItem Content="1 Mbps"/><ComboBoxItem Content="2 Mbps"/><ComboBoxItem Content="5 Mbps"/><ComboBoxItem Content="10 Mbps"/><ComboBoxItem Content="20 Mbps"/></ComboBox></StackPanel>
+ </WrapPanel>
+ <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Text="Limits uploads for all processes with the selected background app name. Download speed is not reserved."/>
+ <WrapPanel Margin="0,7,0,0"><Button x:Name="Go" Content="Start" Style="{StaticResource Primary}" Click="Start"/><Button x:Name="End" Content="Stop" Click="Stop"/><Button x:Name="Probe" Content="Ping test" Click="Ping" ToolTip="Send 6 pings to 1.1.1.1"/></WrapPanel>
+ <Expander Header="Automatic app profiles" Foreground="{DynamicResource TextBrush}" Margin="0,6">
+  <StackPanel>
+   <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Text="Save the choices above for this app name. The first matching profile runs while PC Optimizer is open, including apps already running. Stop pauses it until the app exits."/>
+   <ComboBox Name="Saved" DisplayMemberPath="Label" Margin="0,6" DropDownOpened="ListProfiles"/>
+   <WrapPanel><Button Content="Save profile" Click="SaveProfile"/><Button Content="Load" Click="LoadProfile"/><Button Content="Remove" Click="RemoveProfile"/></WrapPanel>
+   <TextBlock Name="ProfileNote" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
+  </StackPanel>
+ </Expander>
+ <TextBlock x:Name="Report" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource AccentLightBrush}"/>
+ <TextBlock x:Name="Quality" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
+</StackPanel></UserControl>

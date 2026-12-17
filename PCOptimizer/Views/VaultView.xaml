@@ -1,0 +1,123 @@
+<UserControl x:Class="PCOptimizer.Views.VaultView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:h="clr-namespace:PCOptimizer.Helpers"
+             xmlns:c="clr-namespace:PCOptimizer.Controls">
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top">
+      <c:PageHeader Glyph="&#xE72E;" Title="Vault"/>
+      <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,14"
+                 Text="Hide files and folders: they are encrypted with AES-256 and removed from their place, so they can't be seen or opened – even when PC Optimizer isn't running – until you restore them here."/>
+    </StackPanel>
+
+    <Grid>
+      <!-- not set up -->
+      <Border x:Name="SetupPanel" Style="{StaticResource Card}" VerticalAlignment="Top" Visibility="Collapsed">
+        <StackPanel>
+          <TextBlock Text="Set up your vault" Style="{StaticResource H2}"/>
+          <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,10"
+                     Text="You'll choose a password and get a recovery key. If you forget the password, the recovery key is the only way back in – no one (including us) can recover the files without one of them."/>
+          <TextBlock Text="Where to keep the vault" Style="{StaticResource Sub}"/>
+          <DockPanel Margin="0,2,0,4">
+            <Button DockPanel.Dock="Right" Content="Change…" Margin="8,0,0,0" Click="PickLocation_Click"/>
+            <TextBox x:Name="LocationBox" IsReadOnly="True"/>
+          </DockPanel>
+          <TextBlock x:Name="LocationHint" Style="{StaticResource Sub}" FontSize="12" Margin="0,0,0,12"/>
+          <CheckBox x:Name="EmailRecovery" IsChecked="True" Margin="0,0,0,6"
+                    Content="Email the recovery key and hotkeys to my registered email, and allow re-sending them later"/>
+          <TextBlock x:Name="EmailHint" Style="{StaticResource Sub}" FontSize="12" Margin="22,0,0,12"/>
+          <Button Content="Create vault" Style="{StaticResource Primary}" HorizontalAlignment="Left" Click="Create_Click"/>
+
+          <TextBlock Text="Already have a vault? (e.g. after reinstalling Windows)" Style="{StaticResource H2}" Margin="0,18,0,4"/>
+          <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,8"
+                     Text="Point PC Optimizer at your existing vault or a USB backup, then unlock it with your password or recovery key."/>
+          <WrapPanel>
+            <Button Content="Find my vault" Click="Find_Click"/>
+            <Button Content="Browse for vault or backup…" Click="Browse_Click"/>
+            <Button Content="Restore from a cloud backup…" h:Icon.Glyph="&#xE753;" Click="RestoreCloud_Click"/>
+          </WrapPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- locked -->
+      <Border x:Name="LockedPanel" Style="{StaticResource Card}" VerticalAlignment="Top" Visibility="Collapsed">
+        <StackPanel>
+          <TextBlock Text="Vault is locked" Style="{StaticResource H2}"/>
+          <TextBlock x:Name="LockedWhere" Style="{StaticResource Sub}" FontSize="12" Margin="0,0,0,4"/>
+          <TextBlock x:Name="LockedNote" Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10"/>
+          <WrapPanel>
+            <Button Content="Unlock with password" Style="{StaticResource Primary}" Click="Unlock_Click"/>
+            <Button Content="Forgot password?" Click="Forgot_Click"/>
+            <Button Content="Backups…" h:Icon.Glyph="&#xE88E;" Click="Backup_Click"/>
+          </WrapPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- unlocked -->
+      <DockPanel x:Name="OpenPanel" Visibility="Collapsed">
+        <StackPanel DockPanel.Dock="Top">
+          <WrapPanel>
+            <Button Content="Hide files…" h:Icon.Glyph="&#xE8A5;" Style="{StaticResource Primary}" Click="AddFiles_Click"/>
+            <Button Content="Hide folder…" h:Icon.Glyph="&#xE8B7;" Style="{StaticResource Primary}" Click="AddFolder_Click"/>
+            <Button Content="Unlock selected" h:Icon.Glyph="&#xE785;" Click="UnlockItems_Click"
+                    ToolTip="Decrypts the selected items back to their folders so you can use them. The encrypted copy stays in the vault – Lock puts your changes back in and hides them again. Ctrl/Shift-click to pick several."/>
+            <Button Content="Lock selected" h:Icon.Glyph="&#xE72E;" Click="LockItems_Click" ToolTip="Encrypts the selected unlocked items again (with any changes) and removes the visible copy"/>
+            <Button Content="Select all" Click="SelectAll_Click"/>
+            <Button Content="Restore selected" Click="Restore_Click" ToolTip="Takes the items out of the vault for good (decrypted back to their folders)"/>
+            <Button Content="Backups…" h:Icon.Glyph="&#xE88E;" Click="Backup_Click"/>
+            <Button Content="Move vault…" Click="Move_Click"/>
+            <Button Content="Save recovery key…" h:Icon.Glyph="&#xE8D7;" Click="SaveKey_Click"/>
+            <Button Content="Change password" Click="ChangePw_Click"/>
+            <Button Content="Lock" Click="Lock_Click"/>
+          </WrapPanel>
+          <TextBlock x:Name="Status" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,2,0,4"/>
+          <WrapPanel x:Name="FileOptions" Margin="0,0,0,4">
+            <TextBlock Text="In File Explorer:" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource SubTextBrush}"/>
+            <RadioButton x:Name="HideFilesBox" GroupName="vaultvis" Content="Hide the vault's files" Margin="0,0,12,0" VerticalAlignment="Center" Click="FileOptions_Click"
+                         ToolTip="Hidden + system: they don't show even with &quot;Show hidden files&quot; on."/>
+            <RadioButton x:Name="ShowFilesBox" GroupName="vaultvis" Content="Show them" Margin="0,0,12,0" VerticalAlignment="Center" Click="FileOptions_Click"
+                         ToolTip="Visible like normal files – still encrypted, with random names, so nothing can be read without the password."/>
+            <Button Content="Open vault folder" h:Icon.Glyph="&#xE838;" Click="OpenVaultFolder_Click" Margin="0,0,18,0"/>
+            <CheckBox x:Name="DeleteLockBox" Content="Delete lock" Click="FileOptions_Click"
+                      ToolTip="Windows refuses to delete or overwrite the vault's files (NTFS drives). PC Optimizer lifts it only for its own changes."/>
+          </WrapPanel>
+          <TextBlock x:Name="BackupNote" Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,4"/>
+          <Border x:Name="OldFilePanel" Style="{StaticResource Card}" Visibility="Collapsed" Margin="0,0,0,6">
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Content="Delete old file" Click="DeleteOld_Click" VerticalAlignment="Center"/>
+              <TextBlock x:Name="OldFileText" Style="{StaticResource Sub}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+            </DockPanel>
+          </Border>
+        </StackPanel>
+        <Border Style="{StaticResource Card}" Padding="8">
+          <ListBox x:Name="List" Style="{StaticResource ChoiceList}" SelectionMode="Extended">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" Tag="{Binding}" Click="ToggleItem_Click" Margin="8,0,0,0" VerticalAlignment="Center" Padding="8,2">
+                    <Button.Style>
+                      <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                        <Setter Property="Content" Value="Unlock"/>
+                        <Setter Property="ToolTip" Value="Decrypt it back to its folder (the vault keeps the encrypted copy)"/>
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding IsOpen}" Value="True">
+                            <Setter Property="Content" Value="Lock"/>
+                            <Setter Property="ToolTip" Value="Encrypt it again with your changes and hide it"/>
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </Button.Style>
+                  </Button>
+                  <StackPanel>
+                    <TextBlock Text="{Binding Display}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding OriginalPath}"/>
+                    <TextBlock Text="{Binding Detail}" Style="{StaticResource Sub}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                  </StackPanel>
+                </DockPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Border>
+      </DockPanel>
+    </Grid>
+  </DockPanel>
+</UserControl>

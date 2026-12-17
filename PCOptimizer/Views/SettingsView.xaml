@@ -1,0 +1,226 @@
+<UserControl x:Class="PCOptimizer.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:h="clr-namespace:PCOptimizer.Helpers"
+             xmlns:c="clr-namespace:PCOptimizer.Controls">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel>
+      <c:PageHeader Glyph="&#xE713;" Title="Settings" Reset="settings"/>
+      <TextBlock x:Name="Status" Style="{StaticResource Sub}" Margin="0,0,0,14" Text=" "/>
+
+      <Border Style="{StaticResource Card}"><StackPanel>
+        <TextBlock Style="{StaticResource H2}" Text="About PC Optimizer"/>
+        <TextBlock Name="BuildLabel" Foreground="{DynamicResource AccentLightBrush}" FontSize="16" FontWeight="SemiBold"/>
+        <TextBlock Text="Source code is licensed under GNU GPL version 3 or later. See LICENSE and THIRD-PARTY-NOTICES in the app ZIP." Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,5"/>
+        <Button Content="Create desktop shortcut" Click="MakeShortcut" h:Icon.Glyph="&#xE8A7;" HorizontalAlignment="Left" Margin="0,6"/>
+        <TextBlock Name="BuildPath" TextWrapping="Wrap" Style="{StaticResource Sub}" Margin="0,5,0,0"/>
+      </StackPanel></Border>
+      <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <StackPanel>
+          <Border Style="{StaticResource Card}">
+            <StackPanel>
+              <TextBlock Text="General" Style="{StaticResource H2}"/>
+              <TextBlock Text="Page transitions and live gauges" Style="{StaticResource Sub}"/>
+              <ComboBox x:Name="MotionBox" Margin="0,4,0,10" SelectionChanged="MotionChanged">
+                <ComboBoxItem Content="Off"/><ComboBoxItem Content="Balanced"/><ComboBoxItem Content="Full"/>
+              </ComboBox>
+              <CheckBox Name="FileStartup" Content="Review my user folder weekly when idle" Click="FileStartupChanged"/>
+              <TextBlock Style="{StaticResource Sub}" Margin="0,4,0,10" TextWrapping="Wrap" Text="Large files and duplicates run on AC power after 10 minutes open and 2 minutes idle. Activity or battery power pauses scanning. It resumes when idle on AC while the app stays open. Results stay in memory. Nothing is removed."/>
+              <CheckBox x:Name="AutoStartBox" Content="Start with Windows (in the tray)" Margin="0,0,0,8" Click="AutoStart_Click"/>
+              <CheckBox x:Name="BackgroundBox" Content="Keep running in the tray when I close the window" Margin="0,0,0,8" Click="Background_Click"/>
+              <CheckBox x:Name="GadgetBox" Content="Show the always-on-top gadget" Margin="0,0,0,8" Click="Gadget_Click"/>
+              <CheckBox x:Name="ClickThroughBox" Content="Gadget click-through (clicks go to the window behind it)" Margin="0,0,0,8" Click="ClickThrough_Click"/>
+              <CheckBox x:Name="ShortTextBox" Content="Short help text (long explanations show 2 lines – click them for the rest)" Margin="0,0,0,8" Click="ShortText_Click"/>
+              <CheckBox x:Name="HomeGaugesBox" Content="Dashboard with three big gauges (CPU, health, temperature) – off shows the health card and tiles" Margin="0,0,0,8" Click="HomeGauges_Click"/>
+              <DockPanel Margin="0,4,0,0" ToolTip="Makes all text and icons in this window bigger or smaller. Shortcuts: Ctrl + plus / minus, Ctrl + 0 for 100 %, or Ctrl + mouse wheel.">
+                <TextBlock Text="TEXT &amp; ICON SIZE" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <Button DockPanel.Dock="Right" Content="100 %" Click="ZoomReset_Click" Margin="8,0,0,0"/>
+                <TextBlock x:Name="ZoomText" DockPanel.Dock="Right" Width="48" TextAlignment="Right" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                <Slider x:Name="ZoomSlider" Minimum="90" Maximum="150" TickFrequency="10" IsSnapToTickEnabled="True" VerticalAlignment="Center" ValueChanged="Zoom_Changed"/>
+              </DockPanel>
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource Card}">
+            <StackPanel>
+              <TextBlock Text="Skin" Style="{StaticResource H2}"/>
+              <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,8" Text="A skin changes the whole look: where the menu is (sidebar, icon rail, top tabs, bottom dock or text menu), fonts, corner shapes, switches and colours. Pages keep the same sections, so nothing moves out of reach."/>
+              <WrapPanel x:Name="SkinChoices" Margin="0,0,0,6"/>
+              <WrapPanel>
+                <Button Content="Apply skin (restarts PC Optimizer)" h:Icon.Glyph="&#xE790;" Style="{StaticResource Primary}" Click="ApplySkin_Click"/>
+                <Button Content="Install skin…" h:Icon.Glyph="&#xE896;" Click="InstallSkin_Click" ToolTip="Add a skin from a .pcskin file (plain colours and shapes – a skin file can't run anything)."/>
+                <Button Content="Export selected…" h:Icon.Glyph="&#xEDE1;" Click="ExportSkin_Click" ToolTip="Save the selected skin as a .pcskin file – edit it in Notepad to make your own, or share it."/>
+                <Button x:Name="RemoveSkinBtn" Content="Remove selected" h:Icon.Glyph="&#xE74D;" Click="RemoveSkin_Click" ToolTip="Remove an installed skin (built-in skins can't be removed)."/>
+              </WrapPanel>
+              <Border Background="{DynamicResource PanelBrush}" CornerRadius="{DynamicResource PanelRadius}" Padding="14,12" Margin="0,8,0,8">
+                <StackPanel>
+                  <TextBlock Text="Design check" FontWeight="SemiBold"/>
+                  <TextBlock Style="{StaticResource Sub}" Tag="compact" Margin="0,2,0,8"
+                             Text="Opens every page, takes a picture of each and checks for text that's hard to read or cut off. Saves one zip on your Desktop to share for feedback. Vault and Passwords are skipped; pictures can still show file paths and your email – look before sharing."/>
+                  <WrapPanel>
+                    <Button x:Name="CheckBtn" Content="Check this skin" h:Icon.Glyph="&#xE722;" Click="DesignCheck_Click" Tag="one"/>
+                    <Button Content="Check all skins (colours)" h:Icon.Glyph="&#xE790;" Click="DesignCheck_Click" Tag="all"/>
+                  </WrapPanel>
+                </StackPanel>
+              </Border>
+              <TextBlock x:Name="SkinStatus" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,4,0,0"
+                         Text="7 skins are built in. Make your own: export one, change the colours / corners / menu in Notepad, change its name, then Install it."/>
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource Card}">
+            <StackPanel>
+              <TextBlock Text="Theme (Fluent skin)" Style="{StaticResource H2}"/>
+              <WrapPanel>
+                <TextBlock Text="LOOK" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="0,0,8,8"/>
+                <ComboBox x:Name="ThemeBox" Width="150" Margin="0,0,16,8"/>
+                <TextBlock Text="ACCENT" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="0,0,8,8"/>
+                <ComboBox x:Name="AccentBox" Width="130" Margin="0,0,8,8"/>
+              </WrapPanel>
+              <WrapPanel x:Name="AccentSwatches" Margin="0,0,0,8"/>
+              <Button Content="Apply theme (restarts PC Optimizer)" h:Icon.Glyph="&#xE790;" Style="{StaticResource Primary}" HorizontalAlignment="Left" Click="ApplyTheme_Click"/>
+              <TextBlock Style="{StaticResource Sub}" Text="The app closes and reopens in about two seconds. Your settings, the vault and the firewall rules aren't affected."/>
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource Card}">
+            <StackPanel>
+              <TextBlock Text="Gadget" Style="{StaticResource H2}"/>
+              <WrapPanel Margin="0,0,0,8">
+                <TextBlock Text="GADGET SKIN" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <ComboBox x:Name="GadgetSkinBox" Width="200" SelectionChanged="GadgetSkin_Changed"
+                          ToolTip="The gadget can wear a different skin from the app (its colours, font and corners)."/>
+              </WrapPanel>
+              <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12,8" Margin="0,0,0,10">
+                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource SubTextBrush}">
+                  <Run Text="&#xE712;" FontFamily="{StaticResource IconFont}"/>  Size, glass look, see-through, ring gauges and the edge tab are set on the gadget itself:
+                  <Run FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" Text="right-click it"/> (or press its ⋯ button). Drag any edge or corner of the gadget to resize it.
+                </TextBlock>
+              </Border>
+              <CheckBox x:Name="GCompactBox" Content="Compact mode – one slim line with just icons and values (e.g. CPU 12% · 54 °C)" Margin="0,0,0,10" Click="GCompact_Click"/>
+              <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,8" Text="Show on the gadget:"/>
+              <WrapPanel x:Name="GadgetItemsPanel"/>
+            </StackPanel>
+          </Border>
+          <Expander Header="Hotkeys">
+            <StackPanel>
+              <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,10" Text="Click a box and press the new key combination (must include Ctrl, Alt, Shift or Win)."/>
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                <TextBlock Text="Show / hide gadget" VerticalAlignment="Center"/>
+                <TextBox x:Name="HkGadget" Grid.Column="1" Margin="0,0,0,6" IsReadOnly="True" PreviewKeyDown="Capture"/>
+                <TextBlock Grid.Row="1" Text="Open PC Optimizer" VerticalAlignment="Center"/>
+                <TextBox x:Name="HkOpen" Grid.Row="1" Grid.Column="1" Margin="0,0,0,6" IsReadOnly="True" PreviewKeyDown="Capture"/>
+                <TextBlock Grid.Row="2" Text="Show / hide vault menu" VerticalAlignment="Center"/>
+                <TextBox x:Name="HkVault" Grid.Row="2" Grid.Column="1" Margin="0,0,0,6" IsReadOnly="True" PreviewKeyDown="Capture"/>
+                <TextBlock Grid.Row="3" Text="Gadget click-through" VerticalAlignment="Center"/>
+                <TextBox x:Name="HkClick" Grid.Row="3" Grid.Column="1" Margin="0,0,0,6" IsReadOnly="True" PreviewKeyDown="Capture"/>
+              </Grid>
+              <Button Content="Save hotkeys" Style="{StaticResource Primary}" HorizontalAlignment="Left" Margin="0,6,0,0" Click="SaveHotkeys_Click"/>
+            </StackPanel>
+          </Expander>
+        </StackPanel>
+
+        <Border Grid.Column="1" Style="{StaticResource Card}" VerticalAlignment="Top">
+          <StackPanel>
+            <TextBlock Text="Registered email (recovery)" Style="{StaticResource H2}"/>
+            <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
+                       Text="Used to send your vault recovery key and hotkeys if you forget them. Easiest: sign in with Google – mail then goes out from your own Gmail, with no app password."/>
+            <TextBlock x:Name="GoogleState" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,4"/>
+            <WrapPanel Margin="0,0,0,8">
+              <Button x:Name="GoogleInBtn" Content="Sign in with Google…" Style="{StaticResource Primary}" Click="GoogleSignIn_Click"/>
+              <Button x:Name="GoogleOutBtn" Content="Sign out" Click="GoogleSignOut_Click"/>
+            </WrapPanel>
+            <TextBlock Text="Registered email (where recovery mail goes)" Style="{StaticResource Sub}"/>
+            <TextBox x:Name="Email" Margin="0,2,0,8"/>
+            <CheckBox x:Name="UseSmtp" Content="Also set up SMTP (app password) – used when Google isn't signed in or fails" Margin="0,0,0,6" Click="UseSmtp_Click"/>
+            <StackPanel x:Name="SmtpPanel">
+            <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" FontSize="12" Margin="0,0,0,6"
+                       Text="For Gmail: turn on 2-Step Verification, create an App Password at myaccount.google.com/apppasswords and paste it below."/>
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
+              <StackPanel Margin="0,0,8,0">
+                <TextBlock Text="SMTP server" Style="{StaticResource Sub}"/>
+                <TextBox x:Name="SmtpHost" Margin="0,2,0,8"/>
+              </StackPanel>
+              <StackPanel Grid.Column="1">
+                <TextBlock Text="Port" Style="{StaticResource Sub}"/>
+                <TextBox x:Name="SmtpPort" Margin="0,2,0,8"/>
+              </StackPanel>
+            </Grid>
+            <TextBlock Text="Sign-in (usually the same email)" Style="{StaticResource Sub}"/>
+            <TextBox x:Name="SmtpUser" Margin="0,2,0,8"/>
+            <TextBlock Text="App password" Style="{StaticResource Sub}"/>
+            <PasswordBox x:Name="SmtpPass" Margin="0,2,0,12" Padding="6,4" Background="{DynamicResource InputBrush}" Foreground="{DynamicResource TextBrush}" BorderBrush="{DynamicResource BorderBrush}"/>
+            </StackPanel>
+            <WrapPanel>
+              <Button Content="Save" Style="{StaticResource Primary}" Click="SaveEmail_Click"/>
+              <Button Content="Send test email" Click="TestEmail_Click"/>
+              <Button Content="Email me my recovery details" Click="SendRecovery_Click"/>
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+      </Grid>
+      <Border Style="{StaticResource Card}">
+        <DockPanel>
+          <Border DockPanel.Dock="Left" Width="44" Height="44" CornerRadius="12" Background="{DynamicResource SelectedBrush}" VerticalAlignment="Top" Margin="0,0,14,0">
+            <TextBlock Text="&#xE72E;" FontFamily="{StaticResource IconFont}" FontSize="20" Foreground="{DynamicResource AccentLightBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <StackPanel>
+            <TextBlock Text="App lock (optional)" Style="{StaticResource H2}"/>
+            <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
+                       Text="Ask for a password before PC Optimizer's window opens – at start and when you open it from the tray. The gadget, the firewall and the temperature guard keep working while it's locked. It's a privacy lock against other people at this PC, not encryption; the vault keeps its own password. If you forget it, delete the file settings.json in %LocalAppData%\PCOptimizer (this resets the app's settings but never the vault)."/>
+            <TextBlock x:Name="LockState" FontWeight="SemiBold" Margin="0,0,0,8"/>
+            <WrapPanel>
+              <Button x:Name="LockSetBtn" Content="Set password…" h:Icon.Glyph="&#xE72E;" Style="{StaticResource Primary}" Click="LockSet_Click"/>
+              <Button x:Name="LockRemoveBtn" Content="Remove lock…" Click="LockRemove_Click"/>
+              <CheckBox x:Name="LockOnHideBox" Content="Lock again every time the window goes to the tray" VerticalAlignment="Center" Margin="6,0,0,6" Click="LockOnHide_Click"/>
+            </WrapPanel>
+          </StackPanel>
+        </DockPanel>
+      </Border>
+      <Border Style="{StaticResource Card}">
+        <StackPanel>
+          <TextBlock Text="Updates for Tor, WireGuard, Psiphon…" Style="{StaticResource H2}"/>
+          <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
+                     Text="Checks the official sites (torproject.org, wireguard.com, psiphon.ca, db-ip.com) for newer versions of the parts PC Optimizer downloaded, and updates them with the same safety checks as the first download. Only installed parts are checked."/>
+          <WrapPanel>
+            <Button x:Name="UpdCheckBtn" Content="Check for updates now" h:Icon.Glyph="&#xE895;" Style="{StaticResource Primary}" Click="UpdCheck_Click"/>
+            <CheckBox x:Name="UpdAuto" Content="Check once a week and tell me (tray message)" VerticalAlignment="Center" Margin="4,0,10,6" Click="UpdAuto_Click"/>
+          </WrapPanel>
+          <TextBlock x:Name="UpdNote" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+          <ItemsControl x:Name="UpdList">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,6">
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel ToolTip="{Binding How}">
+                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
+                      <TextBlock Text="{Binding Status}"/>
+                      <TextBlock Text="{Binding How}" Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="Update" Style="{StaticResource Primary}" VerticalAlignment="Center" Margin="8,0,0,0" Click="UpdOne_Click">
+                      <Button.Visibility>
+                        <Binding Path="ShowUpdate"><Binding.Converter><BooleanToVisibilityConverter/></Binding.Converter></Binding>
+                      </Button.Visibility>
+                    </Button>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+      <Border Style="{StaticResource Card}" BorderBrush="#7F1D1D">
+        <DockPanel>
+          <c:ResetButton DockPanel.Dock="Right" Section="all" Content="Reset all PC Optimizer changes" Style="{StaticResource Danger}" VerticalAlignment="Center"/>
+          <StackPanel Margin="0,0,16,0">
+            <TextBlock Text="Reset everything" Style="{StaticResource H2}"/>
+            <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap"
+                       Text="Puts back the defaults on every page at once: power plan and power mode, fan mode and curves, DNS, App Firewall rules and answers, startup apps PC Optimizer turned off, gadget, hotkeys and start-with-Windows. It lists everything and asks first. Your vault, its files and your registered email are never touched. Cleaned junk files can't be brought back."/>
+          </StackPanel>
+        </DockPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

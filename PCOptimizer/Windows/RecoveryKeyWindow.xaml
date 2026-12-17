@@ -1,0 +1,21 @@
+<Window x:Class="PCOptimizer.Windows.RecoveryKeyWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:h="clr-namespace:PCOptimizer.Helpers"
+        Title="Vault created – save your recovery key" Width="560" SizeToContent="Height" WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
+        Background="{DynamicResource BgBrush}" Foreground="{DynamicResource TextBrush}" FontFamily="{DynamicResource AppFont}" FontSize="13">
+  <StackPanel Margin="22">
+    <TextBlock Text="Your recovery key" Style="{StaticResource H2}"/>
+    <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,10"
+               Text="If you forget your password, this key is the only way to get your files back. Save it somewhere safe and offline – a USB stick, a password manager, or written on paper."/>
+    <TextBox x:Name="KeyBox" IsReadOnly="True" FontFamily="Consolas" FontSize="20" FontWeight="SemiBold" Padding="12,10" HorizontalContentAlignment="Center"/>
+    <WrapPanel Margin="0,10,0,0">
+      <Button x:Name="CopyBtn" Content="Copy" h:Icon.Glyph="&#xE8C8;" Click="Copy_Click"/>
+      <Button Content="Save to file…" h:Icon.Glyph="&#xE74E;" Click="Save_Click"/>
+    </WrapPanel>
+    <TextBlock x:Name="Done" Style="{StaticResource Sub}" Foreground="{DynamicResource GoodBrush}" Margin="0,2,0,0"/>
+    <TextBlock x:Name="Info" Style="{StaticResource Sub}" Margin="0,10,0,0"/>
+    <CheckBox x:Name="SavedBox" Content="I've saved my recovery key" Margin="0,14,0,0" Click="Saved_Click"/>
+    <Button x:Name="CloseBtn" Content="Close" Style="{StaticResource Primary}" HorizontalAlignment="Right" IsEnabled="False" Margin="0,12,0,0" Click="Close_Click"/>
+  </StackPanel>
+</Window>

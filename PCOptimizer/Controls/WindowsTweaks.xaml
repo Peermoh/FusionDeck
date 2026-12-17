@@ -1,0 +1,27 @@
+<UserControl x:Class="PCOptimizer.Controls.WindowsTweaks" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <Border Style="{StaticResource Card}">
+  <StackPanel>
+   <DockPanel>
+    <Button DockPanel.Dock="Right" Content="Refresh" Click="Refresh"/>
+    <TextBlock Tag="Jump:Windows tweaks" Text="Windows tweaks" Style="{StaticResource H2}"/>
+   </DockPanel>
+   <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Text="Six reversible preferences. Undo restores one setting. Restore all covers these six only."/>
+   <ComboBox x:Name="Choice" DisplayMemberPath="Name" SelectionChanged="Changed" Margin="0,8"/>
+   <TextBlock x:Name="Details" TextWrapping="Wrap"/>
+   <TextBlock x:Name="State" Margin="0,6" FontWeight="SemiBold" Foreground="{DynamicResource AccentLightBrush}" TextWrapping="Wrap"/>
+   <WrapPanel>
+    <Button Name="Enable" Content="Turn on" Click="Apply"/>
+    <Button Name="Disable" Content="Turn off" Click="Apply"/>
+    <Button Name="Undo" Content="Undo" Click="Restore"/>
+    <Button Name="UndoAll" Content="Restore all tweaks" Click="Restore"/>
+   </WrapPanel>
+   <TextBlock x:Name="Result" TextWrapping="Wrap" Style="{StaticResource Sub}"/>
+   <Expander Header="More Windows settings" Margin="0,8,0,0" Foreground="{DynamicResource TextBrush}">
+    <StackPanel>
+     <TextBlock Style="{StaticResource Sub}" Margin="0,6" TextWrapping="Wrap" Text="Open Windows Settings to manage these options. Availability depends on your Windows version."/>
+     <StackPanel x:Name="Links"/>
+    </StackPanel>
+   </Expander>
+  </StackPanel>
+ </Border>
+</UserControl>

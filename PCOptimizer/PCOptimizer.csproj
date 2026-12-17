@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <!-- WinForms only for the tray icon (NotifyIcon) -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <AssemblyName>PCOptimizer</AssemblyName>
+    <RootNamespace>PCOptimizer</RootNamespace>
+    <Version>2.47.4</Version>
+    <Product>PC Optimizer</Product>
+    <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Avoid WPF/WinForms name clashes (Application, MessageBox, ...) -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../PCOptimizer.Network/PCOptimizer.Network.csproj" />
+    <PackageReference Include="System.Management" Version="8.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Assets\app.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- browser extension + its native-messaging relay, written out by Passwords → Browser extension → Set up -->
+    <EmbeddedResource Include="BrowserExtension\**\*" LogicalName="BrowserExtension/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

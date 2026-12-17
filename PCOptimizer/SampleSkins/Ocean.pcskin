@@ -1,0 +1,51 @@
+{
+  "Format": 1,
+  "Name": "Ocean",
+  "Description": "Deep-sea blues and teal with a bottom dock and soft round shapes.",
+  "Icon": "E909",
+  "Menu": "dock",
+  "Font": "Segoe UI",
+  "Titles": "normal",
+  "Base": "Dark",
+  "Corners": {
+    "card": 20,
+    "panel": 14,
+    "button": 12,
+    "tab": 18,
+    "row": 12,
+    "switch": 11,
+    "knob": 8,
+    "meter": 4
+  },
+  "Colors": {
+    "Bg": "#06141F",
+    "Sidebar": "#0A1E2D",
+    "Card": "#0D2638",
+    "CardHover": "#123248",
+    "Border": "#1C3D55",
+    "Input": "#081A27",
+    "Panel": "#0A1E2D",
+    "Button": "#11304A",
+    "ButtonHover": "#173D5C",
+    "ButtonBorder": "#245273",
+    "Accent": "#14B8A6",
+    "AccentHover": "#0D9488",
+    "AccentLight": "#5EEAD4",
+    "Label": "#5EEAD4",
+    "Selected": "#0F3B4A",
+    "NavSelected": "#0F3346",
+    "Text": "#E0F2FE",
+    "OnAccent": "#04201D",
+    "SubText": "#86A9C2"
+  },
+  "Background": [
+    "#0B2A40",
+    "#03101A"
+  ],
+  "Meter": [
+    "#14B8A6",
+    "#38BDF8"
+  ],
+  "Glow": "#5EEAD4",
+  "Icons": "badge"
+}

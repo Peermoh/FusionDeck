@@ -1,0 +1,12 @@
+<UserControl x:Class="PCOptimizer.Controls.LoadSample" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<Border Style="{StaticResource Card}">
+ <StackPanel>
+  <TextBlock Text="CPU and RAM before and after" Style="{StaticResource H2}"/>
+  <TextBlock Text="This check only measures usage. Keep the same task running for both readings, for example a video playing at the same resolution." Style="{StaticResource Sub}" TextWrapping="Wrap"/>
+  <TextBlock x:Name="Guide" Text="1   Take a 10-second reading before changing anything." TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource AccentLightBrush}"/>
+  <WrapPanel Margin="0,8,0,6"><Button x:Name="Run" Content="Measure before" Click="Sample" Style="{StaticResource Primary}"/><Button Content="Reset" Click="Reset"/></WrapPanel>
+  <ProgressBar Height="4" Maximum="10" x:Name="Meter"/>
+  <TextBlock x:Name="Readings" TextWrapping="Wrap" Margin="0,6,0,0" FontWeight="SemiBold"/>
+  <TextBlock x:Name="Advice" Margin="0,6,0,0" TextWrapping="Wrap" Style="{StaticResource Sub}"/>
+ </StackPanel>
+</Border></UserControl>

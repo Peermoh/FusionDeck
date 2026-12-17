@@ -1,0 +1,61 @@
+<UserControl x:Class="PCOptimizer.Views.CleanerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:h="clr-namespace:PCOptimizer.Helpers"
+             xmlns:c="clr-namespace:PCOptimizer.Controls">
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top">
+      <c:PageHeader Glyph="&#xEA99;" Title="Junk Cleaner"/>
+      <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,14"
+                 Text="Select a row to inspect files. Checkboxes select whole categories for cleanup."/>
+      <WrapPanel>
+        <Button x:Name="ScanBtn" Content="Refresh scan" Style="{StaticResource Primary}" Click="Scan_Click"/>
+        <Button x:Name="CleanBtn" Content="Clean selected" IsEnabled="False" Click="Clean_Click"/>
+        <Button Content="Select all" Click="SelectAll_Click"/>
+        <Button Content="Select none" Click="SelectNone_Click"/>
+      </WrapPanel>
+      <TextBlock x:Name="Summary" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,6,0,2"/>
+      <TextBlock x:Name="Status" TextWrapping="Wrap" Style="{StaticResource Sub}" Margin="0,2,0,10"/>
+    </StackPanel>
+
+    <Grid>
+      <Grid.RowDefinitions><RowDefinition Height="3*"/><RowDefinition Height="2*"/></Grid.RowDefinitions>
+    <ListBox x:Name="List" SelectionChanged="Choose" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+      <ListBox.ItemTemplate>
+        <DataTemplate>
+          <Grid Margin="2,2">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto"/>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Border Width="36" Height="36" CornerRadius="10" Background="{DynamicResource SelectedBrush}" Margin="0,0,12,0" VerticalAlignment="Center">
+              <TextBlock Text="&#xE74D;" FontFamily="{StaticResource IconFont}" FontSize="16" Foreground="{DynamicResource AccentLightBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+              <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+              <TextBlock Text="{Binding Description}" Foreground="{DynamicResource TextBrush}" Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap"/>
+            </StackPanel>
+            <Border Grid.Column="2" CornerRadius="10" Padding="10,3" Margin="12,0" VerticalAlignment="Center" Background="{DynamicResource InputBrush}">
+              <TextBlock Text="{Binding SizeText}" FontWeight="SemiBold"/>
+            </Border>
+            <CheckBox Grid.Column="3" IsChecked="{Binding IsSelected}" VerticalAlignment="Center" ToolTip="Include this in Clean selected"/>
+          </Grid>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+    <DockPanel Grid.Row="1" Margin="0,8,0,0">
+      <TextBlock x:Name="PreviewTitle" DockPanel.Dock="Top" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,6"/>
+      <ListBox ScrollViewer.CanContentScroll="True" VirtualizingPanel.ScrollUnit="Pixel" VirtualizingPanel.IsVirtualizingWhenGrouping="True" x:Name="Files" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
+       <ListBox.ItemTemplate><DataTemplate>
+        <DockPanel ToolTip="{Binding Path}">
+         <TextBlock Text="{Binding Size}" DockPanel.Dock="Right" Margin="12,0,0,0" Foreground="{DynamicResource AccentLightBrush}"/>
+         <TextBlock Text="{Binding Path}" TextWrapping="Wrap"/>
+        </DockPanel>
+       </DataTemplate></ListBox.ItemTemplate>
+      </ListBox>
+    </DockPanel>
+    </Grid>
+  </DockPanel>
+</UserControl>

@@ -1,0 +1,41 @@
+{
+  "Format": 1,
+  "Name": "Forest",
+  "Description": "Calm light theme: sage greens and cream, sidebar menu, rounded cards.",
+  "Icon": "E8D4",
+  "Menu": "sidebar",
+  "Font": "Segoe UI",
+  "Titles": "normal",
+  "Base": "Light",
+  "Corners": {
+    "card": 16,
+    "panel": 12,
+    "button": 10,
+    "tab": 16,
+    "row": 10,
+    "switch": 11,
+    "knob": 8,
+    "meter": 4
+  },
+  "Colors": {
+    "Bg": "#F2F5EE",
+    "Sidebar": "#E6EDDF",
+    "Card": "#FFFFFF",
+    "CardHover": "#EEF3E8",
+    "Border": "#D3DDC8",
+    "Input": "#FFFFFF",
+    "Panel": "#F5F8F1",
+    "Button": "#FFFFFF",
+    "ButtonHover": "#EEF3E8",
+    "ButtonBorder": "#C3D0B5",
+    "Accent": "#3F7D4E",
+    "AccentHover": "#336A41",
+    "AccentLight": "#336A41",
+    "Label": "#336A41",
+    "Selected": "#D9EAD9",
+    "NavSelected": "#D3E5D0",
+    "Text": "#1E2A1F",
+    "SubText": "#5B6B5A"
+  },
+  "Icons": "colour"
+}

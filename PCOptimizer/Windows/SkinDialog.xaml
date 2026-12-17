@@ -1,0 +1,19 @@
+<Window x:Class="PCOptimizer.SkinDialog" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize" SizeToContent="Height" Width="492" ShowInTaskbar="False" WindowStartupLocation="CenterOwner" FontFamily="{DynamicResource AppFont}" FontSize="14">
+ <Border x:Name="Shell" CornerRadius="{DynamicResource CardRadius}" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1.5" Padding="22">
+  <StackPanel>
+   <DockPanel Margin="0,0,0,16" MouseLeftButtonDown="MoveDialog">
+    <Button DockPanel.Dock="Right" ToolTip="Close" Padding="9,4" Content="&#xE711;" FontFamily="{DynamicResource IconFont}" Click="Dismiss"/>
+    <Border Width="38" Height="38" CornerRadius="12" Margin="0,0,12,0" Background="{DynamicResource SelectedBrush}">
+     <TextBlock x:Name="Glyph" FontFamily="{DynamicResource IconFont}" Foreground="{DynamicResource AccentLightBrush}" FontSize="19" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+    </Border>
+    <TextBlock x:Name="Heading" TextWrapping="Wrap" FontWeight="SemiBold" FontSize="19" VerticalAlignment="Center" Foreground="{DynamicResource TextBrush}"/>
+   </DockPanel>
+   <ScrollViewer x:Name="BodyScroll" VerticalScrollBarVisibility="Auto">
+    <TextBlock x:Name="Body" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" LineHeight="21" Margin="0,0,6,0"/>
+   </ScrollViewer>
+   <Border Background="{DynamicResource BorderBrush}" Height="1" Margin="0,20,0,14"/>
+   <WrapPanel x:Name="Actions" HorizontalAlignment="Right"/>
+  </StackPanel>
+ </Border>
+</Window>

@@ -1,0 +1,46 @@
+<UserControl xmlns:c="clr-namespace:PCOptimizer.Controls" x:Class="PCOptimizer.Controls.TrafficPanel" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<Border Style="{StaticResource Card}"><StackPanel>
+<StackPanel Orientation="Horizontal" Margin="0,6,0,4"><TextBlock FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource AccentLightBrush}" FontSize="20" Margin="0,0,9,0" VerticalAlignment="Center" Text="&#xE9D9;"/><TextBlock Style="{StaticResource H2}" Tag="Jump:Live app traffic" Text="Live app traffic"/></StackPanel>
+<WrapPanel><Button x:Name="Watch" Click="Monitor" Content="Start monitor"/>
+<TextBlock Style="{StaticResource Sub}" Margin="10,5" Text="IPv4 + IPv6 TCP   /   excludes UDP, QUIC and short connections"/></WrapPanel>
+<WrapPanel><ComboBox Name="HistoryApp" Width="224" SelectionChanged="Graph" Margin="0,5,8,5"/>
+<TextBlock Text="Down" Foreground="{DynamicResource AccentLightBrush}" Margin="6,8"/>
+<TextBlock Text="Up" Foreground="{DynamicResource WarnBrush}" Margin="6,8"/>
+<Button Content="Clear history" Click="ClearHistory"/></WrapPanel>
+<c:Trend x:Name="HistoryPlot" Height="100"/>
+<TextBlock Name="HistoryStatus" Style="{StaticResource Sub}" TextWrapping="Wrap" Text="Start monitoring to collect local app history. Leaving Network stops sampling."/>
+<TextBlock x:Name="Note" Style="{StaticResource Sub}"/>
+<StackPanel x:Name="Bars"/>
+<StackPanel Orientation="Horizontal" Margin="0,6,0,4"><TextBlock FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource AccentLightBrush}" FontSize="20" Margin="0,0,9,0" VerticalAlignment="Center" Text="&#xEC4A;"/><TextBlock Style="{StaticResource H2}" Tag="Jump:App bandwidth" Text="App bandwidth" /></StackPanel>
+<TextBlock FontWeight="SemiBold" Text="Windows upload limit" Margin="0,8,0,4"/>
+<TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Text="Choose an app to cap its outgoing traffic until you remove the rule or exit PC Optimizer. No extra software required. Avoid applying App focus to the same app."/>
+<WrapPanel Margin="0,6">
+<Button Name="PickButton" Click="PickUpload" Content="Choose app"/>
+<TextBox Name="UploadSpeed" Width="78" Text="5" ToolTip="Upload limit in Mbps"/>
+<TextBlock Text="Mbps" Margin="6"/>
+<Button Name="Cap" Click="Upload" Content="Limit upload" IsEnabled="False"/>
+<Button Name="Uncap" Click="Upload" Content="Remove limit" IsEnabled="False"/>
+</WrapPanel>
+<TextBlock FontWeight="SemiBold" Text="Active upload limits" Margin="0,4"/>
+<StackPanel Name="ActiveUploads"/>
+<TextBlock Name="UploadInfo" TextWrapping="Wrap" Style="{StaticResource Sub}"/>
+<TextBlock FontWeight="SemiBold" Text="Download limits   /   PC Optimizer Network" Margin="0,14,0,4"/>
+<TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Text="Cap background apps to leave room for games or streaming. Choose a priority app to activate the cap only while that app runs. Limits end on exit."/>
+<TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Text="Up to 32 established TCP connections per app, checked every second. Short transfers, QUIC, UDP and local loopback traffic can bypass the limit. Actual speed varies." Margin="0,4"/>
+<WrapPanel><Button Name="SetupDriver" Click="InstallDriver" Content="Set up download control"/><TextBlock Name="DriverState" VerticalAlignment="Center" Margin="8,0" TextWrapping="Wrap"/></WrapPanel>
+<WrapPanel Name="Limits" Margin="0,6">
+<Button Click="Choose" Content="Choose background app"/>
+<TextBox Width="75" Name="Mbps" Text="10" ToolTip="1 to 1000 Mbps"/><TextBlock Text="Mbps" Margin="6,6"/>
+<Button Click="PickFocus" Content="Choose priority app"/>
+<Button Click="ClearFocus" Content="Always limit"/>
+<Button Click="ApplyRule" Content="Start limit" Name="Commit" IsEnabled="False"/></WrapPanel>
+<TextBlock Name="Chosen" TextWrapping="Wrap" Style="{StaticResource Sub}"/>
+<StackPanel Name="ActiveRules" Margin="0,6"/>
+<StackPanel Orientation="Horizontal" Margin="0,6,0,4"><TextBlock FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource AccentLightBrush}" FontSize="20" Margin="0,0,9,0" VerticalAlignment="Center" Text="&#xE896;"/><TextBlock Style="{StaticResource H2}"  Tag="Jump:Download with a speed limit" Text="Download with a speed limit"/></StackPanel>
+<TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Text="Paste a direct HTTPS file link. The limit affects this transfer only. Leaving Network cancels the transfer."/>
+<TextBox x:Name="Link" Margin="0,6" ToolTip="HTTPS address"/>
+<WrapPanel><TextBox Width="92" Text="1024" x:Name="Speed" TextChanged="SetLimit"/>
+<TextBlock Style="{StaticResource Sub}" Text="KiB/s · 0 for unlimited" Margin="8,5"/>
+<Button x:Name="Go" Content="Save file" Click="Download"/><Button x:Name="Cancel" Content="Cancel" Click="Abort" IsEnabled="False"/></WrapPanel>
+<TextBlock x:Name="Progress" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
+</StackPanel></Border></UserControl>

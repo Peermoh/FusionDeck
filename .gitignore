@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+.vs/
+publish/
+*.user
+*.suo
+*.log
+*.zip
+*.pfx
+*.key
+.env

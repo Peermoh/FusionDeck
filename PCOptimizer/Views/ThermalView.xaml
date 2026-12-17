@@ -1,0 +1,254 @@
+<UserControl x:Class="PCOptimizer.Views.ThermalView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:h="clr-namespace:PCOptimizer.Helpers"
+             xmlns:c="clr-namespace:PCOptimizer.Controls">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel>
+      <c:PageHeader Glyph="&#xE9CA;" Title="Fans &amp; Thermals" Reset="thermal"/>
+      <TextBlock x:Name="ModelText" Style="{StaticResource Sub}"/>
+      <TextBlock x:Name="Status" Style="{StaticResource Sub}" Margin="0,4,0,14" Text=" "/>
+      <Expander Header="What your laptop supports">
+        <StackPanel>
+          <TextBlock x:Name="SupportHead" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,8" Text="Checking…"/>
+          <ItemsControl x:Name="SupportList">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Grid Margin="0,3">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="260"/><ColumnDefinition Width="210"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                  <TextBlock Text="{Binding Feature}" TextWrapping="Wrap"/>
+                  <TextBlock Grid.Column="1" Text="{Binding State}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="8,0"/>
+                  <TextBlock Grid.Column="2" Text="{Binding Advice}" Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap"/>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Expander>
+
+      <!-- live hardware: a thermometer, a graphics chip that sleeps, and two big fans that turn with the real rpm -->
+      <UniformGrid Columns="4">
+        <Border Style="{StaticResource Card}"><StackPanel>
+          <TextBlock Text="CPU temperature" Style="{StaticResource Sub}"/>
+          <DockPanel Margin="0,8,0,0">
+            <c:Thermometer x:Name="CpuTherm" Height="104" DockPanel.Dock="Left" Margin="0,0,14,0"/>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock x:Name="CpuT" Text="–" FontSize="28" FontWeight="SemiBold"/>
+              <TextBlock x:Name="CpuTNote" Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap"/>
+            </StackPanel>
+          </DockPanel>
+        </StackPanel></Border>
+        <Border Style="{StaticResource Card}"><StackPanel>
+          <TextBlock Text="GPU temperature" Style="{StaticResource Sub}"/>
+          <DockPanel Margin="0,8,0,0">
+            <c:GpuChip x:Name="GpuChipV" Width="96" Height="96" DockPanel.Dock="Left" Margin="-6,0,8,0"/>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock x:Name="GpuT" Text="–" FontSize="28" FontWeight="SemiBold"/>
+              <TextBlock x:Name="GpuNote" Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap"/>
+            </StackPanel>
+          </DockPanel>
+          <WrapPanel Margin="0,6,0,0">
+            <Button x:Name="GpuReadBtn" Content="Read now" h:Icon.Glyph="&#xE72C;" Padding="10,4" MinHeight="28" Click="GpuRead_Click"
+                    ToolTip="Wakes the NVIDIA GPU for a moment to read its temperature"/>
+            <Button Content="Why?" h:Icon.Glyph="&#xE946;" Padding="10,4" MinHeight="28" Click="GpuWhy_Click"/>
+          </WrapPanel>
+          <CheckBox x:Name="GpuAlways" Content="Keep reading (uses more battery)" FontSize="12" Margin="0,4,0,0" Click="GpuAlways_Click"/>
+        </StackPanel></Border>
+        <Border Style="{StaticResource Card}"><StackPanel>
+          <TextBlock Text="CPU fan" Style="{StaticResource Sub}"/>
+          <DockPanel Margin="0,8,0,0">
+            <c:FanIcon x:Name="CpuFan" Width="104" Height="104" DockPanel.Dock="Left" Margin="0,0,14,0"/>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock x:Name="CpuF" Text="–" FontSize="28" FontWeight="SemiBold"/>
+              <TextBlock Text="rpm" Style="{StaticResource Sub}" FontSize="12"/>
+            </StackPanel>
+          </DockPanel>
+        </StackPanel></Border>
+        <Border Style="{StaticResource Card}"><StackPanel>
+          <TextBlock Text="GPU fan" Style="{StaticResource Sub}"/>
+          <DockPanel Margin="0,8,0,0">
+            <c:FanIcon x:Name="GpuFan" Width="104" Height="104" DockPanel.Dock="Left" Margin="0,0,14,0"/>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock x:Name="GpuF" Text="–" FontSize="28" FontWeight="SemiBold"/>
+              <TextBlock Text="rpm" Style="{StaticResource Sub}" FontSize="12"/>
+            </StackPanel>
+          </DockPanel>
+        </StackPanel></Border>
+      </UniformGrid>
+
+      <!-- ASUS -->
+      <Border x:Name="AsusPanel" Style="{StaticResource Card}" Visibility="Collapsed">
+        <StackPanel>
+          <TextBlock Text="Fan mode" Style="{StaticResource H2}"/>
+          <WrapPanel>
+            <Button Content="Silent" h:Icon.Glyph="&#xE708;" Click="Mode_Click" Tag="2"/>
+            <Button Content="Balanced" h:Icon.Glyph="&#xEC49;" Click="Mode_Click" Tag="0"/>
+            <Button Content="Turbo" h:Icon.Glyph="&#xEC4A;" Click="Mode_Click" Tag="1"/>
+            <TextBlock x:Name="ModeText" Style="{StaticResource Sub}" VerticalAlignment="Center" Margin="8,0,0,8"/>
+          </WrapPanel>
+
+          <TextBlock Text="Fan control method" Style="{StaticResource H2}" Margin="0,14,0,4"/>
+          <Border Style="{StaticResource TabBar}" Margin="0,0,0,6"><WrapPanel>
+            <RadioButton x:Name="MModes" Tag="modes" Style="{StaticResource Tab}" GroupName="method" Content="Modes only" Checked="Method_Changed"/>
+            <RadioButton x:Name="MBios" Tag="bios" Style="{StaticResource Tab}" GroupName="method" Content="BIOS fan curve" Checked="Method_Changed"/>
+            <RadioButton x:Name="MDirect" Tag="direct" Style="{StaticResource Tab}" GroupName="method" Content="Direct control (experimental)" Checked="Method_Changed"/>
+          </WrapPanel></Border>
+          <Border CornerRadius="8" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Padding="12,8" Margin="0,0,0,10">
+            <StackPanel>
+              <TextBlock x:Name="ActiveText" FontWeight="SemiBold" TextWrapping="Wrap"/>
+              <TextBlock x:Name="MethodNote" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+              <TextBlock x:Name="DirectInfo" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+              <Button x:Name="DriverHelperBtn" Content="Install older ASUS driver (guided)…" h:Icon.Glyph="&#xE7F4;" HorizontalAlignment="Left"
+                      Margin="0,8,0,0" Visibility="Collapsed" Click="DriverHelper_Click"/>
+              <CheckBox x:Name="KeepDriver" Margin="0,10,0,0" Visibility="Collapsed" Click="KeepDriver_Click"
+                        Content="Keep this ASUS driver – don't let Windows Update replace it"
+                        ToolTip="Uses Windows' own device-installation policy for the ASUS System Control Interface device only, and hides its update in Windows Update. Your current driver keeps working. Turn off any time."/>
+              <TextBlock x:Name="KeepDriverNote" Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap" Visibility="Collapsed"/>
+            </StackPanel>
+          </Border>
+
+          <StackPanel x:Name="CurvePanel">
+          <TextBlock Text="Fan curve" Style="{StaticResource H2}" Margin="0,6,0,4"/>
+          <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,8"
+                     Text="Drag the dots: right = hotter, up = faster fan. Pick which fan to edit with the buttons (or click a dot of the other fan). The red area is the safety minimum (≥40 % at 70 °C, ≥60 % at 80 °C, 100 % from 90 °C, last point ≥80 %) – dots can't go into it, and fan speed never drops as it gets hotter. Nothing changes on the laptop until you press Check &amp; apply. The laptop's own overheat protection stays active."/>
+          <WrapPanel Margin="0,0,0,8">
+            <TextBlock Text="EDIT:" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+            <RadioButton x:Name="EditCpu" Style="{StaticResource Tab}" GroupName="fan" IsChecked="True" Checked="EditFan_Changed">
+              <TextBlock><Run Foreground="#38BDF8" Text="● "/><Run Text="CPU fan"/></TextBlock>
+            </RadioButton>
+            <RadioButton x:Name="EditGpu" Style="{StaticResource Tab}" GroupName="fan" Checked="EditFan_Changed">
+              <TextBlock><Run Foreground="#F472B6" Text="● "/><Run Text="GPU fan"/></TextBlock>
+            </RadioButton>
+            <Button Content="Copy CPU curve → GPU" h:Icon.Glyph="&#xE8C8;" Margin="12,0,0,0" Click="CopyCurve_Click"/>
+          </WrapPanel>
+          <c:FanCurveEditor x:Name="Editor" Height="280" Margin="0,0,0,6"/>
+          <TextBlock x:Name="CurveValues" Style="{StaticResource Sub}" FontFamily="Consolas" Margin="0,0,0,10"/>
+          <WrapPanel>
+            <Button x:Name="ApplyBtn" Content="Check &amp; apply" h:Icon.Glyph="&#xE73E;" Style="{StaticResource Primary}" Click="ApplyCurves_Click"/>
+            <Button x:Name="StopDirectBtn" Content="Stop direct control" h:Icon.Glyph="&#xE71A;" Style="{StaticResource Danger}" Click="StopDirect_Click" Visibility="Collapsed"/>
+            <Button Content="Load BIOS curve for current mode" Click="LoadBios_Click"/>
+            <Button Content="Safe defaults" Click="Defaults_Click"/>
+          </WrapPanel>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- Dell -->
+      <Border x:Name="DellPanel" Style="{StaticResource Card}" Visibility="Collapsed">
+        <StackPanel>
+          <TextBlock Text="Dell thermal mode" Style="{StaticResource H2}"/>
+          <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,8"
+                     Text="Dell Latitude laptops don't allow setting fan speed directly – the BIOS controls the fans. What you can choose is the BIOS thermal mode: Optimized (balanced), Cool (cooler, a bit slower), Quiet (less fan noise, more throttling) or Ultra Performance (fans work harder, full speed)."/>
+          <StackPanel x:Name="DellControls">
+            <WrapPanel>
+              <ComboBox x:Name="DellMode" Width="180" Margin="0,0,8,8"/>
+              <PasswordBox x:Name="BiosPw" Width="180" Margin="0,0,8,8" Padding="6,4" ToolTip="Only if your laptop has a BIOS admin password"
+                           Background="{DynamicResource InputBrush}" Foreground="{DynamicResource TextBrush}" BorderBrush="{DynamicResource BorderBrush}"/>
+              <Button Content="Apply mode" Style="{StaticResource Primary}" Click="DellApply_Click"/>
+            </WrapPanel>
+            <TextBlock Style="{StaticResource Sub}" FontSize="12" Text="The password box is only needed if a BIOS admin password is set. It is not saved."/>
+          </StackPanel>
+          <TextBlock x:Name="DellMissing" Style="{StaticResource Sub}" Visibility="Collapsed"
+                     Text="To switch modes, install Dell Command | Configure (free, from dell.com/support → your model → Drivers &amp; Downloads → Systems Management), then reopen this page."/>
+        </StackPanel>
+      </Border>
+
+      <!-- unsupported / missing driver -->
+      <Border x:Name="NoControlPanel" Style="{StaticResource Card}" Visibility="Collapsed">
+        <TextBlock x:Name="NoControlText" Style="{StaticResource Sub}"/>
+      </Border>
+
+      <!-- threshold -->
+      <Border x:Name="GuardPanel" Style="{StaticResource Card}" Visibility="Collapsed">
+        <StackPanel>
+          <TextBlock Text="Temperature threshold" Style="{StaticResource H2}"/>
+          <CheckBox x:Name="GuardOn" Margin="0,0,0,4" Click="Guard_Changed"/>
+          <TextBlock x:Name="GuardState" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource WarnBrush}" Margin="0,0,0,6"/>
+          <DockPanel>
+            <TextBlock x:Name="ThresholdText" DockPanel.Dock="Right" Width="60" TextAlignment="Right"/>
+            <Slider x:Name="Threshold" Minimum="60" Maximum="95" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="Threshold_Changed"/>
+          </DockPanel>
+          <TextBlock Style="{StaticResource Sub}" FontSize="12" Margin="0,6,0,0"
+                     Text="Checks every 2 s. After 6 s at or above the temperature (straight away if it's 5 °C over) CPU turbo turns off. If it stays hot, the CPU is slowed a further step every 6 s (Windows' maximum processor state 90 % → 50 %). Once it's 10 °C below, it steps back up every 30 s. Your fan mode is left alone (on ASUS, Turbo mode would raise the CPU's power and make it hotter). Needs PC Optimizer running (turn on Start with Windows). 80–85 °C is a good setting."/>
+        </StackPanel>
+      </Border>
+
+      <Border Style="{StaticResource Card}">
+        <StackPanel>
+          <DockPanel><Button DockPanel.Dock="Right" Content="Refresh profiles" Click="RefreshUv"/>
+          <TextBlock Text="Undervolt check" Style="{StaticResource H2}"/></DockPanel>
+          <TextBlock Name="UvProfiles" Foreground="{DynamicResource AccentLightBrush}" TextWrapping="Wrap"/>
+          <TextBlock TextWrapping="Wrap" Margin="0,6" Text="Read-only saved profile settings. These values cannot confirm live CPU voltage. Use one tuning utility only. An unstable offset may cause crashes or data loss."/>
+          <TextBlock TextWrapping="Wrap" Style="{StaticResource Sub}" Text="For a comparison, run the CPU stress test below at baseline, then repeat with the same duration, fan and power settings. A short test cannot prove stability."/>
+          <TextBlock Name="CompareUv" Text="Waiting for a baseline test." TextWrapping="Wrap" Margin="0,6"/>
+          <Button Content="Clear comparison" HorizontalAlignment="Left" Click="ClearUv"/>
+        </StackPanel>
+      </Border>
+      <!-- CPU & GPU speed limits -->
+      <Border Style="{StaticResource Card}">
+        <StackPanel>
+          <TextBlock Text="CPU &amp; GPU speed limits" Style="{StaticResource H2}"/>
+          <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
+                     Text="A lower top speed means less heat and fan noise, at the cost of peak performance. Nothing changes until you press Apply and confirm. Run the stress test below afterwards to see the effect."/>
+          <TextBlock Text="CPU" FontWeight="SemiBold"/>
+          <WrapPanel Margin="0,4,0,0">
+            <TextBlock Text="Max CPU speed" VerticalAlignment="Center" Width="140" Margin="0,0,0,6"/>
+            <ComboBox x:Name="CpuMax" Width="300" Margin="0,0,6,6"/>
+            <TextBlock Text="Turbo boost" VerticalAlignment="Center" Margin="10,0,8,6"/>
+            <ComboBox x:Name="CpuBoost" Width="230" Margin="0,0,6,6"/>
+            <Button x:Name="CpuApplyBtn" Content="Apply" h:Icon.Glyph="&#xE73E;" Style="{StaticResource Primary}" Margin="0,0,6,6" Click="CpuApply_Click"/>
+          </WrapPanel>
+          <TextBlock Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,4"
+                     Text="Not sure which to pick?  Gaming / heavy work: No limit + turbo On.  Cooler and quieter but still quick: No limit + turbo Off (the biggest heat cut).  Browsing / office / battery: 3.0 GHz + turbo Off.  Speeds your CPU can't reach do nothing."/>
+          <TextBlock x:Name="CpuLimitNow" Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap"/>
+
+          <TextBlock Text="GPU" FontWeight="SemiBold" Margin="0,12,0,0"/>
+          <WrapPanel x:Name="AsusGpuRow" Margin="0,4,0,0">
+            <TextBlock Text="Temperature target" VerticalAlignment="Center" Width="140" Margin="0,0,0,6"/>
+            <ComboBox x:Name="GpuTemp" Width="160" Margin="0,0,6,6"
+                      ToolTip="The NVIDIA GPU slows itself down to stay under this temperature. Lower = cooler and quieter."/>
+            <TextBlock Text="Dynamic boost" VerticalAlignment="Center" Margin="10,0,8,6"/>
+            <ComboBox x:Name="GpuBoost" Width="170" Margin="0,0,6,6"
+                      ToolTip="Extra power the GPU may borrow from the CPU's budget in games. Lower = cooler GPU, slightly lower FPS."/>
+          </WrapPanel>
+          <WrapPanel x:Name="NvClockRow">
+            <TextBlock Text="Max GPU clock" VerticalAlignment="Center" Width="140" Margin="0,0,0,6"/>
+            <ComboBox x:Name="GpuClock" Width="160" Margin="0,0,6,6"
+                      ToolTip="The highest speed the NVIDIA GPU may run at (nvidia-smi). Wakes the GPU once when applied."/>
+          </WrapPanel>
+          <WrapPanel>
+            <Button x:Name="GpuApplyBtn" Content="Apply GPU limits" h:Icon.Glyph="&#xE73E;" Style="{StaticResource Primary}" Margin="0,0,6,6" Click="GpuApply_Click"/>
+            <Button x:Name="LimitsUndoBtn" Content="Undo all speed limits" h:Icon.Glyph="&#xE7A7;" Margin="0,0,6,6" Click="LimitsUndo_Click"/>
+          </WrapPanel>
+          <TextBlock x:Name="GpuLimitNow" Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap"/>
+        </StackPanel>
+      </Border>
+
+      <Border Style="{StaticResource Card}">
+        <StackPanel>
+          <TextBlock Text="CPU stress test – is the CPU being limited?" Style="{StaticResource H2}"/>
+          <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
+                     Text="Loads every CPU core for a few minutes and watches the real clock speed, Windows' 'performance limit' and the temperature, then tells you whether the CPU slows down because of heat (thermal throttling) or the power limit. Plug in the charger and pick your fan / power mode first. It stops by itself at 98 °C, and the PC stays usable (the test runs at low priority)."/>
+          <WrapPanel>
+            <ComboBox x:Name="StressDur" Width="120" Margin="0,0,6,6" VerticalAlignment="Center"/>
+            <Button x:Name="StressBtn" Content="Start stress test" h:Icon.Glyph="&#xE945;" Style="{StaticResource Primary}" Click="Stress_Click"/>
+            <TextBlock x:Name="StressLive" Style="{StaticResource Sub}" VerticalAlignment="Center" Margin="6,0,0,6" TextWrapping="Wrap"/>
+          </WrapPanel>
+          <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6" Height="130" Margin="0,4,0,4" ClipToBounds="True">
+            <Grid>
+              <Canvas x:Name="StressChart" SizeChanged="StressChart_SizeChanged">
+                <Polyline x:Name="ClockLine" Stroke="{DynamicResource AccentBrush}" StrokeThickness="2"/>
+                <Polyline x:Name="TempLine" Stroke="{DynamicResource WarnBrush}" StrokeThickness="2"/>
+              </Canvas>
+              <TextBlock HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,8,0" FontSize="12">
+                <Run Text="━ clock" Foreground="{DynamicResource AccentLightBrush}"/><Run Text="   "/><Run Text="━ temperature (30–100 °C)" Foreground="{DynamicResource WarnBrush}"/>
+              </TextBlock>
+            </Grid>
+          </Border>
+          <TextBlock x:Name="StressVerdict" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,6,0,2"/>
+          <TextBlock x:Name="StressDetails" Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap"/>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

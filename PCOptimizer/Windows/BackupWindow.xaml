@@ -1,0 +1,190 @@
+<Window x:Class="PCOptimizer.Windows.BackupWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:h="clr-namespace:PCOptimizer.Helpers"
+        Title="Vault backups" Width="820" Height="680" MinWidth="680" MinHeight="520" WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BgBrush}" Foreground="{DynamicResource TextBrush}" FontFamily="{DynamicResource AppFont}" FontSize="13">
+  <DockPanel Margin="18">
+    <StackPanel DockPanel.Dock="Top">
+      <TextBlock Text="Vault backups" Style="{StaticResource H1}"/>
+      <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
+                 Text="Each backup is one .pcv file that stays encrypted – it opens only with your vault password or recovery key, wherever it's stored. Automatic backups run a few minutes after the vault changes, even while it's locked."/>
+      <WrapPanel Margin="0,0,0,8">
+        <RadioButton x:Name="TDest" Style="{StaticResource Tab}" GroupName="btab" Content="Where backups go" IsChecked="True" Checked="Tab_Changed"/>
+        <RadioButton x:Name="TRestore" Style="{StaticResource Tab}" GroupName="btab" Content="Restore" Checked="Tab_Changed"/>
+        <RadioButton x:Name="TAcc" Style="{StaticResource Tab}" GroupName="btab" Content="Cloud accounts" Checked="Tab_Changed"/>
+      </WrapPanel>
+    </StackPanel>
+
+    <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+      <ProgressBar x:Name="Busy" Height="4" IsIndeterminate="True" Visibility="Hidden" Margin="0,0,0,4"/>
+      <TextBlock x:Name="Status" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
+    </StackPanel>
+
+    <Grid>
+      <!-- ============ DESTINATIONS ============ -->
+      <DockPanel x:Name="PDest">
+        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+          <Button x:Name="AddBtn" Content="Add destination ▾" h:Icon.Glyph="&#xE710;" Style="{StaticResource Primary}" Click="Add_Click"/>
+          <Button Content="Back up now" h:Icon.Glyph="&#xE898;" Click="RunOne_Click"/>
+          <Button Content="Back up to all" Click="RunAll_Click"/>
+          <Button Content="Remove destination" Click="Remove_Click"/>
+        </WrapPanel>
+
+        <!-- add WebDAV / S3 / share -->
+        <Border x:Name="AddPanel" DockPanel.Dock="Top" Style="{StaticResource Card}" Visibility="Collapsed">
+          <StackPanel>
+            <TextBlock x:Name="AddTitle" Style="{StaticResource H2}"/>
+            <TextBlock x:Name="AddHelp" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+            <ComboBox x:Name="S3Preset" Margin="0,0,0,6" SelectionChanged="S3Preset_Changed" Visibility="Collapsed"/>
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+              <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+              <TextBlock Text="Name" VerticalAlignment="Center"/>
+              <TextBox x:Name="FName" Grid.Column="1" Margin="0,2"/>
+              <TextBlock x:Name="LPath" Grid.Row="1" Text="Address" VerticalAlignment="Center"/>
+              <TextBox x:Name="FPath" Grid.Row="1" Grid.Column="1" Margin="0,2"/>
+              <TextBlock x:Name="LRegion" Grid.Row="2" Text="Region" VerticalAlignment="Center"/>
+              <TextBox x:Name="FRegion" Grid.Row="2" Grid.Column="1" Margin="0,2"/>
+              <TextBlock x:Name="LBucket" Grid.Row="3" Text="Bucket" VerticalAlignment="Center"/>
+              <TextBox x:Name="FBucket" Grid.Row="3" Grid.Column="1" Margin="0,2"/>
+              <TextBlock x:Name="LUser" Grid.Row="4" Text="Username" VerticalAlignment="Center"/>
+              <TextBox x:Name="FUser" Grid.Row="4" Grid.Column="1" Margin="0,2"/>
+              <TextBlock x:Name="LSecret" Grid.Row="5" Text="Password" VerticalAlignment="Center"/>
+              <PasswordBox x:Name="FSecret" Grid.Row="5" Grid.Column="1" Margin="0,2"/>
+            </Grid>
+            <WrapPanel Margin="0,8,0,0">
+              <Button Content="Test and add" Style="{StaticResource Primary}" Click="AddSave_Click"/>
+              <Button Content="Cancel" Click="AddCancel_Click"/>
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+
+        <!-- selected destination's settings -->
+        <Border DockPanel.Dock="Bottom" Style="{StaticResource Card}">
+          <WrapPanel>
+            <TextBlock Text="Keep the newest" VerticalAlignment="Center" Margin="0,0,6,0"/>
+            <ComboBox x:Name="KeepBox" Width="70" VerticalAlignment="Center" Margin="0,0,6,6" SelectionChanged="TargetSetting_Changed"/>
+            <TextBlock Text="backups" VerticalAlignment="Center" Margin="6,0,18,0"/>
+            <CheckBox x:Name="AutoBox" Content="Back up automatically after changes" VerticalAlignment="Center" Click="TargetSetting_Changed"/>
+          </WrapPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}" Padding="8">
+          <ListBox x:Name="Targets" Style="{StaticResource ChoiceList}" SelectionChanged="Targets_SelectionChanged">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <StackPanel>
+                  <TextBlock Text="{Binding Display}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Text="{Binding Path}" Style="{StaticResource Sub}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Text="{Binding Status}" Style="{StaticResource Sub}" FontSize="11" TextWrapping="Wrap"/>
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Border>
+      </DockPanel>
+
+      <!-- ============ RESTORE ============ -->
+      <DockPanel x:Name="PRestore" Visibility="Collapsed">
+        <StackPanel DockPanel.Dock="Top">
+          <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
+                     Text="Restoring puts files back into this vault (only what's missing – nothing is overwritten). If there's no vault on this PC (e.g. after reinstalling Windows), the backup becomes your vault. Backups of a different vault are never mixed in."/>
+          <WrapPanel>
+            <TextBlock Text="From" VerticalAlignment="Center" Margin="0,0,8,0"/>
+            <ComboBox x:Name="SourceBox" Width="320" VerticalAlignment="Center" Margin="0,0,6,6" DisplayMemberPath="Name"/>
+            <Button Content="Show backups" Click="ListBackups_Click"/>
+            <Button Content="Restore from a file…" h:Icon.Glyph="&#xE8E5;" Click="RestoreFile_Click"/>
+          </WrapPanel>
+        </StackPanel>
+        <WrapPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+          <Button Content="Restore selected" Style="{StaticResource Primary}" Click="RestoreSel_Click"/>
+          <Button Content="Delete selected backup" Style="{StaticResource Danger}" Click="DeleteSel_Click"/>
+        </WrapPanel>
+        <Border Style="{StaticResource Card}" Padding="8" Margin="0,8,0,0">
+          <ListBox x:Name="Backups" Style="{StaticResource ChoiceList}">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <StackPanel>
+                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                  <TextBlock Text="{Binding Info}" Style="{StaticResource Sub}" FontSize="11"/>
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Border>
+      </DockPanel>
+
+      <!-- ============ ACCOUNTS ============ -->
+      <ScrollViewer x:Name="PAcc" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+          <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
+                     Text="Signing in happens on the provider's own page in your browser – PC Optimizer never sees your password. Each provider asks every app to be registered once; that's free and takes about 5 minutes. The steps are below."/>
+
+          <!-- Google -->
+          <Border Style="{StaticResource Card}">
+            <StackPanel>
+              <TextBlock Text="Google (Drive backups + recovery email via Gmail)" Style="{StaticResource H2}"/>
+              <TextBlock x:Name="GState" FontWeight="SemiBold" Margin="0,0,0,6"/>
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Grid.RowDefinitions><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                <TextBlock Text="Client ID" VerticalAlignment="Center"/>
+                <TextBox x:Name="GId" Grid.Column="1" Margin="0,2"/>
+                <TextBlock Text="Client secret" Grid.Row="1" VerticalAlignment="Center"/>
+                <PasswordBox x:Name="GSecret" Grid.Row="1" Grid.Column="1" Margin="0,2"/>
+              </Grid>
+              <WrapPanel Margin="0,6,0,0">
+                <Button x:Name="GIn" Content="Sign in with Google" Style="{StaticResource Primary}" Click="GoogleIn_Click"/>
+                <Button x:Name="GOut" Content="Sign out" Click="GoogleOut_Click"/>
+                <Button Content="Open Google Cloud Console" h:Icon.Glyph="&#xE8A7;" Click="GoogleConsole_Click"/>
+              </WrapPanel>
+              <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" FontSize="12" Margin="0,8,0,0"
+                         Text="One-time setup: 1) In Google Cloud Console create a project. 2) APIs &amp; Services → Library: enable &quot;Google Drive API&quot; and &quot;Gmail API&quot;. 3) OAuth consent screen (Google Auth Platform): External, your app name, your email; under Audience add your own Gmail as a test user, or press &quot;Publish app&quot; so the sign-in doesn't expire after 7 days. 4) Clients → Create client → type &quot;Desktop app&quot; → copy the Client ID and Client secret here. When signing in, Google says &quot;Google hasn't verified this app&quot; – that's expected for your own app: click Advanced → Go to (your app). Allowed: only files this app creates in Drive, and sending mail (it can't read your mail)."/>
+            </StackPanel>
+          </Border>
+
+          <!-- OneDrive -->
+          <Border Style="{StaticResource Card}">
+            <StackPanel>
+              <TextBlock Text="OneDrive (backups)" Style="{StaticResource H2}"/>
+              <TextBlock x:Name="OState" FontWeight="SemiBold" Margin="0,0,0,6"/>
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <TextBlock Text="Client ID" VerticalAlignment="Center"/>
+                <TextBox x:Name="OId" Grid.Column="1" Margin="0,2"/>
+              </Grid>
+              <WrapPanel Margin="0,6,0,0">
+                <Button x:Name="OIn" Content="Sign in with Microsoft" Style="{StaticResource Primary}" Click="OneDriveIn_Click"/>
+                <Button x:Name="OOut" Content="Sign out" Click="OneDriveOut_Click"/>
+                <Button Content="Open Azure app registrations" h:Icon.Glyph="&#xE8A7;" Click="AzurePortal_Click"/>
+              </WrapPanel>
+              <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" FontSize="12" Margin="0,8,0,0"
+                         Text="One-time setup: 1) portal.azure.com → App registrations → New registration (any name). 2) Supported accounts: &quot;Personal Microsoft accounts&quot; (or &quot;any organisational directory and personal accounts&quot;). 3) Redirect URI: platform &quot;Public client/native (mobile &amp; desktop)&quot;, address http://localhost 4) Register, then copy the Application (client) ID here. No secret is needed. The app can only use its own folder: OneDrive\Apps\(your app name)."/>
+            </StackPanel>
+          </Border>
+
+          <!-- Dropbox -->
+          <Border Style="{StaticResource Card}">
+            <StackPanel>
+              <TextBlock Text="Dropbox (backups)" Style="{StaticResource H2}"/>
+              <TextBlock x:Name="DState" FontWeight="SemiBold" Margin="0,0,0,6"/>
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <TextBlock Text="App key" VerticalAlignment="Center"/>
+                <TextBox x:Name="DId" Grid.Column="1" Margin="0,2"/>
+              </Grid>
+              <WrapPanel Margin="0,6,0,0">
+                <Button x:Name="DIn" Content="Sign in with Dropbox" Style="{StaticResource Primary}" Click="DropboxIn_Click"/>
+                <Button x:Name="DOut" Content="Sign out" Click="DropboxOut_Click"/>
+                <Button Content="Open Dropbox App Console" h:Icon.Glyph="&#xE8A7;" Click="DropboxConsole_Click"/>
+              </WrapPanel>
+              <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" FontSize="12" Margin="0,8,0,0"
+                         Text="One-time setup: 1) dropbox.com/developers/apps → Create app → &quot;Scoped access&quot; → &quot;App folder&quot; → any name. 2) Permissions tab: tick files.content.write and files.content.read → Submit. 3) Settings tab: copy the App key here. After you sign in, Dropbox shows a code – paste it into PC Optimizer. The app only sees Dropbox\Apps\(your app name)."/>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+  </DockPanel>
+</Window>

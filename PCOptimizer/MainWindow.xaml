@@ -1,0 +1,136 @@
+<Window x:Class="PCOptimizer.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:h="clr-namespace:PCOptimizer.Helpers"
+        Title="PC Optimizer 2.47.4" Icon="Assets/app.ico" Height="760" Width="1180" MinHeight="600" MinWidth="980"
+        WindowStartupLocation="CenterScreen" Background="{DynamicResource BgBrush}"
+        FontFamily="{DynamicResource AppFont}" FontSize="14" Foreground="{DynamicResource TextBrush}" StateChanged="Window_StateChanged" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}">
+  <!-- no Windows title bar: the app draws its own minimise / maximise / close buttons (resizing and snapping still work) -->
+  <WindowChrome.WindowChrome>
+    <WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
+  </WindowChrome.WindowChrome>
+  <!-- The shell is re-arranged in code for the chosen skin (sidebar, icon rail, top tabs, bottom dock or text menu) -->
+  <Grid x:Name="Root">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="Auto"/>
+      <ColumnDefinition Width="*"/>
+    </Grid.ColumnDefinitions>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+
+    <Border x:Name="SideBar" Grid.RowSpan="3" Width="240" Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,1,0">
+      <DockPanel x:Name="SideDock">
+        <StackPanel x:Name="SideTop" DockPanel.Dock="Top" Margin="18,16,14,10">
+          <!-- open / close the menu pane (icons only ↔ icons + names); hidden for skins without a side menu -->
+          <Button x:Name="PaneBtn" Style="{StaticResource PaneButton}" Content="&#xE700;" HorizontalAlignment="Left" Margin="-6,-6,0,8"
+                  Click="PaneBtn_Click" Visibility="Collapsed" ToolTip="Show or hide the menu names (Ctrl+B)"/>
+          <StackPanel x:Name="Brand" Orientation="Horizontal">
+            <Image Source="Assets/app.ico" Width="34" Height="34" Margin="0,0,8,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+            <StackPanel x:Name="BrandText" VerticalAlignment="Center">
+              <TextBlock x:Name="BrandName" Text="PC Optimizer" FontSize="17" FontWeight="Bold"/>
+              <TextBlock Text="v2.47.4   /   Windows x64" Style="{StaticResource Sub}" FontSize="12"/>
+            </StackPanel>
+          </StackPanel>
+          <Button x:Name="SearchIconBtn" Style="{StaticResource PaneButton}" Content="&#xE721;" HorizontalAlignment="Center" Margin="0,10,0,0"
+                  Click="SearchIcon_Click" Visibility="Collapsed" ToolTip="Search options (Ctrl+K)"/>
+          <!-- global search -->
+          <Grid x:Name="SearchArea" Margin="0,12,0,0">
+            <Border Background="{DynamicResource InputBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource ButtonRadius}">
+              <DockPanel>
+                <TextBlock MouseLeftButtonDown="FocusSearchIcon" Cursor="IBeam" Text="&#xE721;" FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center" Margin="9,0,4,0"/>
+                <Grid>
+                  <TextBlock x:Name="SearchHint" Text="Search options (Ctrl+K)" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center" Margin="4,0" IsHitTestVisible="False"/>
+                  <TextBox x:Name="SearchBox" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextBrush}" CaretBrush="{DynamicResource TextBrush}"
+                           Padding="2,6" TextChanged="Search_Changed" PreviewKeyDown="Search_Key" LostKeyboardFocus="Search_LostFocus" FocusVisualStyle="{x:Null}">
+                    <TextBox.Template>
+                      <ControlTemplate TargetType="TextBox">
+                        <Border Background="Transparent" Padding="{TemplateBinding Padding}">
+                          <ScrollViewer x:Name="PART_ContentHost" BorderThickness="0" Background="Transparent"/>
+                        </Border>
+                      </ControlTemplate>
+                    </TextBox.Template>
+                  </TextBox>
+                </Grid>
+              </DockPanel>
+            </Border>
+            <Popup x:Name="SearchPopup" PlacementTarget="{Binding ElementName=SearchBox}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True" Width="360" VerticalOffset="6">
+              <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="4">
+                <ListBox x:Name="SearchResults" Background="Transparent" BorderThickness="0" MaxHeight="420" PreviewMouseLeftButtonUp="SearchResults_Click">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate>
+                      <DockPanel Margin="2,3">
+                        <Button DockPanel.Dock="Right" Content="{Binding PinGlyph}" FontFamily="{StaticResource IconFont}" Tag="{Binding}" Click="Pin_Click"
+                                MinHeight="24" Padding="6,2" Margin="6,0,0,0" ToolTip="Pin to / unpin from the Dashboard"/>
+                        <TextBlock DockPanel.Dock="Left" Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}" FontSize="15" Width="24" VerticalAlignment="Center"/>
+                        <StackPanel>
+                          <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
+                          <TextBlock Text="{Binding Where}" Style="{StaticResource Sub}" FontSize="12"/>
+                        </StackPanel>
+                      </DockPanel>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </Border>
+            </Popup>
+          </Grid>
+        </StackPanel>
+        <TextBlock x:Name="AdminText" DockPanel.Dock="Bottom" Style="{StaticResource Sub}" FontSize="12" Margin="22,0,0,18"><Run Text="&#xE7EF;" FontFamily="{StaticResource IconFont}"/><Run Text="  Running as administrator"/></TextBlock>
+        <!-- pinned at the bottom of the menu so it is always visible (moves to the header for top / dock menus) -->
+        <StackPanel x:Name="NavFooter" DockPanel.Dock="Bottom" Margin="0,4,0,6">
+          <Border x:Name="NavFooterLine" Height="1" Margin="14,0,14,6" Background="{DynamicResource BorderBrush}"/>
+          <RadioButton x:Name="SettingsNav" Style="{StaticResource NavButton}" GroupName="nav" Content="Settings" h:Icon.Glyph="&#xE713;" Tag="settings" Checked="Nav_Checked"/>
+        </StackPanel>
+        <ScrollViewer x:Name="NavScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PreviewMouseWheel="NavScroll_Wheel">
+        <StackPanel x:Name="Nav">
+          <RadioButton Style="{StaticResource NavButton}" GroupName="nav" Content="Dashboard" h:Icon.Glyph="&#xE80F;" Tag="dashboard" Checked="Nav_Checked" IsChecked="True"/>
+          <TextBlock Style="{StaticResource NavSection}" Text="STORAGE &amp; TOOLS" Cursor="Hand" Focusable="True" MouseLeftButtonUp="GroupClick" KeyDown="GroupKey" ToolTip="Expand or collapse this group"/>
+          <RadioButton Style="{StaticResource NavButton}" GroupName="nav" Content="Junk Cleaner" h:Icon.Glyph="&#xEA99;" Tag="cleaner" Checked="Nav_Checked"/>
+          <RadioButton Style="{StaticResource NavButton}" GroupName="nav" Content="Disk &amp; Tools" h:Icon.Glyph="&#xEDA2;" Tag="tools" Checked="Nav_Checked"/>
+          <TextBlock Style="{StaticResource NavSection}" Text="PERFORMANCE" Cursor="Hand" Focusable="True" MouseLeftButtonUp="GroupClick" KeyDown="GroupKey" ToolTip="Expand or collapse this group"/>
+          <RadioButton Style="{StaticResource NavButton}" GroupName="nav" Content="Performance" h:Icon.Glyph="&#xEC4A;" Tag="performance" Checked="Nav_Checked"/>
+          <RadioButton Style="{StaticResource NavButton}" GroupName="nav" Content="Startup Apps" h:Icon.Glyph="&#xE7E8;" Tag="startup" Checked="Nav_Checked"/>
+          <RadioButton Style="{StaticResource NavButton}" GroupName="nav" Content="Fans &amp; Thermals" h:Icon.Glyph="&#xE9CA;" Tag="thermal" Checked="Nav_Checked"/>
+          <RadioButton x:Name="AsusNav" Style="{StaticResource NavButton}" GroupName="nav" Content="Device Control" h:Icon.Glyph="&#xE7FC;" Tag="asus" Checked="Nav_Checked" Visibility="Collapsed"/>
+          <TextBlock Style="{StaticResource NavSection}" Text="NETWORK" Cursor="Hand" Focusable="True" MouseLeftButtonUp="GroupClick" KeyDown="GroupKey" ToolTip="Expand or collapse this group"/>
+          <RadioButton Style="{StaticResource NavButton}" GroupName="nav" Content="Network" h:Icon.Glyph="&#xE774;" Tag="network" Checked="Nav_Checked"/>
+          <RadioButton Style="{StaticResource NavButton}" GroupName="nav" Content="App Firewall" h:Icon.Glyph="&#xEA18;" Tag="firewall" Checked="Nav_Checked"/>
+          <RadioButton Style="{StaticResource NavButton}" GroupName="nav" Content="Tor &amp; VPN" h:Icon.Glyph="&#xE705;" Tag="torvpn" Checked="Nav_Checked"/>
+          <TextBlock Style="{StaticResource NavSection}" Text="PRIVACY &amp; VAULT" Cursor="Hand" Focusable="True" MouseLeftButtonUp="GroupClick" KeyDown="GroupKey" ToolTip="Expand or collapse this group"/>
+          <RadioButton Style="{StaticResource NavButton}" GroupName="nav" Content="Privacy" h:Icon.Glyph="&#xE928;" Tag="privacy" Checked="Nav_Checked"/>
+          <RadioButton x:Name="VaultNav" Style="{StaticResource NavButton}" GroupName="nav" Content="Vault" h:Icon.Glyph="&#xE72E;" Tag="vault" Checked="Nav_Checked"/>
+          <RadioButton x:Name="PasswordsNav" Style="{StaticResource NavButton}" GroupName="nav" Content="Passwords" h:Icon.Glyph="&#xE8D7;" Tag="passwords" Checked="Nav_Checked"/>
+          <TextBlock Style="{StaticResource NavSection}" Text="SYSTEM" Cursor="Hand" Focusable="True" MouseLeftButtonUp="GroupClick" KeyDown="GroupKey" ToolTip="Expand or collapse this group"/>
+          <RadioButton Style="{StaticResource NavButton}" GroupName="nav" Content="System Info" h:Icon.Glyph="&#xE7F8;" Tag="sysinfo" Checked="Nav_Checked"/>
+          <RadioButton Style="{StaticResource NavButton}" GroupName="nav" Content="Activity Log" h:Icon.Glyph="&#xE81C;" Tag="log" Checked="Nav_Checked"/>
+          <RadioButton Style="{StaticResource NavButton}" GroupName="nav" Content="Self-test" h:Icon.Glyph="&#xE9D9;" Tag="selftest" Checked="Nav_Checked"/>
+        </StackPanel>
+        </ScrollViewer>
+      </DockPanel>
+    </Border>
+
+    <Border x:Name="TopBar" Grid.Column="1" Visibility="Collapsed" Padding="18,10,14,8" Background="{DynamicResource SidebarBrush}"
+            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+      <StackPanel>
+        <DockPanel x:Name="TopHead" LastChildFill="False"/>
+        <ContentControl x:Name="TopNavHost" Margin="0,8,0,0" Visibility="Collapsed"/>
+      </StackPanel>
+    </Border>
+
+    <!-- empty strip above the page: drag here to move the window, double-click to maximise -->
+    <Border x:Name="DragStrip" Grid.Row="1" Grid.Column="1" Height="34" VerticalAlignment="Top" Background="Transparent"
+            MouseLeftButtonDown="Drag_MouseDown"/>
+    <ContentControl x:Name="PageHost" Grid.Row="1" Grid.Column="1" Margin="32,36,20,12"/>
+
+    <Border x:Name="DockBar" Grid.Row="2" Grid.Column="1" Visibility="Collapsed" HorizontalAlignment="Center" Margin="12,4,12,12" Padding="6"
+            Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource CardRadius}"/>
+
+    <StackPanel x:Name="Caption" Grid.RowSpan="3" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Panel.ZIndex="20">
+      <Button Style="{StaticResource CaptionButton}" Content="&#xE921;" ToolTip="Minimise" Click="Min_Click"/>
+      <Button x:Name="MaxBtn" Style="{StaticResource CaptionButton}" Content="&#xE922;" ToolTip="Maximise" Click="Max_Click"/>
+      <Button Style="{StaticResource CaptionClose}" Content="&#xE8BB;" ToolTip="Close" Click="Close_Click"/>
+    </StackPanel>
+  </Grid>
+</Window>

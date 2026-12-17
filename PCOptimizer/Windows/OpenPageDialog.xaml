@@ -1,0 +1,34 @@
+<Window x:Class="PCOptimizer.Windows.OpenPageDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="560" SizeToContent="Height" WindowStartupLocation="CenterOwner" ResizeMode="NoResize" ShowInTaskbar="False"
+        Background="{DynamicResource BgBrush}" Foreground="{DynamicResource TextBrush}" FontFamily="Segoe UI" FontSize="13">
+  <StackPanel Margin="20">
+    <TextBlock x:Name="Heading" Style="{StaticResource H2}" TextWrapping="Wrap"/>
+    <TextBlock x:Name="Intro" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,4,0,12"/>
+
+    <Border Style="{StaticResource Card}">
+      <StackPanel>
+        <TextBlock Text="1. Open this address in the browser" FontWeight="SemiBold"/>
+        <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,2,0,8"
+                   Text="Browsers only open their own settings pages from their address bar, so copy it and paste it there (click the address bar, Ctrl+V, Enter)."/>
+        <DockPanel>
+          <Button x:Name="CopyBtn" DockPanel.Dock="Right" Content="Copy address" Style="{StaticResource Primary}" Margin="8,0,0,0" Click="Copy_Click"/>
+          <TextBox x:Name="Address" IsReadOnly="True" FontFamily="Consolas" FontSize="14" VerticalContentAlignment="Center"/>
+        </DockPanel>
+        <Button x:Name="OpenBtn" HorizontalAlignment="Left" Margin="0,8,0,0" Click="Open_Click"/>
+      </StackPanel>
+    </Border>
+
+    <Border Style="{StaticResource Card}" Margin="0,10,0,0">
+      <StackPanel>
+        <TextBlock Text="2. Then" FontWeight="SemiBold"/>
+        <TextBlock x:Name="Steps" TextWrapping="Wrap" Margin="0,4,0,0" Foreground="{DynamicResource SubTextBrush}"/>
+        <Button x:Name="ExtraBtn" HorizontalAlignment="Left" Margin="0,8,0,0" Visibility="Collapsed" Click="Extra_Click"/>
+      </StackPanel>
+    </Border>
+
+    <TextBlock x:Name="Note" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+    <Button Content="Close" IsCancel="True" HorizontalAlignment="Right" Margin="0,10,0,0" Click="Close_Click"/>
+  </StackPanel>
+</Window>

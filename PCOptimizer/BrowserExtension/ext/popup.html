@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header><img src="icon48.png" alt=""><div><b>PC Optimizer</b><span id="site"></span></div></header>
+
+  <section id="busy">Talking to PC Optimizer…</section>
+
+  <section id="setup" hidden>
+    <p><b>PC Optimizer isn't set up for this browser yet.</b></p>
+    <p>Open PC Optimizer → <b>Passwords</b> → <b>Browser extension…</b> → <b>Set up</b>, then open this again.</p>
+    <p class="sub" id="setupErr"></p>
+  </section>
+
+  <section id="pair" hidden>
+    <p>Connect this browser to PC Optimizer. The app asks you to approve it and shows a code – it must be the same as this one:</p>
+    <p class="code" id="pairCode">––– –––</p>
+    <button id="pairBtn" class="primary">Connect</button>
+    <p class="sub" id="pairMsg"></p>
+  </section>
+
+  <section id="locked" hidden>
+    <p><b>Your passwords are locked.</b></p>
+    <p>Press Unlock and type your vault password in the PC Optimizer window that opens, then click this extension again.</p>
+    <button id="unlockBtn" class="primary">Unlock…</button>
+    <p class="sub" id="lockedMsg"></p>
+  </section>
+
+  <section id="main" hidden>
+    <p class="warn" id="insecure" hidden>⚠ This page isn't secure (http). Only fill if you trust this network.</p>
+    <div id="list"></div>
+    <p class="sub" id="none" hidden>No saved logins for this site.</p>
+    <details id="addBox">
+      <summary>Save a login for this site</summary>
+      <label>Username or email<input id="addUser" autocomplete="off"></label>
+      <label>Password<span class="row"><input id="addPw" type="password" autocomplete="new-password"><button id="genBtn" title="Make a strong password">Generate</button><button id="showBtn" title="Show">👁</button></span></label>
+      <button id="saveBtn" class="primary">Save to vault</button>
+    </details>
+    <p class="sub" id="msg"></p>
+    <details id="setBox">
+      <summary>When I sign in on a site</summary>
+      <label>New or changed passwords
+        <select id="mode">
+          <option value="auto">Save to PC Optimizer automatically (with Undo)</option>
+          <option value="ask">Ask me first</option>
+          <option value="off">Don't save</option>
+        </select>
+      </label>
+      <p class="sub" id="neverInfo"></p>
+      <button id="neverClear" hidden>Forget "Never for this site" choices</button>
+    </details>
+  </section>
+  <script src="popup.js"></script>
+</body>
+</html>

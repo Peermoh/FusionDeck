@@ -6,11 +6,51 @@
 
 [Download for Windows x64](https://github.com/Peermoh/FusionDeck/releases/latest) · [Install](#install-on-windows) · [Build from source](#build-from-source) · [Report a bug](https://github.com/Peermoh/FusionDeck/issues/new/choose)
 
-![Duplicate files grouped by folder, size and date. Every copy starts marked Keep.](docs/duplicate-review.png)
+## 📸 Screenshot tour
 
-*The duplicate review screen with sample files. Each set starts with every copy kept.*
+These screenshots use sample readings and files. Available sensors and controls depend on your PC.
 
-Pulse is the default icon. To use Prism on a desktop shortcut, extract the app ZIP and select **Properties > Shortcut > Change Icon > Browse** on the shortcut. Choose `Icons/Prism.ico`.
+### 🩺 Dashboard
+
+Check CPU load and temperature together. If the health score needs attention, choose **View report** to see what Smart Scan found before making changes.
+
+![Dashboard with CPU load, system health and temperature gauges above CPU and memory charts](docs/dashboard.png)
+
+<details>
+<summary>🌐 <strong>Live app traffic</strong> · Which app is using my connection?</summary>
+
+Open **Network → Live app traffic** and start the monitor. The graph follows the process you select. **Top 8 active processes** compares live speeds below it without switching the graph. The monitor samples TCP connections and can miss short transfers, UDP and QUIC.
+
+![Download and upload speeds for a sample browser process, with live speeds for three apps](docs/traffic.png)
+
+</details>
+
+<details>
+<summary>🎮 <strong>Game history</strong> and 🔋 <strong>Battery history</strong> · How does performance change over time?</summary>
+
+In **Performance → Game history**, pick a recorded session to spot drops in frames per second. Under **Battery history**, the blue line shows charge and the orange line shows estimated battery health. Choose **Export CSV** to compare readings in a spreadsheet.
+
+![Frame rate over a sample gaming session and seven days of battery charge and health readings](docs/history.png)
+
+</details>
+
+<details>
+<summary>⚙️ <strong>Windows tweaks</strong> · What will a setting change?</summary>
+
+Open **Performance → Windows tweaks** and choose a setting to read its current value and trade-offs. For example, **Game Mode** changes how Windows prioritizes a recognized game. **Undo** restores the saved preference after a change.
+
+![Windows tweaks with Game Mode selected and per-app graphics preferences below](docs/tweaks.png)
+
+</details>
+
+<details>
+<summary>📂 <strong>Duplicate files</strong> · Which copy should I keep?</summary>
+
+Open **Disk & Tools → Duplicate files**. Compare the folder paths and dates in each group. Every file starts marked **Keep**. Use **Show in folder** before marking an extra copy for removal.
+
+![Duplicate review with sample files grouped by matching contents and each copy marked Keep](docs/duplicate-review.png)
+
+</details>
 
 ## Upgrading from PC Optimizer
 
@@ -37,6 +77,10 @@ e28b5203b4b7a81d6fd3973142195fc2576e6065bd5dfb55d3ce4a7605ff3466
 A matching hash confirms that the bytes match this release. It does not authenticate the publisher.
 
 > **First launch:** Smart Scan, startup monitoring and App Firewall are enabled by default on a fresh profile. New network requests can be held for your decision and blocked if unanswered. Review **App Firewall** before leaving the app running unattended. Weekly large-file and duplicate scans are off by default.
+
+### 🎨 Shortcut icons
+
+Pulse is the default icon. To use Prism on a desktop shortcut, extract the app ZIP and select **Properties > Shortcut > Change Icon > Browse** on the shortcut. Choose `Icons/Prism.ico`.
 
 ## Try it with two copies of a file
 

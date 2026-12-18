@@ -4,7 +4,7 @@
 
 **Review duplicate files, track battery health and see which apps use your connection on Windows.** FusionDeck brings these tools into one desktop app, with a small monitoring gadget for when you want the main window out of the way.
 
-[Download for Windows x64](https://github.com/Peermoh/PCOptimizer/releases/latest) · [Install](#install-on-windows) · [Build from source](#build-from-source) · [Report a bug](https://github.com/Peermoh/PCOptimizer/issues/new/choose)
+[Download for Windows x64](https://github.com/Peermoh/FusionDeck/releases/latest) · [Install](#install-on-windows) · [Build from source](#build-from-source) · [Report a bug](https://github.com/Peermoh/FusionDeck/issues/new/choose)
 
 ![Duplicate files grouped by folder, size and date. Every copy starts marked Keep.](docs/duplicate-review.png)
 
@@ -18,7 +18,7 @@ Exit the old version from the tray before launching FusionDeck. Keep your existi
 
 ## Install on Windows
 
-1. Open [Releases](https://github.com/Peermoh/PCOptimizer/releases). Under **Assets**, download **FusionDeck-2.49.1-app.zip** for 64-bit Intel or AMD Windows. The source archives are for developers.
+1. Open [Releases](https://github.com/Peermoh/FusionDeck/releases). Under **Assets**, download **FusionDeck-2.49.1-app.zip** for 64-bit Intel or AMD Windows. The source archives are for developers.
 2. Verify the ZIP before opening it. In PowerShell, from your download folder, run the command below and compare the result with the published hash.
 3. Right-click the ZIP, select **Extract All** and choose a permanent folder. The app includes its .NET runtime.
 4. Open **FusionDeck.exe**. It requests administrator access for system controls. **This build is unsigned.** Only proceed if you trust the source. If Windows blocks it, leave protections enabled.
@@ -92,6 +92,6 @@ The output is `publish\FusionDeck.exe`. The main project builds the networking l
 
 ## Help improve FusionDeck
 
-[Report a reproducible issue](https://github.com/Peermoh/PCOptimizer/issues/new/choose) or read [Contributing](CONTRIBUTING.md). Please remove personal paths, email addresses and network details from screenshots. See [Security](SECURITY.md) for sensitive reports.
+[Report a reproducible issue](https://github.com/Peermoh/FusionDeck/issues/new/choose) or read [Contributing](CONTRIBUTING.md). Please remove personal paths, email addresses and network details from screenshots. See [Security](SECURITY.md) for sensitive reports.
 
 [GPL-3.0-or-later](LICENSE) · [Third-party notices](PCOptimizer/THIRD-PARTY-NOTICES.md) · [Release notes](CHANGELOG.md)

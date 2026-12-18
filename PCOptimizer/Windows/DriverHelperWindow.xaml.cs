@@ -116,7 +116,7 @@ public partial class DriverHelperWindow : Window
         var warn = pkg.Warnings.Count > 0 ? "\n\n⚠ " + string.Join("\n⚠ ", pkg.Warnings) : "";
         if (SkinDialog.Show(this,
                 $"Replace ASUS System Control Interface driver {dev.Version} with {pkg.Version}?\n\n" +
-                "PC Optimizer will:\n" +
+                "FusionDeck will:\n" +
                 "1. make a System Restore point\n" +
                 $"2. save a copy of driver {dev.Version} (for \"Put back my previous driver\")\n" +
                 $"3. install {pkg.Version} (forced, because it's older)\n" +
@@ -157,12 +157,12 @@ public partial class DriverHelperWindow : Window
             Step($"Driver now reported as {now?.Version ?? "unknown"}" + (reboot ? "; Windows asks for a restart." : "."));
             bool changed = now?.Version == pkg.Version;
             Finish((changed ? $"✔ Driver {pkg.Version} installed." : $"Installed – Windows still reports {now?.Version ?? "unknown"} until you restart.") +
-                   "\n\nNext: restart the PC, open PC Optimizer → Fans & Thermals, and click \"Direct control\" – it re-checks the fans. " +
-                   "(The fan library is already loaded in this run of PC Optimizer, so the fans can't be re-checked properly until a restart.)\n" +
+                   "\n\nNext: restart the PC, open FusionDeck → Fans & Thermals, and click \"Direct control\" – it re-checks the fans. " +
+                   "(The fan library is already loaded in this run of FusionDeck, so the fans can't be re-checked properly until a restart.)\n" +
                    "If anything misbehaves: Undo below, Device Manager → Roll Back Driver, or the restore point.", "GoodBrush");
             if (SkinDialog.Show(this, "Driver installed. Restart the PC now? (Save your work first.)", "Restart needed",
                     MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes)
-                Process.Start(new ProcessStartInfo("shutdown", "/r /t 15 /c \"PC Optimizer: restarting to finish the driver change\"") { CreateNoWindow = true, UseShellExecute = false });
+                Process.Start(new ProcessStartInfo("shutdown", "/r /t 15 /c \"FusionDeck: restarting to finish the driver change\"") { CreateNoWindow = true, UseShellExecute = false });
         }
         catch (Exception ex) { Step("Error: " + ex.Message); Finish("Something went wrong: " + ex.Message, "BadBrush"); }
         finally { _busy = false; await RefreshDevice(); InstallBtn.IsEnabled = _pkg?.CanInstall == true; }

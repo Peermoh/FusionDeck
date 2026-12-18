@@ -82,7 +82,7 @@ public static class VaultPack
     public static PackInfo Read(string path, string? extractTo, Action<string>? progress)
     {
         using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 20);
-        if (fs.Length < 8 + 8 + 4 + 4 + 32) throw new InvalidDataException("This isn't a PC Optimizer backup, or it's incomplete.");
+        if (fs.Length < 8 + 8 + 4 + 4 + 32) throw new InvalidDataException("This isn't a FusionDeck backup, or it's incomplete.");
         long body = fs.Length - 32;
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         byte[] R(int n)
@@ -93,7 +93,7 @@ public static class VaultPack
             hash.AppendData(b);
             return b;
         }
-        if (!R(8).SequenceEqual(Magic)) throw new InvalidDataException("This isn't a PC Optimizer backup.");
+        if (!R(8).SequenceEqual(Magic)) throw new InvalidDataException("This isn't a FusionDeck backup.");
         var created = DateTimeOffset.FromUnixTimeMilliseconds(BitConverter.ToInt64(R(8))).LocalDateTime;
         int keyLen = BitConverter.ToInt32(R(4));
         if (keyLen is < 200 or > 4096) throw new InvalidDataException("The backup is damaged (key).");

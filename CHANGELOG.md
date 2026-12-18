@@ -1,5 +1,11 @@
 # Changes
 
+## 2.49.1
+
+- PC Optimizer is now FusionDeck, with a new Windows icon and familiar data locations.
+- The dashboard shows CPU and memory trends and adapts to smaller windows.
+- Performance includes additional graphics, recording and background controls. Live traffic keeps the selected process during gaps. Interrupted CPU tests no longer replace comparison baselines.
+
 ## 2.48.0
 
 - Live traffic follows the selected process by default. Top 8 compares active processes.

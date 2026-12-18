@@ -47,7 +47,7 @@ public static class BrowserBridge
 
     public static event Action? PairingsChanged;
 
-    /// <summary>When each browser's extension last talked to PC Optimizer (since PC Optimizer started).</summary>
+    /// <summary>When each browser's extension last talked to FusionDeck (since FusionDeck started).</summary>
     public static readonly System.Collections.Concurrent.ConcurrentDictionary<string, DateTime> LastSeen = new();
     public static event Action? Seen;
 
@@ -63,7 +63,7 @@ public static class BrowserBridge
 
     /// <summary>
     /// For each browser: is the extension added (Chrome/Edge/Brave: read from each profile's own settings file,
-    /// which lists the extensions it has), switched on, paired, and when it last talked to PC Optimizer.
+    /// which lists the extensions it has), switched on, paired, and when it last talked to FusionDeck.
     /// Firefox doesn't record temporary add-ons, so there only "last contact" says it's working.
     /// </summary>
     public static List<ExtStatus> Status()
@@ -162,7 +162,7 @@ public static class BrowserBridge
     {
         var asm = Assembly.GetExecutingAssembly();
         var res = asm.GetManifestResourceNames().Where(n => n.StartsWith("BrowserExtension/")).ToList();
-        if (res.Count == 0) throw new InvalidOperationException("The extension files are missing from this copy of PC Optimizer.");
+        if (res.Count == 0) throw new InvalidOperationException("The extension files are missing from this copy of FusionDeck.");
         Directory.CreateDirectory(ChromiumDir);
         Directory.CreateDirectory(FirefoxDir);
         Directory.CreateDirectory(HostDir);
@@ -189,12 +189,12 @@ public static class BrowserBridge
         var firefoxManifest = Path.Combine(HostDir, "firefox.json");
         File.WriteAllText(chromeManifest, JsonSerializer.Serialize(new Dictionary<string, object>
         {
-            ["name"] = HostName, ["description"] = "PC Optimizer passwords", ["path"] = bat, ["type"] = "stdio",
+            ["name"] = HostName, ["description"] = "FusionDeck passwords", ["path"] = bat, ["type"] = "stdio",
             ["allowed_origins"] = new[] { $"chrome-extension://{ChromeId}/" },
         }, opts));
         File.WriteAllText(firefoxManifest, JsonSerializer.Serialize(new Dictionary<string, object>
         {
-            ["name"] = HostName, ["description"] = "PC Optimizer passwords", ["path"] = bat, ["type"] = "stdio",
+            ["name"] = HostName, ["description"] = "FusionDeck passwords", ["path"] = bat, ["type"] = "stdio",
             ["allowed_extensions"] = new[] { FirefoxId },
         }, opts));
 
@@ -273,7 +273,7 @@ public static class BrowserBridge
     {
         if (_started) return;
         _started = true;
-        // a newer PC Optimizer carries a newer extension: refresh the copied files (the browser just needs its reload button)
+        // a newer FusionDeck carries a newer extension: refresh the copied files (the browser just needs its reload button)
         try { if (IsInstalled && InstalledVersion() != EmbeddedVersion()) { Install(); ActivityLog.Add("Browser", "Extension files updated to " + EmbeddedVersion()); } }
         catch (Exception ex) { ActivityLog.Add("Browser", "Couldn't update the extension files: " + ex.Message); }
         new Thread(Serve) { IsBackground = true, Name = "BrowserBridge" }.Start();
@@ -340,7 +340,7 @@ public static class BrowserBridge
                 var browser = CheckCaller(pipe, origin);
                 if (browser != null) { LastSeen[browser] = DateTime.Now; Seen?.Invoke(); }
                 reply = browser == null
-                    ? Error("refused", "Only the PC Optimizer extension in Chrome, Edge, Brave or Firefox may connect.")
+                    ? Error("refused", "Only the FusionDeck extension in Chrome, Edge, Brave or Firefox may connect.")
                     : Application.Current.Dispatcher.Invoke(() => Handle(JsonNode.Parse(body) as JsonObject, browser));
             }
             catch (Exception ex) { reply = Error("bad", ex.Message); }
@@ -450,7 +450,7 @@ public static class BrowserBridge
             {
                 string user = ((string?)m["username"] ?? "").Trim(), pw = (string?)m["password"] ?? "";
                 if (pw.Length == 0 || pw.Length > 1000 || user.Length > 500) return Error("bad", "Enter a password.");
-                if (VaultService.NeedsUpgrade) return Error("upgrade", "Open the Vault page in PC Optimizer once to upgrade the vault first.");
+                if (VaultService.NeedsUpgrade) return Error("upgrade", "Open the Vault page in FusionDeck once to upgrade the vault first.");
                 var host = PasswordStore.HostOf(url);
                 var same = PasswordStore.Find(url, user);
                 if (same != null && same.Password == pw) return Ok(new { action = "same", id = same.Id });
@@ -486,13 +486,13 @@ public static class BrowserBridge
     {
         if (key is not { Length: >= 40 and <= 100 }) return Error("bad");
         if (IsPaired(key)) return Ok();
-        if (_pairing) return Error("busy", "Another connect request is waiting in PC Optimizer.");
+        if (_pairing) return Error("busy", "Another connect request is waiting in FusionDeck.");
         if (DateTime.Now < _pairBlockedUntil) return Error("denied", "Too many refused requests – wait a minute.");
         _pairing = true;
         try
         {
             var answer = MessageBox.Show(
-                $"The PC Optimizer extension in {browser} wants to use your saved passwords.\n\n" +
+                $"The FusionDeck extension in {browser} wants to use your saved passwords.\n\n" +
                 $"Code:  {PairCode(key)}\n\n" +
                 "Allow it only if the extension shows exactly the same code and you just pressed Connect.",
                 "Connect browser extension", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No,
@@ -516,7 +516,7 @@ public static class BrowserBridge
     private static string Unlock(string browser)
     {
         if (VaultService.IsUnlocked) return Ok();
-        if (!VaultService.Exists) return Error("novault", "Create a vault in PC Optimizer first (Vault page).");
+        if (!VaultService.Exists) return Error("novault", "Create a vault in FusionDeck first (Vault page).");
         if (_pairing) return Error("busy");
         _pairing = true;
         try

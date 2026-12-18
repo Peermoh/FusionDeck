@@ -133,13 +133,13 @@ public static class PrivacyService
         catch (Exception ex) { t.IsOn = !on; return $"Couldn't change \"{t.Name}\": {ex.Message}"; }
     }
 
-    /// <summary>Puts back every value PC Optimizer changed (used by Reset).</summary>
+    /// <summary>Puts back every value FusionDeck changed (used by Reset).</summary>
     public static List<string> ResetTweaks()
     {
         var r = new List<string>();
         foreach (var t in BuildTweaks().Where(t => t.Values.Any(v => S.TweakBackup.ContainsKey(BackupKey(v.Key, v.Value)))))
             r.Add(Set(t, false));
-        if (r.Count == 0) r.Add("Privacy switches: nothing was changed by PC Optimizer");
+        if (r.Count == 0) r.Add("Privacy switches: nothing was changed by FusionDeck");
         return r;
     }
 

@@ -36,6 +36,8 @@ public static class Icon
 public sealed class SectionGlyph:IValueConverter
 {
     static readonly (string word,string glyph)[] Icons=[
+        ("advanced controls","\uE9E9"),("indexing","\uE721"),("background apps","\uE71D"),("recording","\uE714"),
+        ("notification","\uEA8F"),("storage","\uEDA2"),("upload","\uE898"),("download","\uE896"),("traffic","\uE9D9"),
         ("stress","\uE9D9"),("temperature","\uE7A3"),("thermal","\uE7A3"),("fan","\uE7F8"),("battery","\uE83F"),("charge","\uE945"),
         ("power","\uE945"),("volt","\uE945"),("gpu","\uE7F4"),("screen","\uE7F4"),("cpu","\uE950"),("memory","\uE950"),
         ("keyboard","\uE765"),("game","\uE7FC"),("report","\uE9D9"),("speed","\uEC4A"),("performance","\uEC4A"),

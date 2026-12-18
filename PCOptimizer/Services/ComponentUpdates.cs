@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace PCOptimizer.Services;
 
-/// <summary>One downloaded part PC Optimizer uses (Tor, WireGuard, …) and whether a newer one is out.</summary>
+/// <summary>One downloaded part FusionDeck uses (Tor, WireGuard, …) and whether a newer one is out.</summary>
 public class Component
 {
     public string Id { get; init; } = "";
@@ -27,7 +27,7 @@ public class Component
 }
 
 /// <summary>
-/// Checks the official sources for newer versions of the parts PC Optimizer downloads, and updates them with the
+/// Checks the official sources for newer versions of the parts FusionDeck downloads, and updates them with the
 /// same checks as the first download (Tor: SHA-256 from torproject.org's list; WireGuard: signed by WireGuard LLC;
 /// Psiphon: signed by Psiphon Inc. and it also updates itself; country database: monthly file from DB-IP).
 /// Only parts that are installed are checked, and only these official sites are contacted.
@@ -95,7 +95,7 @@ public static class ComponentUpdates
 
         // ---- country database ----
         var geo = new Component { Id = "geoip", Name = "Country database (DB-IP Lite)", CanUpdateHere = true,
-            How = "A new edition comes out every month; PC Optimizer refreshes it by itself when it's over 40 days old." };
+            How = "A new edition comes out every month; FusionDeck refreshes it by itself when it's over 40 days old." };
         if (GeoIp.FileDate is { } d)
         {
             geo.Present = true;
@@ -109,15 +109,15 @@ public static class ComponentUpdates
         list.Add(new Component
         {
             Id = "tun", Name = "Whole-PC Tor driver (tun2socks + Wintun)", Present = TorService.TunReady, Installed = TorService.TunReady ? "pinned version" : "",
-            How = "Fixed versions with known checksums, built into PC Optimizer – they change only with a new PC Optimizer version (these parts rarely change).",
+            How = "Fixed versions with known checksums, built into FusionDeck – they change only with a new FusionDeck version (these parts rarely change).",
         });
 
-        // ---- PC Optimizer itself ----
+        // ---- FusionDeck itself ----
         var ver = typeof(ComponentUpdates).Assembly.GetName().Version;
         list.Add(new Component
         {
-            Id = "app", Name = "PC Optimizer", Present = true, Installed = ver == null ? "" : $"{ver.Major}.{ver.Minor}.{ver.Build}",
-            How = "PC Optimizer has no update server (it doesn't phone home). New versions come as a new zip – run the new PCOptimizer.exe and your settings, vault and passwords are kept.",
+            Id = "app", Name = "FusionDeck", Present = true, Installed = ver == null ? "" : $"{ver.Major}.{ver.Minor}.{ver.Build}",
+            How = "FusionDeck has no update server (it doesn't phone home). New versions come as a new zip – run the new FusionDeck.exe and your settings, vault and passwords are kept.",
         });
 
         AppSettings.Current.LastComponentCheck = DateTime.Now;

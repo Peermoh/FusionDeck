@@ -27,7 +27,7 @@ public class ResetButton : Button
         if (sections.Length == 0) return;
 
         var text = string.Join("\n\n", sections.Select(s => (all ? s.Title.ToUpperInvariant() + "\n" : "") + string.Join("\n", s.Describe().Select(l => "•  " + l))));
-        var title = all ? "Reset all PC Optimizer changes" : $"Reset {sections[0].Title}";
+        var title = all ? "Reset all FusionDeck changes" : $"Reset {sections[0].Title}";
         if (SkinDialog.Show(Window.GetWindow(this), $"This will:\n\n{text}\n\nYour vault and its files are never touched by a reset.\n\nContinue?",
                 title, MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
 

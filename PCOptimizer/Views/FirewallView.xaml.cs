@@ -117,7 +117,7 @@ public partial class FirewallView : UserControl
     {
         StrictOn.IsChecked = StrictFirewall.On;
         StrictState.Text = StrictFirewall.On
-            ? (AppSettings.Current.StrictEngine == "wfp" ? "ON (Windows Filtering Platform filters, like simplewall – popups appear the instant an app is blocked) – only" : "ON (Windows Firewall rules) – only") + " apps ticked under Other apps / Windows apps can go online. Anything else is blocked and you get a popup showing where it tried to go. New apps stay blocked while PC Optimizer is closed."
+            ? (AppSettings.Current.StrictEngine == "wfp" ? "ON (Windows Filtering Platform filters, like simplewall – popups appear the instant an app is blocked) – only" : "ON (Windows Firewall rules) – only") + " apps ticked under Other apps / Windows apps can go online. Anything else is blocked and you get a popup showing where it tried to go. New apps stay blocked while FusionDeck is closed."
             : "Off – apps go online unless you block them (Windows' normal behaviour).";
     }
 
@@ -126,10 +126,10 @@ public partial class FirewallView : UserControl
         bool want = StrictOn.IsChecked == true;
         StrictOn.IsChecked = StrictFirewall.On;
         if (want && SkinDialog.Show(Window.GetWindow(this),
-                "Turn on strict mode?\n\n• Outgoing traffic is blocked for every app you haven't allowed (PC Optimizer's own Windows Filtering Platform filters, like simplewall).\n" +
+                "Turn on strict mode?\n\n• Outgoing traffic is blocked for every app you haven't allowed (FusionDeck's own Windows Filtering Platform filters, like simplewall).\n" +
                 "• Apps already allowed in the list keep working; Windows' own programs are allowed automatically (if that box is ticked).\n" +
                 "• Any other app that tries to go online is blocked and you get an Allow / Block popup.\n" +
-                "• It stays on even when PC Optimizer is closed – new apps then stay blocked until you open it. Turn it off here at any time.",
+                "• It stays on even when FusionDeck is closed – new apps then stay blocked until you open it. Turn it off here at any time.",
                 "Strict mode", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         StrictOn.IsEnabled = false;
         var p = new Progress<string>(m => StrictState.Text = m);
@@ -145,8 +145,8 @@ public partial class FirewallView : UserControl
         bool on = AppFirewall.On;
         MasterOn.IsChecked = on;
         MasterState.Text = on
-            ? "ON – PC Optimizer watches which apps go online, asks you about new or changed ones, and adds Windows Firewall rules for your choices."
-            : "OFF – only Windows Firewall's own rules apply. No popups; PC Optimizer's block rules are kept but switched off. Tick the box to turn them back on.";
+            ? "ON – FusionDeck watches which apps go online, asks you about new or changed ones, and adds Windows Firewall rules for your choices."
+            : "OFF – only Windows Firewall's own rules apply. No popups; FusionDeck's block rules are kept but switched off. Tick the box to turn them back on.";
         StrictCard.IsEnabled = on;
         TrustPub.IsEnabled = AskChanged.IsChecked == true;
     }
@@ -157,7 +157,7 @@ public partial class FirewallView : UserControl
         MasterOn.IsChecked = AppFirewall.On;
         string q = want
             ? "Turn the App Firewall back on?\n\n• Your block rules are switched back on.\n• New and changed apps are asked about again." + (AppSettings.Current.StrictBeforeOff ? "\n• Strict mode was on before, so it's turned back on too." : "")
-            : "Turn the App Firewall off and use only Windows Firewall?\n\n• No more Allow / Block popups and no monitoring.\n• PC Optimizer's block rules are switched off (kept, not deleted) – apps you blocked can go online again.\n" +
+            : "Turn the App Firewall off and use only Windows Firewall?\n\n• No more Allow / Block popups and no monitoring.\n• FusionDeck's block rules are switched off (kept, not deleted) – apps you blocked can go online again.\n" +
               (StrictFirewall.On ? "• Strict mode is turned off (Windows' normal 'allow outgoing' comes back); it's turned on again when you switch the App Firewall back on.\n" : "") +
               "• Your list of apps and choices is kept.";
         if (SkinDialog.Show(Window.GetWindow(this), q, "App Firewall", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;

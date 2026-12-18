@@ -16,7 +16,7 @@
  <WrapPanel Margin="0,7,0,0"><Button x:Name="Go" Content="Start" Style="{StaticResource Primary}" Click="Start"/><Button x:Name="End" Content="Stop" Click="Stop"/><Button x:Name="Probe" Content="Ping test" Click="Ping" ToolTip="Send 6 pings to 1.1.1.1"/></WrapPanel>
  <Expander Header="Automatic app profiles" Foreground="{DynamicResource TextBrush}" Margin="0,6">
   <StackPanel>
-   <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Text="Save the choices above for this app name. The first matching profile runs while PC Optimizer is open, including apps already running. Stop pauses it until the app exits."/>
+   <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Text="Save the choices above for this app name. The first matching profile runs while FusionDeck is open, including apps already running. Stop pauses it until the app exits."/>
    <ComboBox Name="Saved" DisplayMemberPath="Label" Margin="0,6" DropDownOpened="ListProfiles"/>
    <WrapPanel><Button Content="Save profile" Click="SaveProfile"/><Button Content="Load" Click="LoadProfile"/><Button Content="Remove" Click="RemoveProfile"/></WrapPanel>
    <TextBlock Name="ProfileNote" Style="{StaticResource Sub}" TextWrapping="Wrap"/>

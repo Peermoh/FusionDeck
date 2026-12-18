@@ -45,7 +45,7 @@ public static class VaultService
     public static bool IsUnlocked => _open != null;
     public static bool NeedsUpgrade => _open is VaultContainer;
     public static List<VaultEntry> Entries => _open?.Entries ?? new();
-    /// <summary>The hidden files and folders (not PC Optimizer's own records, like the password list).</summary>
+    /// <summary>The hidden files and folders (not FusionDeck's own records, like the password list).</summary>
     public static List<VaultEntry> UserEntries => Entries.Where(e => !IsSpecial(e)).ToList();
     public static bool IsSpecial(VaultEntry e) => e.OriginalPath.StartsWith("::");
     public static List<string> Damaged => (_open as VaultStore)?.Damaged ?? new();
@@ -556,7 +556,7 @@ public static class VaultService
         var key = CurrentRecoveryKey ?? throw new InvalidOperationException("Unlock the vault first.");
         var s = AppSettings.Current;
         File.WriteAllText(file,
-$@"PC Optimizer – vault recovery key
+$@"FusionDeck – vault recovery key
 Saved: {DateTime.Now:f}   Computer: {Environment.MachineName}
 
 RECOVERY KEY:   {key}
@@ -565,7 +565,7 @@ Vault:          {Location}
 Vault hotkey:   {s.HotkeyVault}  (shows / hides the Vault menu)
 
 If you forget your password: press the vault hotkey → Vault → Forgot password? → Yes → type this key.
-After reinstalling Windows: install PC Optimizer → Vault → Find my vault → unlock with your password or this key.
+After reinstalling Windows: install FusionDeck → Vault → Find my vault → unlock with your password or this key.
 
 Anyone with this key can open your vault. Keep this file somewhere safe and offline (e.g. a USB stick in a drawer),
 not on the same drive as the vault.
@@ -620,7 +620,7 @@ not on the same drive as the vault.
     private static Action<long>? Percent(IProgress<string>? p, string verb, string name, long size) =>
         p == null || size < 32L << 20 ? null : done => p.Report($"{verb} {name}… {Math.Min(99, done * 100 / Math.Max(1, size))}%");
 
-    // ---------- PC Optimizer's own encrypted records (e.g. the password manager's list) ----------
+    // ---------- FusionDeck's own encrypted records (e.g. the password manager's list) ----------
 
     /// <summary>Reads a record kept inside the vault (decrypted in memory only), or null if there isn't one.</summary>
     public static byte[]? ReadSpecial(string marker)

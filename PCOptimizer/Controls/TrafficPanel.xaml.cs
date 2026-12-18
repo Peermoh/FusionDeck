@@ -29,13 +29,10 @@ public partial class TrafficPanel:UserControl
                 var rows=await Task.Run(traffic.Sample,source.Token);
                 source.Token.ThrowIfCancellationRequested();
                 Bars.Children.Clear();
-                history.Add(new(DateTime.Now,rows.Take(64).ToArray()));
+                history.Add(new(DateTime.Now,Snapshot(rows,HistoryApp.SelectedItem as string)));
                 if(history.Count>1200)history.RemoveRange(0,history.Count-1200);
-                bool first=liveRows.Count==0;
                 liveRows=rows;
                 UpdateChoices();
-                if(first&&rows.Count>0&&!rows.Any(r=>r.Name==(HistoryApp.SelectedItem as string)))
-                    HistoryApp.SelectedItem=rows[0].Name;
                 ShowRates();
                 await Task.Delay(1500,source.Token);
             }
@@ -43,6 +40,8 @@ public partial class TrafficPanel:UserControl
         finally{Save();liveRows=[];Bars.Children.Clear();monitor=null;Watch.Content="Start monitor";}
     }
     List<AppTraffic.Rate> liveRows=[];
+    internal static AppTraffic.Rate[] Snapshot(IEnumerable<AppTraffic.Rate> rows,string? selected)=>
+        rows.OrderByDescending(row=>row.Name==selected).Take(64).ToArray();
     internal static AppTraffic.Rate[] VisibleRates(IEnumerable<AppTraffic.Rate> rows,string? selected,bool top)=>
         top?rows.Where(r=>r.Down+r.Up>=0.05).OrderByDescending(r=>r.Down+r.Up).Take(8).ToArray():
         rows.Where(r=>r.Name==selected).ToArray();
@@ -72,7 +71,7 @@ public partial class TrafficPanel:UserControl
     }
     void ClearHistory(object s,RoutedEventArgs e){if(!Confirm("Clear saved traffic history for all processes?"))return;history.Clear();Save();UpdateChoices();ShowRates();}
     void UpdateChoices(){
-        var choices=history.AsEnumerable().Reverse().SelectMany(h=>h.Rows).Select(r=>r.Name).Distinct().ToArray();
+        var choices=liveRows.Concat(history.AsEnumerable().Reverse().SelectMany(h=>h.Rows)).Select(r=>r.Name).Distinct().ToArray();
         var old=HistoryApp.SelectedItem as string;
         if(HistoryApp.ItemsSource is not string[] prev||!choices.Order().SequenceEqual(prev.Order())){
             HistoryApp.ItemsSource=choices;
@@ -86,7 +85,7 @@ public partial class TrafficPanel:UserControl
         string? who=HistoryApp.SelectedItem as string;
         var values=history.Select(h=>h.Rows.FirstOrDefault(r=>r.Name==who)).ToArray();
         HistoryPlot.Update(values.Select(r=>r?.Down),values.Select(r=>r?.Up));
-        HistoryStatus.Text=history.Count==0?"Start monitoring to save up to 1,200 samples locally. Leaving Network stops monitoring.":
+        HistoryStatus.Text=history.Count>0&&values.All(v=>v==null)?"No saved samples for this process yet.":history.Count==0?"Start monitoring to save up to 1,200 samples locally. Leaving Network stops monitoring.":
             $"{history[0].At:g} to {history[^1].At:T}   /   Peak down {values.Max(r=>r?.Down):N1}   Up {values.Max(r=>r?.Up):N1} KiB/s   /   Gaps indicate missing samples.";
     }
     static readonly SemaphoreSlim UploadGate=new(1,1);
@@ -163,7 +162,7 @@ public partial class TrafficPanel:UserControl
         bool remove=sender==Uncap||row!=null;
         int speed=1;
         if(!remove&&(!int.TryParse(UploadSpeed.Text,out speed)||speed is <1 or >10000)){UploadInfo.Text="Enter 1 to 10000 Mbps.";return;}
-        var question=remove?$"Remove the upload limit for {file}?":$"Limit uploads for {file} to {speed} Mbps? PC Optimizer removes this temporary policy on exit or at the next launch after a crash.";
+        var question=remove?$"Remove the upload limit for {file}?":$"Limit uploads for {file} to {speed} Mbps? FusionDeck removes this temporary policy on exit or at the next launch after a crash.";
         if(!Confirm(question))return;
         ActiveUploads.IsEnabled=Cap.IsEnabled=Uncap.IsEnabled=PickButton.IsEnabled=false;
         try{
@@ -223,7 +222,7 @@ public partial class TrafficPanel:UserControl
         if(!int.TryParse(Mbps.Text,out var speed)||speed is <1 or >1000){Chosen.Text="Enter 1 to 1000 Mbps.";return;}
         if(string.Equals(executable,focus,StringComparison.OrdinalIgnoreCase)){Chosen.Text="Select two different apps.";return;}
         if(rules.Any(r=>string.Equals(executable,r.FileName,StringComparison.OrdinalIgnoreCase))){Chosen.Text="Stop the existing limit for this app first.";return;}
-        if(!Confirm($"Limit downloads for {executable} to {speed} Mbps until stopped or PC Optimizer exits?"))return;
+        if(!Confirm($"Limit downloads for {executable} to {speed} Mbps until stopped or FusionDeck exits?"))return;
         try{rules.Add(new(executable,speed,focus));RefreshRows();Selection();}
         catch(Exception ex){Chosen.Text=ex.Message;}
     }

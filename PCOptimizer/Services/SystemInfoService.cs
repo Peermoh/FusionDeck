@@ -187,7 +187,7 @@ public static class SystemInfoService
             new("Start with Windows", $"{startup.Count(s => s.IsEnabled)} on, {startup.Count(s => !s.IsEnabled)} off"),
             new("Device drivers", drivers.ToString()),
             new("ASUS System Control Interface", DirectFan.SciDriverVersion() ?? "not installed"),
-            new("PC Optimizer", typeof(SystemInfoService).Assembly.GetName().Version?.ToString(3) ?? ""),
+            new("FusionDeck", typeof(SystemInfoService).Assembly.GetName().Version?.ToString(3) ?? ""),
         });
 
         p?.Report("Temperatures…");
@@ -206,7 +206,7 @@ public static class SystemInfoService
 
     public static string ToText(List<InfoSection> s)
     {
-        var sb = new StringBuilder($"PC Optimizer – system report – {DateTime.Now:f}\r\n");
+        var sb = new StringBuilder($"FusionDeck – system report – {DateTime.Now:f}\r\n");
         foreach (var sec in s)
         {
             sb.Append("\r\n== ").Append(sec.Title).Append(" ==\r\n");
@@ -222,7 +222,7 @@ public static class SystemInfoService
             "body{font-family:Segoe UI,Arial,sans-serif;margin:32px;color:#1f2937}h1{font-size:22px}h2{font-size:16px;margin:24px 0 6px;color:#2563eb}" +
             "table{border-collapse:collapse;width:100%}td{padding:5px 8px;border-bottom:1px solid #e5e7eb;vertical-align:top}td:first-child{width:260px;color:#6b7280}" +
             "</style></head><body>");
-        sb.Append($"<h1>System report – {E(Environment.MachineName)}</h1><p>Made by PC Optimizer on {E(DateTime.Now.ToString("f"))}</p>");
+        sb.Append($"<h1>System report – {E(Environment.MachineName)}</h1><p>Made by FusionDeck on {E(DateTime.Now.ToString("f"))}</p>");
         foreach (var sec in s)
         {
             sb.Append("<h2>").Append(E(sec.Title)).Append("</h2><table>");

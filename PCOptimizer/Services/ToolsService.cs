@@ -646,7 +646,7 @@ public static class ToolsService
     public static async Task<string> ScheduleAsync(bool restart, int minutes)
     {
         await ProcessRunner.RunAsync("shutdown", "/a"); // replace any earlier one
-        var r = await ProcessRunner.RunAsync("shutdown", $"{(restart ? "/r" : "/s")} /t {minutes * 60} /c \"PC Optimizer timer\"");
+        var r = await ProcessRunner.RunAsync("shutdown", $"{(restart ? "/r" : "/s")} /t {minutes * 60} /c \"FusionDeck timer\"");
         if (r.ExitCode != 0) return "Windows refused: " + r.Output.Trim();
         ScheduledAt = DateTime.Now.AddMinutes(minutes);
         ScheduledAction = restart ? "Restart" : "Shut down";

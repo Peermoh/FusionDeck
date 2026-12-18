@@ -34,9 +34,12 @@ public partial class DashboardView : UserControl
             if(!e.WidthChanged)return;
             int columns=e.NewSize.Width<760?2:e.NewSize.Width<1050?3:5;
             if(Tiles.Columns!=columns)Tiles.Columns=columns;
+            Actions.Columns=e.NewSize.Width<560?2:e.NewSize.Width<1000?3:6;
+            HistoryCards.Columns=e.NewSize.Width<530?1:2;
         };
         Loaded += (_, _) =>
         {
+            CpuTrace.Clear(); RamTrace.Clear();
             Refresh(); _timer.Start();
             if (_autoScanned && !_scanning && JunkReport.Current is {} report && (report!=_junk || report.Sum(c=>c.SizeBytes)!=_reportedBytes))
             {
@@ -208,6 +211,10 @@ public partial class DashboardView : UserControl
         var (total, avail, load) = _monitor.GetMemory();
         RamText.Text = $"{load}%";
         RamBar.Value = load;
+        CpuTrace.Push(cpu);
+        RamTrace.Push(total>0?load:null);
+        CpuSummary.Text=CpuText.Text;
+        RamSummary.Text=total>0?RamText.Text:"Unavailable";
         RamDetail.Text = $"{Format.Bytes((long)(total - avail))} of {Format.Bytes((long)total)} used";
 
         if (SystemMonitor.SystemDrive() is { IsReady: true } d)

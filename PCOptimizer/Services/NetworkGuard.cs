@@ -74,7 +74,7 @@ public static class NetworkGuard
                 var known = s.NetApps.FirstOrDefault(a => a.Path.Equals(path, StringComparison.OrdinalIgnoreCase));
                 if (known != null)
                 {
-                    // first network activity of this app since PC Optimizer started
+                    // first network activity of this app since FusionDeck started
                     if (SeenThisSession.Add(path))
                     {
                         ConnectionLog.Add(known, known.Allowed ? "Went online" : "Tried to use the network while blocked");
@@ -264,7 +264,7 @@ public static class NetworkGuard
             ConnectionLog.Add(app, "No answer – allowed for now (your setting); asked again next time");
         }
         else if (IsHeld(app))
-            ConnectionLog.Add(app, "No answer – stays blocked until PC Optimizer restarts, then you're asked again");
+            ConnectionLog.Add(app, "No answer – stays blocked until FusionDeck restarts, then you're asked again");
         else
             ConnectionLog.Add(app, "No answer – left allowed (hold is off); asked again next time");
         AppsChanged?.Invoke();
@@ -302,7 +302,7 @@ public static class NetworkGuard
 
     // ---------- decisions ----------
 
-    /// <summary>"Block" without "remember my choice" lasts until PC Optimizer restarts.</summary>
+    /// <summary>"Block" without "remember my choice" lasts until FusionDeck restarts.</summary>
     private static async Task LiftTemporaryBlocksAsync()
     {
         foreach (var app in AppSettings.Current.NetApps.Where(a => a.TemporaryBlock).ToList())
@@ -315,7 +315,7 @@ public static class NetworkGuard
         AppsChanged?.Invoke();
     }
 
-    /// <summary>Popup answer. remember=false: decision lasts only until PC Optimizer restarts.</summary>
+    /// <summary>Popup answer. remember=false: decision lasts only until FusionDeck restarts.</summary>
     public static async Task<bool> DecideAsync(NetApp app, bool allow, bool remember)
     {
         bool ok = await SetAllowedAsync(app, allow, log: false);

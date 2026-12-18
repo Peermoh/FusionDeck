@@ -31,7 +31,7 @@ public partial class BrowserExtensionWindow : Window
         bool ok = BrowserBridge.IsInstalled;
         SetupState.Text = ok
             ? $"✅ Set up. Extension files: {BrowserBridge.Dir}"
-            : "Not set up yet. Set up copies the extension to your user folder and tells Chrome, Edge, Brave and Firefox where to find PC Optimizer.";
+            : "Not set up yet. Set up copies the extension to your user folder and tells Chrome, Edge, Brave and Firefox where to find FusionDeck.";
         SetupBtn.Content = ok ? "Set up again (update)" : "Set up";
         var rows = BrowserBridge.Paired().Select(p => new PairRow(p.Name, p.Hash)).ToList();
         PairList.ItemsSource = rows;
@@ -54,7 +54,7 @@ public partial class BrowserExtensionWindow : Window
                 : !setUp ? new(x.Browser, "Press Set up (step 1) first.", B("SubTextBrush"))
                 : x.DisabledIn.Count > 0 && x.Profiles.Count == 0 ? new(x.Browser, $"⚠ Added but switched off ({string.Join(", ", x.DisabledIn)}) – turn it on in the browser's extensions page.", B("WarnBrush"))
                 : x.Paired ? new(x.Browser, $"✅ Added and approved{where}. Click its icon once to confirm it's working.", B("GoodBrush"))
-                : x.Profiles.Count > 0 ? new(x.Browser, $"Added{where} – click the PC Optimizer icon in the browser and press Connect.", B("AccentBrush"))
+                : x.Profiles.Count > 0 ? new(x.Browser, $"Added{where} – click the FusionDeck icon in the browser and press Connect.", B("AccentBrush"))
                 : !x.BrowserFound ? new(x.Browser, "Not installed on this PC.", B("SubTextBrush"))
                 : x.Browser == "Firefox" ? new(x.Browser, "Not seen yet. Firefox doesn't say which add-ons are loaded – click the icon in Firefox to check.", B("SubTextBrush"))
                 : new(x.Browser, "Not added yet – see step 2.", B("SubTextBrush"));
@@ -140,11 +140,11 @@ public partial class BrowserExtensionWindow : Window
         new OpenPageDialog($"Add the extension to {b.Name}",
             ff ? "Firefox loads it from about:debugging (no developer mode needed)." : $"{b.Name} loads it from its Extensions page.",
             b.Name, BrowserExe(b.Exe), b.Page,
-            ff ? "Press \"Load Temporary Add-on…\", press Copy file path below, paste it into the File name box and press Open.\nThen click the PC Optimizer icon in Firefox's toolbar and press Connect."
+            ff ? "Press \"Load Temporary Add-on…\", press Copy file path below, paste it into the File name box and press Open.\nThen click the FusionDeck icon in Firefox's toolbar and press Connect."
                : (key == "edge" ? "Turn on Developer mode (bottom of the left-hand list – press ☰ first if the list is hidden)."
                                 : "Turn on Developer mode (switch at the top right of the page).") +
                  "\nPress Load unpacked, press Copy folder path below, paste it into the folder box at the top and press Select Folder.\n" +
-                 "Then click the puzzle-piece icon next to the address bar → PC Optimizer Passwords → Connect.",
+                 "Then click the puzzle-piece icon next to the address bar → FusionDeck Passwords → Connect.",
             null, ff ? "Copy file path" : "Copy folder path", () => Clipboard.SetText(path), "Copied " + path)
         { Owner = this }.Show();
     }

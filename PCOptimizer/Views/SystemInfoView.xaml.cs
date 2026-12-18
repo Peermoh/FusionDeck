@@ -143,7 +143,7 @@ public partial class SystemInfoView : UserControl
         bool quiet = InstallMode.SelectedIndex==1;
         var msg = $"Install {picks.Count} package(s) in {(quiet?"silent":"interactive")} mode?\n\n" + string.Join("\n", picks.Select(p => $"• {p.Name}: {p.Offer.TrimStart('⬆', ' ')}")) +
                   (warned.Count > 0 ? "\n\nNotes:\n" + string.Join("\n", warned.Select(w => $"• {w.Name}: {w.Note}")) : "") +
-                  "\n\nPC Optimizer will request a restore point and check vendor signatures. Graphics installation may blank the screen. Continuing accepts the selected Windows Update package terms.";
+                  "\n\nFusionDeck will request a restore point and check vendor signatures. Graphics installation may blank the screen. Continuing accepts the selected Windows Update package terms.";
         if (SkinDialog.Show(Window.GetWindow(this), msg, "Install drivers", MessageBoxButton.YesNo, warned.Count > 0 ? MessageBoxImage.Warning : MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         DrvScanBtn.IsEnabled = DrvInstallBtn.IsEnabled = false;
         Status.Text = "Making a restore point…";
@@ -190,8 +190,8 @@ public partial class SystemInfoView : UserControl
         var saved = AppSettings.Current.BatteryChargeLimit;
         LimitSlider.Value = saved is >= 40 and <= 100 ? saved : 80;
         LimitValue.Text = $"{LimitSlider.Value:0}%";
-        LimitState.Text = saved is >= 40 and < 100 ? $"PC Optimizer keeps the charge limit at {saved}%."
-            : "Not set by PC Optimizer – the laptop's own setting (MyASUS, if you set one there) applies.";
+        LimitState.Text = saved is >= 40 and < 100 ? $"FusionDeck keeps the charge limit at {saved}%."
+            : "Not set by FusionDeck – the laptop's own setting (MyASUS, if you set one there) applies.";
     }
 
     private void LimitSlider_Changed(object s, RoutedPropertyChangedEventArgs<double> e)
@@ -214,6 +214,6 @@ public partial class SystemInfoView : UserControl
             AppSettings.Current.Save();
             ActivityLog.Add("Battery", $"Charge limit set to {pct}%");
         }
-        LimitState.Text = (ok ? "✅ " : "❌ ") + msg + (ok && pct < 100 ? $" PC Optimizer will set it again after restarts and sleep. Seeing {pct - 1}–{pct - 3}% instead of exactly {pct}% is normal: the firmware stops at the limit, then lets the battery drift down a little before topping up again, and Windows rounds the reading." : "");
+        LimitState.Text = (ok ? "✅ " : "❌ ") + msg + (ok && pct < 100 ? $" FusionDeck will set it again after restarts and sleep. Seeing {pct - 1}–{pct - 3}% instead of exactly {pct}% is normal: the firmware stops at the limit, then lets the battery drift down a little before topping up again, and Windows rounds the reading." : "");
     }
 }

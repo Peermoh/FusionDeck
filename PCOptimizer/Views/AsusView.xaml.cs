@@ -43,7 +43,7 @@ public partial class AsusView : UserControl
         ModeCard.IsEnabled=available;
         ModeCard.Opacity=available ? 1 : 0.7;
         Detection.Text=!DeviceInfo.IsAsus ? "Windows display controls available. ASUS modes require an ASUS device." :
-            a==null ? "ASUS interface unavailable. Reopen PC Optimizer after installing the driver." :
+            a==null ? "ASUS interface unavailable. Reopen FusionDeck after installing the driver." :
             available ? "Firmware reports "+AsusAcpi.ModeName(st.Mode) :
             "ASUS interface detected. Firmware did not report a recognized performance mode. Try Fn + F5, then recheck.";
         ModeTurbo.IsEnabled = AsusControl.OnCharger;

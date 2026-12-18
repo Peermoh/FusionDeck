@@ -7,13 +7,13 @@ using Microsoft.Win32;
 namespace PCOptimizer.Services;
 
 /// <summary>
-/// Experimental "direct" ASUS fan control: PC Optimizer sets each fan's speed itself, once a second,
+/// Experimental "direct" ASUS fan control: FusionDeck sets each fan's speed itself, once a second,
 /// following your curve. Uses ASUS's own AsusWinIO64.dll (the one MyASUS uses for its fan test), loaded from
-/// where ASUS installed it – it is not shipped with PC Optimizer.
+/// where ASUS installed it – it is not shipped with FusionDeck.
 ///
 /// Safety: speeds never go below the curve safety minimums; fans go back to automatic (BIOS) control when
 /// the app exits, crashes, the PC sleeps, the temperature can't be read, or the control thread stops.
-/// A small watchdog process does the same if PC Optimizer is killed outright.
+/// A small watchdog process does the same if FusionDeck is killed outright.
 /// </summary>
 public static class DirectFan
 {
@@ -236,8 +236,8 @@ public static class DirectFan
     public static void Init()
     {
         if (File.Exists(ActiveFlag)) { Detect(); ReleaseToBios("previous session ended unexpectedly"); }
-        AppDomain.CurrentDomain.ProcessExit += (_, _) => Stop("PC Optimizer closed");
-        AppDomain.CurrentDomain.UnhandledException += (_, _) => Stop("PC Optimizer crashed");
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => Stop("FusionDeck closed");
+        AppDomain.CurrentDomain.UnhandledException += (_, _) => Stop("FusionDeck crashed");
         SystemEvents.SessionEnding += (_, _) => Stop("Windows signing out / shutting down");
         SystemEvents.PowerModeChanged += (_, e) =>
         {
@@ -257,13 +257,13 @@ public static class DirectFan
         catch (Exception ex) { ActivityLog.Add("Fans", "Watchdog couldn't start: " + ex.Message); }
     }
 
-    /// <summary>Runs in the separate watchdog process: waits for PC Optimizer to end, then hands the fans back.</summary>
+    /// <summary>Runs in the separate watchdog process: waits for FusionDeck to end, then hands the fans back.</summary>
     public static void RunWatchdog(int parentPid)
     {
         try { using var p = Process.GetProcessById(parentPid); p.WaitForExit(); } catch { }
         if (!File.Exists(ActiveFlag)) return; // it exited cleanly and already released
         Detect();
-        ReleaseToBios("watchdog: PC Optimizer stopped unexpectedly");
+        ReleaseToBios("watchdog: FusionDeck stopped unexpectedly");
     }
 
     // ---------- diagnostics ----------

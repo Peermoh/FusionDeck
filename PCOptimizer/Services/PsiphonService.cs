@@ -7,7 +7,7 @@ namespace PCOptimizer.Services;
 
 /// <summary>
 /// Psiphon – a free censorship-circumvention tool from Psiphon Inc. (Toronto). It hides traffic inside
-/// SSH / obfuscated protocols and is built to get through blocked networks. PC Optimizer downloads the
+/// SSH / obfuscated protocols and is built to get through blocked networks. FusionDeck downloads the
 /// official Windows client (one exe, no install), checks its digital signature, and starts it as you
 /// (not as administrator). Region (country) and L2TP/IPSec mode vs. proxy mode are chosen in Psiphon's own window.
 /// </summary>

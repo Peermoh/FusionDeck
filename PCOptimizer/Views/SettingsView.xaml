@@ -9,7 +9,7 @@
       <TextBlock x:Name="Status" Style="{StaticResource Sub}" Margin="0,0,0,14" Text=" "/>
 
       <Border Style="{StaticResource Card}"><StackPanel>
-        <TextBlock Style="{StaticResource H2}" Text="About PC Optimizer"/>
+        <TextBlock Style="{StaticResource H2}" Text="About FusionDeck"/>
         <TextBlock Name="BuildLabel" Foreground="{DynamicResource AccentLightBrush}" FontSize="16" FontWeight="SemiBold"/>
         <TextBlock Text="Source code is licensed under GNU GPL version 3 or later. See LICENSE and THIRD-PARTY-NOTICES in the app ZIP." Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,5"/>
         <Button Content="Create desktop shortcut" Click="MakeShortcut" h:Icon.Glyph="&#xE8A7;" HorizontalAlignment="Left" Margin="0,6"/>
@@ -47,7 +47,7 @@
               <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,8" Text="A skin changes the whole look: where the menu is (sidebar, icon rail, top tabs, bottom dock or text menu), fonts, corner shapes, switches and colours. Pages keep the same sections, so nothing moves out of reach."/>
               <WrapPanel x:Name="SkinChoices" Margin="0,0,0,6"/>
               <WrapPanel>
-                <Button Content="Apply skin (restarts PC Optimizer)" h:Icon.Glyph="&#xE790;" Style="{StaticResource Primary}" Click="ApplySkin_Click"/>
+                <Button Content="Apply skin (restarts FusionDeck)" h:Icon.Glyph="&#xE790;" Style="{StaticResource Primary}" Click="ApplySkin_Click"/>
                 <Button Content="Install skin…" h:Icon.Glyph="&#xE896;" Click="InstallSkin_Click" ToolTip="Add a skin from a .pcskin file (plain colours and shapes – a skin file can't run anything)."/>
                 <Button Content="Export selected…" h:Icon.Glyph="&#xEDE1;" Click="ExportSkin_Click" ToolTip="Save the selected skin as a .pcskin file – edit it in Notepad to make your own, or share it."/>
                 <Button x:Name="RemoveSkinBtn" Content="Remove selected" h:Icon.Glyph="&#xE74D;" Click="RemoveSkin_Click" ToolTip="Remove an installed skin (built-in skins can't be removed)."/>
@@ -77,7 +77,7 @@
                 <ComboBox x:Name="AccentBox" Width="130" Margin="0,0,8,8"/>
               </WrapPanel>
               <WrapPanel x:Name="AccentSwatches" Margin="0,0,0,8"/>
-              <Button Content="Apply theme (restarts PC Optimizer)" h:Icon.Glyph="&#xE790;" Style="{StaticResource Primary}" HorizontalAlignment="Left" Click="ApplyTheme_Click"/>
+              <Button Content="Apply theme (restarts FusionDeck)" h:Icon.Glyph="&#xE790;" Style="{StaticResource Primary}" HorizontalAlignment="Left" Click="ApplyTheme_Click"/>
               <TextBlock Style="{StaticResource Sub}" Text="The app closes and reopens in about two seconds. Your settings, the vault and the firewall rules aren't affected."/>
             </StackPanel>
           </Border>
@@ -108,7 +108,7 @@
                 <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
                 <TextBlock Text="Show / hide gadget" VerticalAlignment="Center"/>
                 <TextBox x:Name="HkGadget" Grid.Column="1" Margin="0,0,0,6" IsReadOnly="True" PreviewKeyDown="Capture"/>
-                <TextBlock Grid.Row="1" Text="Open PC Optimizer" VerticalAlignment="Center"/>
+                <TextBlock Grid.Row="1" Text="Open FusionDeck" VerticalAlignment="Center"/>
                 <TextBox x:Name="HkOpen" Grid.Row="1" Grid.Column="1" Margin="0,0,0,6" IsReadOnly="True" PreviewKeyDown="Capture"/>
                 <TextBlock Grid.Row="2" Text="Show / hide vault menu" VerticalAlignment="Center"/>
                 <TextBox x:Name="HkVault" Grid.Row="2" Grid.Column="1" Margin="0,0,0,6" IsReadOnly="True" PreviewKeyDown="Capture"/>
@@ -168,7 +168,7 @@
           <StackPanel>
             <TextBlock Text="App lock (optional)" Style="{StaticResource H2}"/>
             <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
-                       Text="Ask for a password before PC Optimizer's window opens – at start and when you open it from the tray. The gadget, the firewall and the temperature guard keep working while it's locked. It's a privacy lock against other people at this PC, not encryption; the vault keeps its own password. If you forget it, delete the file settings.json in %LocalAppData%\PCOptimizer (this resets the app's settings but never the vault)."/>
+                       Text="Ask for a password before FusionDeck's window opens – at start and when you open it from the tray. The gadget, the firewall and the temperature guard keep working while it's locked. It's a privacy lock against other people at this PC, not encryption; the vault keeps its own password. If you forget it, delete the file settings.json in %LocalAppData%\PCOptimizer (this resets the app's settings but never the vault)."/>
             <TextBlock x:Name="LockState" FontWeight="SemiBold" Margin="0,0,0,8"/>
             <WrapPanel>
               <Button x:Name="LockSetBtn" Content="Set password…" h:Icon.Glyph="&#xE72E;" Style="{StaticResource Primary}" Click="LockSet_Click"/>
@@ -182,7 +182,7 @@
         <StackPanel>
           <TextBlock Text="Updates for Tor, WireGuard, Psiphon…" Style="{StaticResource H2}"/>
           <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
-                     Text="Checks the official sites (torproject.org, wireguard.com, psiphon.ca, db-ip.com) for newer versions of the parts PC Optimizer downloaded, and updates them with the same safety checks as the first download. Only installed parts are checked."/>
+                     Text="Checks the official sites (torproject.org, wireguard.com, psiphon.ca, db-ip.com) for newer versions of the parts FusionDeck downloaded, and updates them with the same safety checks as the first download. Only installed parts are checked."/>
           <WrapPanel>
             <Button x:Name="UpdCheckBtn" Content="Check for updates now" h:Icon.Glyph="&#xE895;" Style="{StaticResource Primary}" Click="UpdCheck_Click"/>
             <CheckBox x:Name="UpdAuto" Content="Check once a week and tell me (tray message)" VerticalAlignment="Center" Margin="4,0,10,6" Click="UpdAuto_Click"/>
@@ -213,11 +213,11 @@
       </Border>
       <Border Style="{StaticResource Card}" BorderBrush="#7F1D1D">
         <DockPanel>
-          <c:ResetButton DockPanel.Dock="Right" Section="all" Content="Reset all PC Optimizer changes" Style="{StaticResource Danger}" VerticalAlignment="Center"/>
+          <c:ResetButton DockPanel.Dock="Right" Section="all" Content="Reset all FusionDeck changes" Style="{StaticResource Danger}" VerticalAlignment="Center"/>
           <StackPanel Margin="0,0,16,0">
             <TextBlock Text="Reset everything" Style="{StaticResource H2}"/>
             <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap"
-                       Text="Puts back the defaults on every page at once: power plan and power mode, fan mode and curves, DNS, App Firewall rules and answers, startup apps PC Optimizer turned off, gadget, hotkeys and start-with-Windows. It lists everything and asks first. Your vault, its files and your registered email are never touched. Cleaned junk files can't be brought back."/>
+                       Text="Puts back the defaults on every page at once: power plan and power mode, fan mode and curves, DNS, App Firewall rules and answers, startup apps FusionDeck turned off, gadget, hotkeys and start-with-Windows. It lists everything and asks first. Your vault, its files and your registered email are never touched. Cleaned junk files can't be brought back."/>
           </StackPanel>
         </DockPanel>
       </Border>

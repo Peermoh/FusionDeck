@@ -186,7 +186,7 @@ public static class VendorDrivers
                 if (title.Contains("System Control Interface", StringComparison.OrdinalIgnoreCase) && DirectFan.SciTooNew(item.Version))
                 {
                     item.IsSelected = false;
-                    item.Warning = "This version stops PC Optimizer's direct fan control (3.1.41 and newer). Fine to install if you don't use it.";
+                    item.Warning = "This version stops FusionDeck's direct fan control (3.1.41 and newer). Fine to install if you don't use it.";
                 }
                 if (!item.CanInstall && dev != null && item.Warning.Length == 0) item.Warning = "Can't be installed from here (no checksum or silent install from ASUS).";
                 all.Add(item);

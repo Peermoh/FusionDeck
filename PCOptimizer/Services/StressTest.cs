@@ -5,7 +5,7 @@ namespace PCOptimizer.Services;
 
 public sealed record StressSample(int Second, double Load, double Mhz, double PerfLimit, double? TempC);
 
-public sealed record StressResult(string Verdict, string Details, bool Throttled, List<StressSample> Samples);
+public sealed record StressResult(string Verdict, string Details, bool Throttled, List<StressSample> Samples, bool Completed=false);
 
 /// <summary>
 /// CPU stress test that answers "is my CPU being held back?": every core runs heavy maths (at below-normal priority,
@@ -85,11 +85,14 @@ public static class StressTest
         string stoppedBy = "";
         try
         {
-            double baseMhz = await Task.Run(BaseMhz);
-            var initial=await Task.Run(TemperatureService.ReadCelsius);
-            if(initial==null||initial>=SafetyStopC)return new StressResult("Test not started",initial==null?"Temperature sensor unavailable.":"Let the laptop cool down first.",false,samples);
-            await Task.Run(Counters);
+            if(ct.IsCancellationRequested)return new StressResult("Test stopped","Stopped by you.",false,samples);
+            double baseMhz = await Task.Run(BaseMhz).WaitAsync(TimeSpan.FromSeconds(5),stop.Token);
+            await Task.Run(Counters).WaitAsync(TimeSpan.FromSeconds(5),stop.Token);
+            var initial=await Task.Run(TemperatureService.ReadCelsius).WaitAsync(TimeSpan.FromSeconds(5),stop.Token);
+            if(initial==null||!double.IsFinite(initial.Value)||initial<=0||initial>=SafetyStopC)return new StressResult("Test not started",initial==null?"Temperature sensor unavailable.":"Let the laptop cool down first.",false,samples);
+            if(ct.IsCancellationRequested)return new StressResult("Test stopped","Stopped by you.",false,samples);
             var clock=System.Diagnostics.Stopwatch.StartNew();
+            stop.CancelAfter(TimeSpan.FromSeconds(8));
             for (int i = 0; i < Environment.ProcessorCount; i++)
             {
                 var t = new Thread(() => Burn(stop.Token,clock,gradual)) { IsBackground = true, Priority = ThreadPriority.BelowNormal, Name = "PCOptimizer stress " + i };
@@ -98,22 +101,27 @@ public static class StressTest
             while (clock.Elapsed < duration && !stop.IsCancellationRequested)
             {
                 try { await Task.Delay(1000, stop.Token); } catch (OperationCanceledException) { break; }
-                var (load, perf, limit) = await Task.Run(Counters);
-                double? temp = await Task.Run(TemperatureService.ReadCelsius);
+                var (load, perf, limit) = await Task.Run(Counters).WaitAsync(TimeSpan.FromSeconds(3),stop.Token);
+                double? temp = await Task.Run(TemperatureService.ReadCelsius).WaitAsync(TimeSpan.FromSeconds(3),stop.Token);
                 var smp = new StressSample((int)(clock.Elapsed).TotalSeconds, load, baseMhz * perf / 100.0, limit, temp);
                 samples.Add(smp);
                 progress.Report(smp);
-                if(temp==null){stoppedBy="Stopped because temperature readings are unavailable.";break;}
+                stop.CancelAfter(TimeSpan.FromSeconds(8));
+                if(temp==null||!double.IsFinite(temp.Value)||temp<=0){stoppedBy="Stopped because temperature readings are unavailable.";break;}
                 if (temp >= SafetyStopC) { stoppedBy = $"Stopped early: the CPU reached {temp:0} °C (safety limit {SafetyStopC:0} °C)."; break; }
             }
-            if (ct.IsCancellationRequested && stoppedBy.Length == 0) stoppedBy = "Stopped by you.";
+            if (stop.IsCancellationRequested && stoppedBy.Length == 0) stoppedBy = ct.IsCancellationRequested?"Stopped by you.":"Test timed out.";
         }
+        catch(OperationCanceledException) when(stop.IsCancellationRequested){stoppedBy=ct.IsCancellationRequested?"Stopped by you.":"Test timed out.";}
+        catch(TimeoutException){stoppedBy="Performance or temperature sensor timed out.";}
         finally
         {
             stop.Cancel();
             await Task.Run(()=>{foreach (var t in threads)t.Join(2000);});
             Running = false;
         }
+        if(stoppedBy.Length>0)return new StressResult("Test stopped",stoppedBy,false,samples);
+        if(samples.Any(s=>s.Mhz<=0||!double.IsFinite(s.Mhz)))return new StressResult("Incomplete test","Clock readings unavailable.",false,samples);
         if(!gradual)return Analyse(samples,stoppedBy);
         var steady=samples.Where(x=>x.Second>40).ToList();
         var result=Analyse(steady,stoppedBy);
@@ -169,6 +177,6 @@ public static class StressTest
             verdict = $"✅ No throttling: the CPU held {sustained / 1000:0.00} GHz under full load" + (maxT is { } t3 ? $" at up to {t3:0} °C" : "") + ".";
             throttled = false;
         }
-        return new StressResult(verdict, details, throttled, s);
+        return new StressResult(verdict, details, throttled, s,load>=85);
     }
 }

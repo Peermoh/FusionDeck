@@ -34,7 +34,7 @@
           <StackPanel>
             <TextBlock Text="Connect to Tor" Style="{StaticResource H2}"/>
             <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,10"
-                       Text="Runs the real Tor client (tor.exe, from the Tor Project) inside PC Optimizer and sends your traffic through three volunteer relays, so sites see a Tor exit address instead of yours and your provider can't see which sites you visit."/>
+                       Text="Runs the real Tor client (tor.exe, from the Tor Project) inside FusionDeck and sends your traffic through three volunteer relays, so sites see a Tor exit address instead of yours and your provider can't see which sites you visit."/>
 
             <Grid Margin="0,0,0,10">
               <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -110,7 +110,7 @@
             <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" xml:space="preserve">• Tor hides WHERE you are, not WHO you are: logging in to Google, Facebook etc. still tells them it's you. For the strongest anonymity use Tor Browser – it also hides your browser's fingerprint, which normal Edge/Chrome don't.
 • Tor is slower than a normal connection (3 relays around the world), and some sites show extra captchas to Tor users.
 • Tor carries TCP only: games, voice/video calls and other UDP traffic don't work through it (in whole-PC mode they're blocked instead of leaking).
-• Everything PC Optimizer changes (proxy setting, DNS, routes) is saved first and put back on Stop, when PC Optimizer closes, by a watchdog if it crashes, and at the next start after a power cut.
+• Everything FusionDeck changes (proxy setting, DNS, routes) is saved first and put back on Stop, when FusionDeck closes, by a watchdog if it crashes, and at the next start after a power cut.
 • Tor is legal in most countries, but not everywhere – check yours.</TextBlock>
           </StackPanel>
         </Expander>
@@ -122,7 +122,7 @@
           <StackPanel>
             <TextBlock Text="WireGuard VPN" Style="{StaticResource H2}"/>
             <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
-                       Text="A real, fast VPN for the whole PC (games and calls work too). You need a WireGuard config file (.conf) from a VPN provider – Proton VPN's free plan gives one, Mullvad, IVPN and others do too – or from your own server. PC Optimizer imports it and connects it with the official WireGuard service."/>
+                       Text="A real, fast VPN for the whole PC (games and calls work too). You need a WireGuard config file (.conf) from a VPN provider – Proton VPN's free plan gives one, Mullvad, IVPN and others do too – or from your own server. FusionDeck imports it and connects it with the official WireGuard service."/>
             <Expander Header="Why use a WireGuard server in your own country?" Margin="0,0,0,8">
               <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="4,6,0,0"
                          Text="A VPN isn't only for appearing in another country. A server in your own country:&#x0a;• hides which sites and apps you use from your internet provider and from public Wi-Fi (hotel, café, airport) – they only see encrypted traffic to the VPN;&#x0a;• keeps local sites, banks, streaming and payment apps working normally, because you still appear in your country (no captchas or &quot;not available in your region&quot;);&#x0a;• is the fastest choice – short distance means low ping, so games, calls and downloads barely slow down;&#x0a;• can get around blocks or throttling done by your provider or network (not blocks done by the website itself).&#x0a;What it doesn't do: it doesn't make you anonymous (the VPN company can see where your traffic goes – pick a no-logs provider), and sites you log in to still know it's you. For anonymity use Tor; to appear in another country, connect a config from that country."/>
@@ -153,7 +153,7 @@
             <TextBlock x:Name="WgNote" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,6,0,0"/>
             <TextBlock Text="No config file? Make one here" FontWeight="SemiBold" Margin="0,14,0,4"/>
             <TextBlock Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,6"
-                       Text="A WireGuard config is only useful together with a server at the other end, so PC Optimizer can make one of two kinds, with recommended settings (all traffic through the tunnel, DNS through the tunnel, MTU 1280, keep-alive 25 s):"/>
+                       Text="A WireGuard config is only useful together with a server at the other end, so FusionDeck can make one of two kinds, with recommended settings (all traffic through the tunnel, DNS through the tunnel, MTU 1280, keep-alive 25 s):"/>
             <WrapPanel>
               <Button x:Name="WgWarpBtn" Content="Free config – Cloudflare WARP" h:Icon.Glyph="&#xE753;" Style="{StaticResource Primary}" Click="WgWarp_Click"
                       ToolTip="Registers a free, anonymous WARP device with Cloudflare (no account, no email) and makes a ready-to-use config."/>
@@ -188,7 +188,7 @@
           <StackPanel>
             <TextBlock Text="Psiphon" Style="{StaticResource H2}"/>
             <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
-                       Text="A free tool for getting around blocked or censored internet, made by Psiphon Inc. (Canada). It hides your traffic inside disguised connections, so it works on networks where normal VPNs and Tor are blocked. It's a single program – PC Optimizer downloads the official one, checks its digital signature and starts it."/>
+                       Text="A free tool for getting around blocked or censored internet, made by Psiphon Inc. (Canada). It hides your traffic inside disguised connections, so it works on networks where normal VPNs and Tor are blocked. It's a single program – FusionDeck downloads the official one, checks its digital signature and starts it."/>
             <TextBlock x:Name="PsiState" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8"/>
             <WrapPanel>
               <Button x:Name="PsiGetBtn" Content="Download Psiphon" h:Icon.Glyph="&#xE896;" Style="{StaticResource Primary}" Click="PsiGet_Click"/>

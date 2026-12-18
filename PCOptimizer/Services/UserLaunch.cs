@@ -5,7 +5,7 @@ namespace PCOptimizer.Services;
 
 /// <summary>
 /// Starts programs and web links as the normal (not administrator) user.
-/// PC Optimizer runs as administrator, and anything it starts directly would be too – a browser running as
+/// FusionDeck runs as administrator, and anything it starts directly would be too – a browser running as
 /// administrator is a bad idea. Explorer (the taskbar/desktop) runs as the normal user, so the launch is
 /// handed to it: explorer.exe passes the request to the running desktop, which starts the program.
 /// </summary>

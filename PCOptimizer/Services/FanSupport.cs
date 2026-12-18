@@ -21,14 +21,14 @@ public static class FanSupport
             bool gpuCurve = a.ReadCurve(AsusAcpi.GpuFanCurve, mode < 0 ? 0 : mode) != null;
             string curveAdvice = FanSettings.BiosIgnoresCurves
                 ? $"Your model ({model}) reports curves but its BIOS is known to ignore custom ones – use Modes, or Direct control below."
-                : "Custom curves are written to the BIOS and survive until the next mode change or restart (PC Optimizer re-applies them at start).";
+                : "Custom curves are written to the BIOS and survive until the next mode change or restart (FusionDeck re-applies them at start).";
             list.Add(new("CPU fan curve (BIOS)", cpuCurve ? (FanSettings.BiosIgnoresCurves ? "Readable, but ignored by this BIOS" : "Works") : "Not supported", cpuCurve ? curveAdvice : "This BIOS has no curve table – use the modes."));
             list.Add(new("GPU fan curve (BIOS)", gpuCurve ? (FanSettings.BiosIgnoresCurves ? "Readable, but ignored by this BIOS" : "Works") : "Not supported",
                 gpuCurve ? curveAdvice + " Keep the GPU curve at least as high as the CPU one – the RTX GPU heats faster under games." : "No separate GPU curve on this model: the GPU fan follows the mode."));
             var sci = DirectFan.SciDriverVersion();
             string direct = DirectFan.Available ? $"Works ({DirectFan.FanCount} fans)" : DirectFan.SciTooNew(sci) ? "Blocked by driver " + sci : "Not available";
             list.Add(new("Direct fan control (CPU + GPU)", direct, DirectFan.Available
-                ? $"Your ASUS driver {sci} allows it – PC Optimizer drives both fans from your curves and hands back to the BIOS if it stops. Don't let Windows Update install System Control Interface 3.1.41+."
+                ? $"Your ASUS driver {sci} allows it – FusionDeck drives both fans from your curves and hands back to the BIOS if it stops. Don't let Windows Update install System Control Interface 3.1.41+."
                 : DirectFan.SciTooNew(sci) ? "Use \"Install older ASUS driver (guided)\" on this page to get 3.1.38." : DirectFan.Problem ?? ""));
             list.Add(new("GPU temperature", "Works (ASUS sensor)", "Shows \"asleep\" while the RTX GPU is off to save battery – that's normal, not a fault."));
             return ($"{maker} {model}: fan modes, fan speeds and temperatures are supported" + (DirectFan.Available ? "; direct CPU + GPU fan control works." : "."), list);
@@ -44,6 +44,6 @@ public static class FanSupport
             : maker.Contains("MSI", StringComparison.OrdinalIgnoreCase) ? "Use MSI Center → Features → User Scenario (Cooler Boost for max fans)."
             : maker.Contains("Acer", StringComparison.OrdinalIgnoreCase) ? "Use NitroSense / PredatorSense." : "Your maker's own app controls the fans on this model."));
         list.Add(new("GPU fan curve", "Not available", "NVIDIA/AMD laptop GPUs share the laptop's fans – the maker's app or BIOS sets them, not the GPU driver."));
-        return ($"{maker} {model}: PC Optimizer can show temperatures, but fan control on this brand is done by the maker's app.", list);
+        return ($"{maker} {model}: FusionDeck can show temperatures, but fan control on this brand is done by the maker's app.", list);
     }
 }

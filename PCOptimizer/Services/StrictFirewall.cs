@@ -11,7 +11,7 @@ namespace PCOptimizer.Services;
 /// "Block by default" mode, like simplewall: Windows Firewall's outgoing default is set to Block, every app you allow
 /// gets an allow rule, and each blocked attempt is read from Windows' Security log (event 5157, "The Windows Filtering
 /// Platform has blocked a connection") – so even an app that only tries for a split second is caught and asked about.
-/// Everything is done with Windows' own firewall, so it keeps working while PC Optimizer is closed (new apps then stay
+/// Everything is done with Windows' own firewall, so it keeps working while FusionDeck is closed (new apps then stay
 /// blocked until you open it). Turning it off puts Windows' normal "allow outgoing" back and removes our allow rules.
 /// </summary>
 public static class StrictFirewall
@@ -110,7 +110,7 @@ public static class StrictFirewall
         Stop();
         if (s.StrictEngine == "wfp")
         {
-            progress?.Report("Removing PC Optimizer's filters from the Windows Filtering Platform…");
+            progress?.Report("Removing FusionDeck's filters from the Windows Filtering Platform…");
             var err = await Task.Run(() => WfpFirewall.RemoveAll());
             s.StrictEngine = "";
             s.FirewallStrict = false;
@@ -128,7 +128,7 @@ public static class StrictFirewall
             await ProcessRunner.RunAsync("auditpol", $"/set /subcategory:{AuditGuid} /failure:disable");
             s.StrictAuditByUs = false;
         }
-        progress?.Report("Removing PC Optimizer's allow rules…");
+        progress?.Report("Removing FusionDeck's allow rules…");
         await FirewallService.RemoveAllAllowRulesAsync();
         s.FirewallStrict = false;
         // undecided apps were only blocked by the default – they're online again (and asked about the normal way)

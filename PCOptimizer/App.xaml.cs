@@ -45,7 +45,7 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
-        // Fan watchdog: a tiny second process that gives the fans back to the BIOS if PC Optimizer is killed.
+        // Fan watchdog: a tiny second process that gives the fans back to the BIOS if FusionDeck is killed.
         if (e.Args.Length == 2 && e.Args[0] == "--fan-watchdog" && int.TryParse(e.Args[1], out int parent))
         {
             DirectFan.RunWatchdog(parent);
@@ -53,7 +53,7 @@ public partial class App : Application
             return;
         }
 
-        // Network watchdog: puts proxy/DNS back if PC Optimizer is killed while Tor is routing traffic.
+        // Network watchdog: puts proxy/DNS back if FusionDeck is killed while Tor is routing traffic.
         if (e.Args.Length == 2 && e.Args[0] == "--net-watchdog" && int.TryParse(e.Args[1], out int owner))
         {
             TorService.RunWatchdog(owner);
@@ -72,11 +72,11 @@ public partial class App : Application
         bool restarting = e.Args.Contains("--restart", StringComparer.OrdinalIgnoreCase);
         bool tray = e.Args.Contains("--tray", StringComparer.OrdinalIgnoreCase);
         if(!tray && !restarting && ctxAction==null && AnotherReleaseRunning()){
-            SkinDialog.Show($"Another release is still running. Exit PC Optimizer from the system tray and reopen {Services.BuildInfo.Version}.","PC Optimizer");
+            SkinDialog.Show($"Another release is still running. Exit FusionDeck from the system tray and reopen {Services.BuildInfo.Version}.","FusionDeck");
             Shutdown();return;
         }
 
-        // Started without administrator rights (from the right-click menu, or a double-click): if PC Optimizer is
+        // Started without administrator rights (from the right-click menu, or a double-click): if FusionDeck is
         // already running, just hand the request to it – no Windows permission prompt. Otherwise start it with
         // administrator rights once (the usual prompt) and pass the same request along.
         if (!ShellMenu.IsElevated)
@@ -116,7 +116,7 @@ public partial class App : Application
         Helpers.CompactText.Install();
         Helpers.TabDividers.Install(); // thin dividers between tabs
         base.OnStartup(e);
-        ActivityLog.Add("App", "PC Optimizer started");
+        ActivityLog.Add("App", "FusionDeck started");
 
         if (AppSettings.Current.ScanOnOpen) _ = JunkReport.Get();
         _ = Controls.TrafficPanel.RemoveUploadCaps(); // Only the primary instance reaches this point.
@@ -133,16 +133,16 @@ public partial class App : Application
 
         // Fans: re-apply the saved ASUS mode/curves (the BIOS forgets custom curves on reboot), then watch temperature.
         DirectFan.Init();
-        DirectFan.Stopped += msg => Dispatcher.Invoke(() => _tray?.ShowBalloonTip(6000, "PC Optimizer – fans", msg, Forms.ToolTipIcon.Warning));
+        DirectFan.Stopped += msg => Dispatcher.Invoke(() => _tray?.ShowBalloonTip(6000, "FusionDeck – fans", msg, Forms.ToolTipIcon.Warning));
         _ = Task.Run(() => { try { if (AsusAcpi.Instance is { } a) FanSettings.ApplyAsus(a); } catch (Exception ex) { ActivityLog.Add("Fans", ex.Message); } });
         _ = Task.Run(async () =>
         {
             try { await CpuLimits.ReapplyAsync(); await GpuLimits.ReapplyAsync(); AsusControl.Start(); }
             catch (Exception ex) { ActivityLog.Add("Thermals", ex.Message); }
         });
-        ThermalGuard.Notify += msg => _tray?.ShowBalloonTip(4000, "PC Optimizer", msg, Forms.ToolTipIcon.Warning);
+        ThermalGuard.Notify += msg => _tray?.ShowBalloonTip(4000, "FusionDeck", msg, Forms.ToolTipIcon.Warning);
         ThermalGuard.Start();
-        GadgetWindow.HotWarning += t => _tray?.ShowBalloonTip(5000, "PC Optimizer – running hot",
+        GadgetWindow.HotWarning += t => _tray?.ShowBalloonTip(5000, "FusionDeck – running hot",
             $"CPU is at {t:0} °C. Close heavy apps, check the vents aren't blocked, or switch to a cooler fan mode.", Forms.ToolTipIcon.Warning);
 
         StartupWatch.NewEntries += names =>
@@ -155,7 +155,7 @@ public partial class App : Application
 
         // Tor: put back anything a crash / power cut left behind, and warn loudly if Tor drops while in use
         _ = TorService.RecoverAsync();
-        TorService.Lost += msg => Dispatcher.Invoke(() => _tray?.ShowBalloonTip(10000, "PC Optimizer – Tor stopped", msg, Forms.ToolTipIcon.Warning));
+        TorService.Lost += msg => Dispatcher.Invoke(() => _tray?.ShowBalloonTip(10000, "FusionDeck – Tor stopped", msg, Forms.ToolTipIcon.Warning));
         SessionEnding += (_, _) => TorService.StopForExit();
 
         // Vault: delete lock / hidden attribute on its files, and automatic backups (they never need the password)
@@ -163,7 +163,7 @@ public partial class App : Application
         VaultBackup.Finished += t =>
         {
             if (t.LastOk) return;
-            Dispatcher.BeginInvoke(() => _tray?.ShowBalloonTip(8000, "PC Optimizer – vault backup failed", $"{t.Name}: {t.LastResult}", Forms.ToolTipIcon.Warning));
+            Dispatcher.BeginInvoke(() => _tray?.ShowBalloonTip(8000, "FusionDeck – vault backup failed", $"{t.Name}: {t.LastResult}", Forms.ToolTipIcon.Warning));
         };
         VaultBackup.StartAuto();
 
@@ -205,7 +205,7 @@ public partial class App : Application
                 if (AppLock.Enabled && AppSettings.Current.AppLockOnHide) AppLock.Locked = true;
                 if (!AppSettings.Current.TrayHintShown)
                 {
-                    _tray?.ShowBalloonTip(4000, "PC Optimizer is still running",
+                    _tray?.ShowBalloonTip(4000, "FusionDeck is still running",
                         "It keeps watching network access in the tray. Right-click the tray icon → Exit to quit.", Forms.ToolTipIcon.Info);
                     AppSettings.Current.TrayHintShown = true;
                     AppSettings.Current.Save();
@@ -335,13 +335,13 @@ public partial class App : Application
     private void CreateTray()
     {
         var menu = new Forms.ContextMenuStrip();
-        menu.Items.Add("Open PC Optimizer", null, (_, _) => ShowMainWindow());
+        menu.Items.Add("Open FusionDeck", null, (_, _) => ShowMainWindow());
         menu.Items.Add("Bring gadget back from edge", null, (_, _) => { SetGadgetVisible(true); SetGadgetClickThrough(false); _gadget?.Expand(); });
         menu.Items.Add("Show / hide gadget", null, (_, _) => SetGadgetVisible(!GadgetVisible));
         _clickThroughItem = new Forms.ToolStripMenuItem("Gadget click-through") { Checked = AppSettings.Current.GadgetClickThrough };
         _clickThroughItem.Click += (_, _) => SetGadgetClickThrough(!AppSettings.Current.GadgetClickThrough);
         menu.Items.Add(_clickThroughItem);
-        menu.Items.Add("Flush DNS", null, async (_, _) => { await NetworkService.FlushDnsAsync(); _tray?.ShowBalloonTip(2000, "PC Optimizer", "DNS cache flushed.", Forms.ToolTipIcon.None); });
+        menu.Items.Add("Flush DNS", null, async (_, _) => { await NetworkService.FlushDnsAsync(); _tray?.ShowBalloonTip(2000, "FusionDeck", "DNS cache flushed.", Forms.ToolTipIcon.None); });
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Exit", null, (_, _) => ExitApp());
 
@@ -353,7 +353,7 @@ public partial class App : Application
         }
         catch { icon = System.Drawing.SystemIcons.Application; }
 
-        _tray = new Forms.NotifyIcon { Icon = icon, Text = "PC Optimizer", ContextMenuStrip = menu, Visible = true };
+        _tray = new Forms.NotifyIcon { Icon = icon, Text = "FusionDeck", ContextMenuStrip = menu, Visible = true };
         _tray.MouseClick += (_, ev) => { if (ev.Button == Forms.MouseButtons.Left) ShowMainWindow(); };
         _tray.BalloonTipClicked += (_, _) =>
         {
@@ -375,7 +375,7 @@ public partial class App : Application
         {
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!, "--restart") { UseShellExecute = false });
         }
-        catch (Exception ex) { SkinDialog.Show("Couldn't restart PC Optimizer: " + ex.Message + "\nClose and open it yourself to see the new theme.", "PC Optimizer"); return; }
+        catch (Exception ex) { SkinDialog.Show("Couldn't restart FusionDeck: " + ex.Message + "\nClose and open it yourself to see the new theme.", "FusionDeck"); return; }
         AppSettings.Current.Save();
         ExitApp();
     }
@@ -395,7 +395,7 @@ public partial class App : Application
             if (FocusSession.Running) ActivityLog.Add("App focus", "Exit cleanup incomplete. " + FocusSession.Status);
         }
         catch (Exception ex) { ActivityLog.Add("App focus", "Exit cleanup failed. " + ex.Message); }
-        DirectFan.Stop("PC Optimizer closed");
+        DirectFan.Stop("FusionDeck closed");
         TorService.StopForExit();
         Reports.Stop();
         FpsMonitor.StopForExit();
@@ -412,7 +412,7 @@ public partial class App : Application
     private static void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         ActivityLog.Add("Error", e.Exception.Message);
-        SkinDialog.Show(e.Exception.Message, "PC Optimizer – unexpected error", MessageBoxButton.OK, MessageBoxImage.Warning);
+        SkinDialog.Show(e.Exception.Message, "FusionDeck – unexpected error", MessageBoxButton.OK, MessageBoxImage.Warning);
         e.Handled = true; // keep the app alive
     }
 }

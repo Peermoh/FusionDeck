@@ -169,7 +169,7 @@
             <Slider x:Name="Threshold" Minimum="60" Maximum="95" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="Threshold_Changed"/>
           </DockPanel>
           <TextBlock Style="{StaticResource Sub}" FontSize="12" Margin="0,6,0,0"
-                     Text="Checks every 2 s. After 6 s at or above the temperature (straight away if it's 5 °C over) CPU turbo turns off. If it stays hot, the CPU is slowed a further step every 6 s (Windows' maximum processor state 90 % → 50 %). Once it's 10 °C below, it steps back up every 30 s. Your fan mode is left alone (on ASUS, Turbo mode would raise the CPU's power and make it hotter). Needs PC Optimizer running (turn on Start with Windows). 80–85 °C is a good setting."/>
+                     Text="Checks every 2 s. After 6 s at or above the temperature (straight away if it's 5 °C over) CPU turbo turns off. If it stays hot, the CPU is slowed a further step every 6 s (Windows' maximum processor state 90 % → 50 %). Once it's 10 °C below, it steps back up every 30 s. Your fan mode is left alone (on ASUS, Turbo mode would raise the CPU's power and make it hotter). Needs FusionDeck running (turn on Start with Windows). 80–85 °C is a good setting."/>
         </StackPanel>
       </Border>
 

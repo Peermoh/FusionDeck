@@ -55,7 +55,7 @@ public partial class AskNetworkWindow : Window
         CountdownText.Text = (held, AppSettings.Current.NoAnswerAction) switch
         {
             (true, "allow") => $"If you don't answer in {t}, it will be ALLOWED this time (your setting) and you'll be asked again next time.",
-            (true, _) => $"If you don't answer in {t}, it STAYS BLOCKED until PC Optimizer restarts, then you'll be asked again.",
+            (true, _) => $"If you don't answer in {t}, it STAYS BLOCKED until FusionDeck restarts, then you'll be asked again.",
             _ => $"If you don't answer in {t}, it stays allowed and you'll be asked again next time.",
         };
     }
@@ -73,6 +73,6 @@ public partial class AskNetworkWindow : Window
     private void Later_Click(object s, RoutedEventArgs e) => Close();
 
     private void LaterLog() => ConnectionLog.Add(_app, NetworkGuard.IsHeld(_app)
-        ? "Decide later – stays blocked until PC Optimizer restarts"
+        ? "Decide later – stays blocked until FusionDeck restarts"
         : "Decide later – allowed for now");
 }

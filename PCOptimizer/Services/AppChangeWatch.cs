@@ -178,7 +178,7 @@ public static class AppChangeWatch
     }
 }
 
-/// <summary>Master switch: PC Optimizer's App Firewall on, or off so only Windows Firewall's own rules apply.</summary>
+/// <summary>Master switch: FusionDeck's App Firewall on, or off so only Windows Firewall's own rules apply.</summary>
 public static class AppFirewall
 {
     public static bool On => AppSettings.Current.AppFirewallOn;
@@ -204,7 +204,7 @@ public static class AppFirewall
                 s.StrictBeforeOff = true;
                 await StrictFirewall.DisableAsync(progress);
             }
-            progress?.Report("Turning off PC Optimizer's block rules…");
+            progress?.Report("Turning off FusionDeck's block rules…");
             await ProcessRunner.RunAsync("powershell", "-NoProfile -NonInteractive -Command \"Get-NetFirewallRule -DisplayName 'PCOptimizer Block *' -ErrorAction SilentlyContinue | Disable-NetFirewallRule\"", 180_000);
             s.AppFirewallOn = false;
             s.Save();
@@ -212,7 +212,7 @@ public static class AppFirewall
             NetworkGuard.RaiseChanged();
             return "App Firewall is off. Your block rules are kept but switched off, there are no popups, and Windows Firewall works on its own as normal. Turn it back on any time to restore them.";
         }
-        progress?.Report("Turning PC Optimizer's block rules back on…");
+        progress?.Report("Turning FusionDeck's block rules back on…");
         await ProcessRunner.RunAsync("powershell", "-NoProfile -NonInteractive -Command \"Get-NetFirewallRule -DisplayName 'PCOptimizer Block *' -ErrorAction SilentlyContinue | Enable-NetFirewallRule\"", 180_000);
         s.AppFirewallOn = true;
         s.Save();

@@ -95,7 +95,7 @@ public static class WgConfigMaker
         var v4 = addr.GetProperty("v4").GetString();
         var v6 = addr.TryGetProperty("v6", out var a6) ? a6.GetString() : null;
         return Client(priv, v6 != null ? $"{v4}/32, {v6}/128" : $"{v4}/32", "1.1.1.1, 1.0.0.1, 2606:4700:4700::1111, 2606:4700:4700::1001",
-            peerKey, endpointHost, "Free Cloudflare WARP tunnel – made by PC Optimizer");
+            peerKey, endpointHost, "Free Cloudflare WARP tunnel – made by FusionDeck");
     }
 
     // ---------- own server ----------
@@ -111,9 +111,9 @@ public static class WgConfigMaker
         else { sPriv = serverPrivate.Trim(); sPub = PublicFromPrivate(sPriv); }
         var psk = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)); // extra post-quantum-resistant layer
         if (!endpoint.Contains(':')) endpoint += ":51820";
-        var client = Client(cPriv, "10.8.0.2/32", "1.1.1.1, 9.9.9.9", sPub, endpoint, "Own WireGuard server – made by PC Optimizer", psk);
+        var client = Client(cPriv, "10.8.0.2/32", "1.1.1.1, 9.9.9.9", sPub, endpoint, "Own WireGuard server – made by FusionDeck", psk);
         var server = $"""
-            # WireGuard server config – made by PC Optimizer {DateTime.Now:yyyy-MM-dd}
+            # WireGuard server config – made by FusionDeck {DateTime.Now:yyyy-MM-dd}
             # Linux: save as /etc/wireguard/wg0.conf, then: sudo systemctl enable --now wg-quick@wg0
             # Change eth0 below to the server's internet-facing network card (see: ip route | grep default).
             # Open UDP port {endpoint.Split(':').Last()} on the server's firewall / router.

@@ -8,7 +8,7 @@ namespace PCOptimizer.Services;
 /// Windows side of the folder vault's files:
 ///  • hidden or visible in File Explorer (the user's choice, Vault page),
 ///  • the delete lock: a "deny Delete / overwrite" rule for Everyone on every vault file, so dragging the folder
-///    to the Recycle Bin or a stray script can't destroy it. PC Optimizer takes the rule off only for its own
+///    to the Recycle Bin or a stray script can't destroy it. FusionDeck takes the rule off only for its own
 ///    changes. NTFS only (USB sticks with FAT32/exFAT have no permissions).
 /// The lock stops accidents and ordinary programs, not an administrator who deliberately takes ownership –
 /// that's what backups are for.
@@ -49,7 +49,7 @@ public static class VaultLock
         catch (Exception ex) { ActivityLog.Add("Vault", "Couldn't protect a vault file: " + ex.Message); }
     }
 
-    /// <summary>Takes the delete lock off one file, just before PC Optimizer itself replaces or removes it.</summary>
+    /// <summary>Takes the delete lock off one file, just before FusionDeck itself replaces or removes it.</summary>
     public static void Release(string file)
     {
         if (!Windows || !File.Exists(file)) return;

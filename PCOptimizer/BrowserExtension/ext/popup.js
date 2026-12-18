@@ -1,5 +1,5 @@
-// PC Optimizer Passwords – popup.
-// Talks to the PC Optimizer app through native messaging ("com.pcoptimizer.vault").
+// FusionDeck Passwords – popup.
+// Talks to the FusionDeck app through native messaging ("com.pcoptimizer.vault").
 // Passwords never stay in the extension: it asks the app for one login at a time, for the site that's open.
 "use strict";
 const api = globalThis.browser ?? globalThis.chrome;
@@ -43,7 +43,7 @@ function handleCommon(r) {
   if (r.error === "nohost" || r.error === "app") {
     show("setup");
     $("setupErr").textContent = r.error === "app"
-      ? "PC Optimizer isn't running – start it, then try again."
+      ? "FusionDeck isn't running – start it, then try again."
       : (r.detail || "");
     return true;
   }
@@ -60,7 +60,7 @@ async function startPair() {
   $("pairCode").textContent = await pairCode(k);
   $("pairBtn").onclick = async () => {
     $("pairBtn").disabled = true;
-    $("pairMsg").textContent = "Look at PC Optimizer and approve if the codes match…";
+    $("pairMsg").textContent = "Look at FusionDeck and approve if the codes match…";
     const r = await api.runtime.sendNativeMessage(HOST, { cmd: "pair", key: k, browser: browserName() })
       .catch(e => ({ ok: false, error: "nohost", detail: String(e && e.message || e) }));
     $("pairBtn").disabled = false;
@@ -169,7 +169,7 @@ async function doCopy(id, what) {
 }
 
 $("unlockBtn").onclick = async () => {
-  $("lockedMsg").textContent = "Enter your vault password in PC Optimizer…";
+  $("lockedMsg").textContent = "Enter your vault password in FusionDeck…";
   const r = await send({ cmd: "unlock" });
   if (handleCommon(r)) return;
   if (r.ok) load(); else $("lockedMsg").textContent = r.message || "Not unlocked.";

@@ -14,7 +14,7 @@ public partial class SkinDialog : Window
         InitializeComponent();
         if(owner is { IsVisible:true, WindowState:not WindowState.Minimized }) Owner=owner;
         else {WindowStartupLocation=WindowStartupLocation.CenterScreen; ShowInTaskbar=true;}
-        Title=Heading.Text=string.IsNullOrWhiteSpace(caption) ? "PC Optimizer" : caption;
+        Title=Heading.Text=string.IsNullOrWhiteSpace(caption) ? "FusionDeck" : caption;
         Body.Text=message;
         BodyScroll.MaxHeight=Math.Clamp(SystemParameters.WorkArea.Height*.52,100,500);
         Width=Math.Min(492,SystemParameters.WorkArea.Width-30);

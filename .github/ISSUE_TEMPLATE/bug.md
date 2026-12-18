@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report a reproducible problem with PC Optimizer
+about: Report a reproducible problem with FusionDeck
 title: "[Bug] "
 ---
 

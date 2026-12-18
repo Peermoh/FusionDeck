@@ -1,19 +1,14 @@
-<UserControl x:Class="PCOptimizer.Views.DashboardView"
+<UserControl Foreground="{DynamicResource TextBrush}" x:Class="PCOptimizer.Views.DashboardView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:h="clr-namespace:PCOptimizer.Helpers"
              xmlns:c="clr-namespace:PCOptimizer.Controls">
   <DockPanel>
-    <Border DockPanel.Dock="Top" Background="{DynamicResource PanelBrush}" CornerRadius="12" Padding="12,6" Margin="0,0,10,7">
-     <DockPanel><TextBlock Text="NEW   /   2.48.0" VerticalAlignment="Center" Foreground="{DynamicResource AccentLightBrush}" FontWeight="Bold" Margin="0,0,14,0"/>
-      <c:Shortcuts Items="Gaming=Session reports|Battery history|Traffic=Live app traffic|App bandwidth|RGB=Keyboard effects|Hardware=Manufacturer controls|Driver updates|Large files|Duplicate files"/>
-     </DockPanel>
-    </Border>
     <Border DockPanel.Dock="Top" Background="{DynamicResource PanelBrush}" CornerRadius="12" Margin="0,0,10,8" Padding="12,7">
       <StackPanel>
         <DockPanel>
-          <Button DockPanel.Dock="Right" Click="ReviewFiles" Content="Review files"/>
-          <Button DockPanel.Dock="Right" Click="ToggleReport" Content="View report" x:Name="ReportButton" IsEnabled="False"/>
+          <Button DockPanel.Dock="Right" h:Icon.Glyph="&#xE8B7;" Click="ReviewFiles" Content="Review files"/>
+          <Button DockPanel.Dock="Right" h:Icon.Glyph="&#xE9D9;" Click="ToggleReport" Content="View report" x:Name="ReportButton" IsEnabled="False"/>
           <TextBlock x:Name="ReportLine" Text="Smart Scan" VerticalAlignment="Center" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource AccentLightBrush}"/>
         </DockPanel>
         <ScrollViewer x:Name="ReportPane" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" MaxHeight="260" Margin="0,8,0,0">
@@ -58,6 +53,9 @@
     <StackPanel>
       <c:PageHeader x:Name="Header" Glyph="&#xE80F;" Title="Dashboard"/>
 
+      <Grid Margin="0,0,6,10">
+      <c:Shortcuts Items="Gaming=Session reports|Battery history|Traffic=Live app traffic|App bandwidth|RGB=Keyboard effects|Hardware=Manufacturer controls|Driver updates|Large files|Duplicate files"/>
+      </Grid>
       <!-- Cockpit skin home: three big gauges + status chips (shown instead of the hero and tiles) -->
       <StackPanel x:Name="CockpitPanel" Visibility="Collapsed" Margin="0,0,12,12">
         <Border x:Name="CkModes" HorizontalAlignment="Center" Padding="4" Margin="0,4,0,10" CornerRadius="18"
@@ -68,7 +66,18 @@
             <RadioButton x:Name="CkTurbo" Style="{StaticResource Tab}" GroupName="ckmode" Content="Turbo" Click="CkMode_Click" Margin="0"/>
           </StackPanel>
         </Border>
-        <Grid HorizontalAlignment="Center" Margin="0,6,0,0">
+        <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="20" ClipToBounds="True">
+         <Grid>
+          <Border Background="{DynamicResource AccentBrush}" CornerRadius="20" Opacity="0.18" IsHitTestVisible="False">
+           <Border.OpacityMask>
+            <RadialGradientBrush RadiusX="0.55" RadiusY="0.9">
+             <GradientStop Color="Black" Offset="0"/>
+             <GradientStop Color="Transparent" Offset="1"/>
+            </RadialGradientBrush>
+           </Border.OpacityMask>
+          </Border>
+          <Viewbox StretchDirection="DownOnly" Margin="12,14" MaxHeight="254">
+          <Grid HorizontalAlignment="Center">
           <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
           <!-- left: CPU load -->
           <Grid Width="170" Height="170" VerticalAlignment="Center" Margin="0,0,44,0">
@@ -108,7 +117,10 @@
             </StackPanel>
           </Grid>
         </Grid>
-        <WrapPanel x:Name="CkChips" HorizontalAlignment="Center" Margin="0,22,0,6"/>
+          </Viewbox>
+         </Grid>
+        </Border>
+        <WrapPanel x:Name="CkChips" HorizontalAlignment="Center" Margin="0,10,0,4"/>
         <ContentControl x:Name="CkScanSlot" HorizontalAlignment="Center" Margin="0,8,0,0"/>
       </StackPanel>
 
@@ -138,7 +150,7 @@
           </Grid>
           <StackPanel Grid.Column="1" VerticalAlignment="Center">
             <TextBlock x:Name="HeroTitle" Text="Let's check this PC" FontSize="24" FontWeight="SemiBold" TextWrapping="Wrap"/>
-            <TextBlock x:Name="OsText" Style="{StaticResource Sub}" Margin="0,2,0,10"/>
+            <TextBlock x:Name="OsText" TextTrimming="CharacterEllipsis" Style="{StaticResource Sub}" Margin="0,2,0,10"/>
             <TextBlock x:Name="HeroBlurb" Style="{StaticResource Sub}" Margin="0,0,0,12" TextWrapping="Wrap"
                        Text="Smart Scan checks junk files, startup apps, memory, every drive, battery, temperature, devices, antivirus and the power plan. Nothing is changed until you press Fix all."/>
             <StackPanel x:Name="ScanBlock">
@@ -146,7 +158,7 @@
               <Button x:Name="ScanBtn" Content="Scan again" h:Icon.Glyph="&#xE773;" Style="{StaticResource Primary}" Padding="18,8" Click="Scan_Click"/>
               <Button x:Name="FixBtn" Content="Fix all" h:Icon.Glyph="&#xE90F;" Padding="18,8" IsEnabled="False" Click="Fix_Click"/>
             </WrapPanel>
-            <CheckBox x:Name="ScanOnOpenBox" Content="Scan automatically when PC Optimizer opens (only looks – never cleans)" Foreground="{DynamicResource SubTextBrush}"
+            <CheckBox x:Name="ScanOnOpenBox" Content="Scan on launch (review only)" Foreground="{DynamicResource SubTextBrush}"
                       Margin="0,8,0,0" Checked="ScanOnOpen_Changed" Unchecked="ScanOnOpen_Changed"/>
             <TextBlock x:Name="ScanStatus" Style="{StaticResource Sub}" Margin="0,8,0,0" TextWrapping="Wrap"/>
             </StackPanel>
@@ -221,9 +233,29 @@
         </Border>
       </UniformGrid>
 
+      <UniformGrid x:Name="HistoryCards" Columns="2" Margin="0,0,0,6">
+        <Border CornerRadius="14" Padding="16,10" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="0,0,12,6" ToolTip="Last 40 samples during this visit, from 0 to 100%">
+         <DockPanel>
+          <StackPanel Width="118" VerticalAlignment="Center">
+           <TextBlock Text="CPU load" Style="{StaticResource Sub}" FontWeight="SemiBold"/>
+           <TextBlock x:Name="CpuSummary" Text="Waiting" Foreground="{DynamicResource TextBrush}" FontSize="18" FontWeight="SemiBold"/>
+          </StackPanel>
+          <c:ActivityTrace x:Name="CpuTrace" Height="48" Ink="{DynamicResource AccentLightBrush}" VerticalAlignment="Center"/>
+         </DockPanel>
+        </Border>
+        <Border CornerRadius="14" Padding="16,10" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="0,0,12,6" ToolTip="Last 40 samples during this visit, from 0 to 100%">
+         <DockPanel>
+          <StackPanel Width="118" VerticalAlignment="Center">
+           <TextBlock Text="Memory" Style="{StaticResource Sub}" FontWeight="SemiBold"/>
+           <TextBlock x:Name="RamSummary" Text="Waiting" Foreground="{DynamicResource TextBrush}" FontSize="18" FontWeight="SemiBold"/>
+          </StackPanel>
+          <c:ActivityTrace x:Name="RamTrace" Height="48" Ink="{DynamicResource GoodBrush}" VerticalAlignment="Center"/>
+         </DockPanel>
+        </Border>
+      </UniformGrid>
       <!-- quick actions -->
       <TextBlock Text="QUICK ACTIONS" Style="{StaticResource Label}" Margin="2,6,0,8"/>
-      <UniformGrid Columns="6" Margin="0,0,0,4">
+      <UniformGrid Name="Actions" Columns="6" Margin="0,0,0,4">
         <Button Tag="cleaner" Click="Go_Click" Padding="10,12" h:Icon.Glyph="&#xE74D;" Content="Clean junk"/>
         <Button Tag="startup" Click="Go_Click" Padding="10,12" h:Icon.Glyph="&#xE7B5;" Content="Startup apps"/>
         <Button Tag="performance" Click="Go_Click" Padding="10,12" h:Icon.Glyph="&#xEC4A;" Content="Performance"/>

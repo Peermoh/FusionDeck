@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 namespace PCOptimizer.Services;
 
 /// <summary>
-/// Optional password for opening PC Optimizer's window (Settings → App lock).
+/// Optional password for opening FusionDeck's window (Settings → App lock).
 /// It's a privacy screen against other people at this PC, not encryption: the vault keeps its own, separate password.
 /// Only a salted PBKDF2-SHA256 hash is stored, never the password.
 /// </summary>
@@ -56,7 +56,7 @@ public static class AppLock
         if (!Enabled || !Locked) return true;
         for (int i = 0; i < 3; i++)
         {
-            var pw = Windows.InputDialog.Ask(null, "PC Optimizer is locked", i == 0 ? "Enter the app password to open PC Optimizer:" : "Wrong password – try again:", topmost: true);
+            var pw = Windows.InputDialog.Ask(null, "FusionDeck is locked", i == 0 ? "Enter the app password to open FusionDeck:" : "Wrong password – try again:", topmost: true);
             if (pw == null) return false;
             if (Check(pw)) { Locked = false; _failures = 0; return true; }
             _failures++;

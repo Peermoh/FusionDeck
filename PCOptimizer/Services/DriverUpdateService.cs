@@ -49,7 +49,7 @@ foreach ($e in Get-CimInstance Win32_PnPEntity) {
 $ver = @{}
 foreach ($d in Get-CimInstance Win32_PnPSignedDriver) { if ($d.DeviceID) { $ver[$d.DeviceID.ToUpper()] = $d.DriverVersion } }
 $s = New-Object -ComObject Microsoft.Update.Session
-$s.ClientApplicationID = 'PC Optimizer'
+$s.ClientApplicationID = 'FusionDeck'
 $r = $s.CreateUpdateSearcher().Search(""IsInstalled=0 and Type='Driver'"")
 if ($r.ResultCode -ne 2) { throw 'Windows Update search incomplete. Please retry.' }
 foreach ($u in $r.Updates) {
@@ -111,7 +111,7 @@ foreach ($u in $r.Updates) {
 $ErrorActionPreference='Stop'
 $want = @({idList})
 $s = New-Object -ComObject Microsoft.Update.Session
-$s.ClientApplicationID = 'PC Optimizer'
+$s.ClientApplicationID = 'FusionDeck'
 $r = $s.CreateUpdateSearcher().Search(""IsInstalled=0 and Type='Driver'"")
 $c = New-Object -ComObject Microsoft.Update.UpdateColl
 foreach ($u in $r.Updates) {{ if ($want -contains $u.Identity.UpdateID) {{ if (-not $u.EulaAccepted) {{ $u.AcceptEula() }}; [void]$c.Add($u) }} }}

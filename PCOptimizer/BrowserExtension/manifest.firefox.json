@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "PC Optimizer Passwords",
+  "name": "FusionDeck Passwords",
   "version": "2.17.0",
-  "description": "Fill logins from the PC Optimizer password vault on this PC, and save new or changed passwords to it when you sign in.",
+  "description": "Fill logins from the FusionDeck password vault on this PC, and save new or changed passwords to it when you sign in.",
   "browser_specific_settings": {
     "gecko": {
       "id": "pcoptimizer@local",
@@ -39,7 +39,7 @@
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "PC Optimizer Passwords",
+    "default_title": "FusionDeck Passwords",
     "default_icon": {
       "16": "icon16.png",
       "48": "icon48.png",

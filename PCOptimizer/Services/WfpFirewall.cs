@@ -10,11 +10,11 @@ namespace PCOptimizer.Services;
 /// Strict mode done the way simplewall does it: filters added straight to the Windows Filtering Platform (the engine
 /// underneath Windows Firewall), plus a subscription to WFP's "connection dropped" events so the Allow / Block popup
 /// appears the moment a blocked app tries to connect – no audit log, no polling.
-///   • our own provider + sublayer ("PC Optimizer");
+///   • our own provider + sublayer ("FusionDeck");
 ///   • a HARD block-all filter for outgoing connections (IPv4 + IPv6) at weight 0;
 ///   • loopback and every allowed program get a permit filter at a higher weight (soft, so your Windows Firewall
 ///     block rules still win).
-/// Filters are persistent: they stay in force while PC Optimizer is closed, and are removed when strict mode is turned off.
+/// Filters are persistent: they stay in force while FusionDeck is closed, and are removed when strict mode is turned off.
 /// Struct layouts below are the x64 layouts from fwpmtypes.h.
 /// </summary>
 public static class WfpFirewall
@@ -108,8 +108,8 @@ public static class WfpFirewall
         // FWPM_PROVIDER0: key 0, displayData 16/24, flags 32, providerData 40/48, serviceName 56 → 64
         var prov = m.Zeroed(64);
         WriteGuid(prov, 0, ProviderKey);
-        Marshal.WriteIntPtr(prov, 16, m.Str("PC Optimizer"));
-        Marshal.WriteIntPtr(prov, 24, m.Str("PC Optimizer App Firewall (strict mode)"));
+        Marshal.WriteIntPtr(prov, 16, m.Str("FusionDeck"));
+        Marshal.WriteIntPtr(prov, 24, m.Str("FusionDeck App Firewall (strict mode)"));
         Marshal.WriteInt32(prov, 32, 1); // FWPM_PROVIDER_FLAG_PERSISTENT
         uint r = FwpmProviderAdd0(_engine, prov, IntPtr.Zero);
         if (r != 0 && r != E_ALREADY_EXISTS) return r;
@@ -117,8 +117,8 @@ public static class WfpFirewall
         // FWPM_SUBLAYER0: key 0, displayData 16/24, flags 32, providerKey* 40, providerData 48/56, weight(UINT16) 64 → 72
         var sl = m.Zeroed(72);
         WriteGuid(sl, 0, SubLayerKey);
-        Marshal.WriteIntPtr(sl, 16, m.Str("PC Optimizer"));
-        Marshal.WriteIntPtr(sl, 24, m.Str("PC Optimizer App Firewall filters"));
+        Marshal.WriteIntPtr(sl, 16, m.Str("FusionDeck"));
+        Marshal.WriteIntPtr(sl, 24, m.Str("FusionDeck App Firewall filters"));
         Marshal.WriteInt32(sl, 32, 1); // FWPM_SUBLAYER_FLAG_PERSISTENT
         Marshal.WriteIntPtr(sl, 40, m.GuidPtr(ProviderKey));
         Marshal.WriteInt16(sl, 64, unchecked((short)0x8000));
@@ -197,7 +197,7 @@ public static class WfpFirewall
         var blob = m.Blob(id);
         for (int i = 0; i < Layers.Length; i++)
         {
-            uint r = AddFilter(m, Key("permit", path, i), "PC Optimizer Allow " + Path.GetFileName(path), Layers[i], 10, ACTION_PERMIT, false,
+            uint r = AddFilter(m, Key("permit", path, i), "FusionDeck Allow " + Path.GetFileName(path), Layers[i], 10, ACTION_PERMIT, false,
                 new[] { new Cond(CondAppId, MATCH_EQUAL, FWP_BYTE_BLOB_TYPE, blob, 0) }, out _);
             if (r != 0) return r;
         }
@@ -230,7 +230,7 @@ public static class WfpFirewall
                 // loopback (127.0.0.1 / ::1) always allowed
                 for (int i = 0; i < Layers.Length; i++)
                 {
-                    r = AddFilter(m, Key("loopback", "", i), "PC Optimizer Allow loopback", Layers[i], 12, ACTION_PERMIT, false,
+                    r = AddFilter(m, Key("loopback", "", i), "FusionDeck Allow loopback", Layers[i], 12, ACTION_PERMIT, false,
                         new[] { new Cond(CondFlags, MATCH_FLAGS_ALL_SET, FWP_UINT32, IntPtr.Zero, FLAG_IS_LOOPBACK) }, out _);
                     if (r != 0) throw new WfpException("loopback filter", r);
                 }
@@ -242,7 +242,7 @@ public static class WfpFirewall
                 var ids = new List<ulong>();
                 for (int i = 0; i < Layers.Length; i++)
                 {
-                    r = AddFilter(m, Key("blockall", "", i), "PC Optimizer Block everything else (strict mode)", Layers[i], 0, ACTION_BLOCK, true,
+                    r = AddFilter(m, Key("blockall", "", i), "FusionDeck Block everything else (strict mode)", Layers[i], 0, ACTION_BLOCK, true,
                         Array.Empty<Cond>(), out var id);
                     if (r != 0) throw new WfpException("block-all filter", r);
                     ids.Add(id);
@@ -311,7 +311,7 @@ public static class WfpFirewall
             lock (BlockIds) BlockIds.Clear();
             Close();
             bool slOk = r == 0 || r == E_NOT_FOUND_SUBLAYER, pOk = r2 == 0 || r2 == E_NOT_FOUND_PROVIDER;
-            return slOk && pOk ? null : $"some PC Optimizer filters are still in WFP (sublayer {Hex(r)}, provider {Hex(r2)})";
+            return slOk && pOk ? null : $"some FusionDeck filters are still in WFP (sublayer {Hex(r)}, provider {Hex(r2)})";
         }
     }
 

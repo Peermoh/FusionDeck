@@ -18,7 +18,9 @@ public partial class WindowsTweaks : UserControl
         new("Background game recording", @"Software\Microsoft\Windows\CurrentVersion\GameDVR","HistoricalCaptureEnabled","On keeps a recent gameplay buffer when supported, using encoding and storage resources. Off stops retrospective clips. Manual recording is separate."),
         new("Taskbar animations", @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced","TaskbarAnimations","On animates taskbar changes. Off can make navigation feel faster without changing CPU or GPU speed. Some Windows builds ignore this setting."),
         new("Icons instead of thumbnails", @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced","IconsOnly","On replaces thumbnail previews with file icons. Large photo folders may open faster. Off allows image previews again."),
-        new("File details in folder tips", @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced","FolderContentsInfoTip","On lets Explorer read folder contents for size and file details when you hover. Off reduces those requests on large or network folders.")
+        new("File details in folder tips", @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced","FolderContentsInfoTip","On lets Explorer read folder contents for size and file details when you hover. Off reduces those requests on large or network folders."),
+        new("Game recording audio", @"Software\Microsoft\Windows\CurrentVersion\GameDVR","AudioCaptureEnabled","Include audio in game recordings. Turning this off makes new clips silent. Restart Game Bar after a change."),
+        new("Notification banners", @"Software\Microsoft\Windows\CurrentVersion\PushNotifications","ToastEnabled","Allow Windows toast notifications for this user. Turning this off can hide reminders. Apps with their own popups can still show them. Sign out and back in if needed.")
     };
     private static readonly string Backup=Path.Combine(AppSettings.Folder,"windows-tweaks.json");
     private static Dictionary<string,int?> ReadBackup() =>
@@ -38,9 +40,9 @@ public partial class WindowsTweaks : UserControl
         Loaded+=Refresh;
         foreach(var (label,target,icon) in new (string,int,string)[]{
             ("Transparency",0,"\uE790"),("Taskbar motion",3,"\uE7F8"),("Game Mode",1,"\uE7FC"),
-            ("Capture buffer",2,"\uE714"),("Startup apps",-1,"\uE768"),("Power mode",-2,"\uE945")})
+            ("Capture buffer",2,"\uE714"),("Recording audio",6,"\uE767"),("Notifications",7,"\uEA8F"),("Startup apps",-1,"\uE768"),("Power mode",-2,"\uE945")})
         {
-            var shortcut=new Button{Content=label,Margin=new Thickness(0,2,6,2),ToolTip=target>=0?Options[target].Description:"Open this section in PC Optimizer"};
+            var shortcut=new Button{Content=label,Margin=new Thickness(0,2,6,2),ToolTip=target>=0?Options[target].Description:"Open this section in FusionDeck"};
             Helpers.Icon.SetGlyph(shortcut,icon);
             shortcut.Click+=(_,_)=>{
                 if(target>=0){Choice.SelectedIndex=target;Refresh(this,new RoutedEventArgs());Choice.BringIntoView();}
@@ -49,31 +51,7 @@ public partial class WindowsTweaks : UserControl
             };
             Quick.Children.Add(shortcut);
         }
-        foreach(var (name,page) in new (string,string)[]{
-            ("App GPU & windowed games","display-advancedgraphics"),("Recording quality & audio","gaming-gamedvr"),
-            ("Background apps","appsfeatures"),("Indexing","search-windows"),("Update bandwidth","delivery-optimization-advanced"),
-            ("Storage Sense","storagepolicies"),("Notifications","notifications")})
-        {
-            var info=page switch{
-                "display-advancedgraphics"=>"Choose the graphics processor for an app. The discrete GPU can improve gaming at a battery cost.",
-                "gaming-gamedvr"=>"Adjust recording quality, audio and the background clip buffer.",
-                "appsfeatures"=>"Review installed apps. Some provide background permissions under Advanced options.",
-                "search-windows"=>"Exclude large folders to reduce indexing work. Searches there may take longer.",
-                "delivery-optimization-advanced"=>"Limit Windows update transfers on shared connections. Updates can take longer.",
-                "storagepolicies"=>"Schedule cleanup. Check Downloads and Recycle Bin retention before enabling.",
-                _=>"Reduce popups and interruptions from selected apps." ,
-            };
-            var row=new StackPanel{Margin=new Thickness(0,0,0,10)};
-            var button=new Button { Content=name, ToolTip=info,HorizontalAlignment=HorizontalAlignment.Left};
-            PCOptimizer.Helpers.Icon.SetGlyph(button,"\uE8A7");
-            row.Children.Add(button);
-            row.Children.Add(new TextBlock{Text=info,TextWrapping=TextWrapping.Wrap,Style=(Style)FindResource("Sub")});
-            button.Click+=(_,_)=>{
-                try { Process.Start(new ProcessStartInfo("ms-settings:"+page){UseShellExecute=true}); }
-                catch(Exception ex){Result.Text=ex.Message;}
-            };
-            Links.Children.Add(row);
-        }
+        InitAdvanced();
     }
     private static int? Read(Option item)
     {
@@ -87,13 +65,14 @@ public partial class WindowsTweaks : UserControl
     private void Refresh(object sender,RoutedEventArgs e)
     {
         if(Choice.SelectedItem is not Option item)return;
+        RefreshAdvanced();
         Details.Text=item.Description;
         Result.Text="";
         Enable.IsEnabled=Disable.IsEnabled=Undo.IsEnabled=UndoAll.IsEnabled=false;
         try
         {
             var backup=ReadBackup();
-            UndoAll.IsEnabled=backup.Count>0;
+            UndoAll.IsEnabled=backup.Count>0||ReadAdvanced().Count>0;
             int? value=Read(item);
             State.Text=value switch {0=>"Stored preference · Off",1=>"Stored preference · On",_=>"Windows default · No explicit preference"};
             Enable.IsEnabled=value!=1;
@@ -127,6 +106,8 @@ public partial class WindowsTweaks : UserControl
     internal static void RestoreAll()=>RestoreBackup(true,null);
     private static void RestoreBackup(bool all,object? selected)
     {
+        Exception? failed=null;
+        if(all)try{RestoreAdvanced();}catch(Exception ex){failed=ex;}
         var backup=ReadBackup();
         foreach(var option in Options)
         {
@@ -136,11 +117,12 @@ public partial class WindowsTweaks : UserControl
             backup.Remove(option.Value);
             SaveBackup(backup);
         }
+        if(failed!=null)throw new IOException(failed.Message,failed);
     }
     private void Restore(object sender,RoutedEventArgs e)
     {
         bool all=sender==UndoAll;
-        var question=all?"Restore every preference changed in Windows tweaks to its original value?":$"Restore the original preference for {Choice.SelectedItem}?";
+        var question=all?"Restore all backed-up Windows tweaks, including per-app graphics preferences and PC-wide restrictions? Restoring Storage Sense can resume automatic cleanup under your previous rules.":$"Restore the original preference for {Choice.SelectedItem}?";
         if(SkinDialog.Show(Window.GetWindow(this),question,"Restore Windows tweaks",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
         try
         {

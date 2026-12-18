@@ -1,8 +1,8 @@
 <p align="center"><img src="docs/icon.png" alt="" width="88"></p>
 
-# PC Optimizer
+# FusionDeck
 
-**Review duplicate files, track battery health and see which apps use your connection on Windows.** PC Optimizer brings these tools into one desktop app, with a small monitoring gadget for when you want the main window out of the way.
+**Review duplicate files, track battery health and see which apps use your connection on Windows.** FusionDeck brings these tools into one desktop app, with a small monitoring gadget for when you want the main window out of the way.
 
 [Download for Windows x64](https://github.com/Peermoh/PCOptimizer/releases/latest) · [Install](#install-on-windows) · [Build from source](#build-from-source) · [Report a bug](https://github.com/Peermoh/PCOptimizer/issues/new/choose)
 
@@ -10,22 +10,28 @@
 
 *The duplicate review screen with sample files. Each set starts with every copy kept.*
 
+Pulse is the default icon. To use Prism on a desktop shortcut, extract the app ZIP and select **Properties > Shortcut > Change Icon > Browse** on the shortcut. Choose `Icons/Prism.ico`.
+
+## Upgrading from PC Optimizer
+
+Exit the old version from the tray before launching FusionDeck. Keep your existing PCOptimizer data folder and PC Optimizer Backups folder. You can recreate desktop shortcuts in Settings. The project paths retain their original names.
+
 ## Install on Windows
 
-1. Open [Releases](https://github.com/Peermoh/PCOptimizer/releases). Under **Assets**, download **PCOptimizer-2.48.0-app.zip** for 64-bit Intel or AMD Windows. The source archives are for developers.
+1. Open [Releases](https://github.com/Peermoh/PCOptimizer/releases). Under **Assets**, download **FusionDeck-2.49.1-app.zip** for 64-bit Intel or AMD Windows. The source archives are for developers.
 2. Verify the ZIP before opening it. In PowerShell, from your download folder, run the command below and compare the result with the published hash.
 3. Right-click the ZIP, select **Extract All** and choose a permanent folder. The app includes its .NET runtime.
-4. Open **PCOptimizer.exe**. It requests administrator access for system controls. **This build is unsigned.** Only proceed if you trust the source. If Windows blocks it, leave protections enabled.
-5. Check **Settings → About PC Optimizer** for version **2.48.0** and the running file path. You can create a desktop shortcut there.
+4. Open **FusionDeck.exe**. It requests administrator access for system controls. **This build is unsigned.** Only proceed if you trust the source. If Windows blocks it, leave protections enabled.
+5. Check **Settings → About FusionDeck** for version **2.49.1** and the running file path. You can create a desktop shortcut there.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\PCOptimizer-2.48.0-app.zip
+Get-FileHash -Algorithm SHA256 .\FusionDeck-2.49.1-app.zip
 ```
 
-Expected SHA-256 for the 2.48.0 app ZIP
+Expected SHA-256 for the 2.49.1 app ZIP
 
 ```text
-A11AB1F78CBBADA099BC32FECDE5124D9C0B5DF569E314AE25C20DA1D633C988
+e28b5203b4b7a81d6fd3973142195fc2576e6065bd5dfb55d3ce4a7605ff3466
 ```
 
 A matching hash confirms that the bytes match this release. It does not authenticate the publisher.
@@ -82,9 +88,9 @@ dotnet build .\PCOptimizer\PCOptimizer.csproj -c Release -r win-x64 --no-restore
 dotnet publish .\PCOptimizer\PCOptimizer.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -o .\publish
 ```
 
-The output is `publish\PCOptimizer.exe`. The main project builds the networking library automatically.
+The output is `publish\FusionDeck.exe`. The main project builds the networking library automatically.
 
-## Help improve PC Optimizer
+## Help improve FusionDeck
 
 [Report a reproducible issue](https://github.com/Peermoh/PCOptimizer/issues/new/choose) or read [Contributing](CONTRIBUTING.md). Please remove personal paths, email addresses and network details from screenshots. See [Security](SECURITY.md) for sensitive reports.
 

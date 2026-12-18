@@ -35,7 +35,7 @@ public static class SelfTest
         await Check("Windows", () => Task.FromResult(R(CheckState.Info, $"{SystemMonitor.OsName()} (build {Environment.OSVersion.Version.Build}), {(Environment.Is64BitOperatingSystem ? "64-bit" : "32-bit")}")));
         await Check("Running as administrator", () => Task.FromResult(
             new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator)
-                ? R(CheckState.Pass, "Yes") : R(CheckState.Fail, "No – cleaning, firewall, fans and power plans need admin. Restart PC Optimizer and accept the admin prompt.")));
+                ? R(CheckState.Pass, "Yes") : R(CheckState.Fail, "No – cleaning, firewall, fans and power plans need admin. Restart FusionDeck and accept the admin prompt.")));
         await Check("Device", () => Task.Run(() => { var (m, mo) = DeviceInfo.Current.Value; return R(CheckState.Info, $"{m} {mo} · CPU: {SystemMonitor.CpuName()}"); }));
 
         // ---- performance ----
@@ -201,7 +201,7 @@ public static class SelfTest
     {
         var ver = typeof(SelfTest).Assembly.GetName().Version;
         var sb = new StringBuilder();
-        sb.AppendLine($"PC Optimizer {ver?.ToString(3)} self-test – {DateTime.Now:yyyy-MM-dd HH:mm}");
+        sb.AppendLine($"FusionDeck {ver?.ToString(3)} self-test – {DateTime.Now:yyyy-MM-dd HH:mm}");
         sb.AppendLine(new string('-', 60));
         foreach (var r in results) sb.AppendLine($"[{r.State.ToString().ToUpperInvariant(),-4}] {r.Name}: {r.Detail}");
         int fail = results.Count(r => r.State == CheckState.Fail), warn = results.Count(r => r.State == CheckState.Warn);

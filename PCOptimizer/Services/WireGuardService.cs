@@ -12,7 +12,7 @@ public record WgTunnel(string Name, bool Running, string Endpoint = "", string C
 
 /// <summary>
 /// Real VPN through WireGuard: import a provider's .conf file (Proton VPN – free plan included –, Mullvad, IVPN, your own server…)
-/// and connect / disconnect it from PC Optimizer. The tunnel itself is run by the official WireGuard service.
+/// and connect / disconnect it from FusionDeck. The tunnel itself is run by the official WireGuard service.
 /// </summary>
 public static class WireGuardService
 {
@@ -81,7 +81,7 @@ public static class WireGuardService
         return Exe != null ? "WireGuard is installed." : "The installer finished, but WireGuard wasn't found – try again or install it from wireguard.com.";
     }
 
-    /// <summary>Copies a .conf into PC Optimizer's folder (readable only by Administrators and SYSTEM, since it holds the private key).</summary>
+    /// <summary>Copies a .conf into FusionDeck's folder (readable only by Administrators and SYSTEM, since it holds the private key).</summary>
     public static async Task<string> ImportAsync(string path)
     {
         var info = new FileInfo(path);
@@ -97,7 +97,7 @@ public static class WireGuardService
         if (!S.WgTunnels.Contains(name, StringComparer.OrdinalIgnoreCase)) { S.WgTunnels.Add(name); S.Save(); }
         ShowInWireGuardApp(name);
         ActivityLog.Add("VPN", $"Imported WireGuard tunnel {name}");
-        return $"Imported \"{name}\". You can delete the original file now – PC Optimizer keeps its own protected copy.";
+        return $"Imported \"{name}\". You can delete the original file now – FusionDeck keeps its own protected copy.";
     }
 
     /// <summary>Imports one .conf, several, or a .zip of them (Mullvad and others give one zip with a config per server).</summary>
@@ -225,7 +225,7 @@ public static class WireGuardService
         return $"Removed {name}.";
     }
 
-    /// <summary>For reset / exit: disconnect every tunnel PC Optimizer started.</summary>
+    /// <summary>For reset / exit: disconnect every tunnel FusionDeck started.</summary>
     public static async Task<List<string>> DisconnectAllAsync()
     {
         var r = new List<string>();

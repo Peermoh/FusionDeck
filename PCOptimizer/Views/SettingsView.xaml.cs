@@ -19,7 +19,7 @@ public partial class SettingsView : UserControl
     private void MakeShortcut(object sender,RoutedEventArgs e){
         try{
             var folder=Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
-            string file=System.IO.Path.Combine(folder,"PC Optimizer "+BuildInfo.Version+".lnk");
+            string file=System.IO.Path.Combine(folder,"FusionDeck "+BuildInfo.Version+".lnk");
             if(System.IO.File.Exists(file)){Status.Text="This version already has a desktop shortcut.";return;}
             var icon=System.IO.Path.Combine(AppSettings.Folder,"PCOptimizer-"+BuildInfo.Version+".ico");
             System.IO.Directory.CreateDirectory(AppSettings.Folder);
@@ -88,7 +88,7 @@ public partial class SettingsView : UserControl
         {
             await AutoStart.DisableAsync();
             S.AutoStart = false;
-            Status.Text = "PC Optimizer will no longer start with Windows.";
+            Status.Text = "FusionDeck will no longer start with Windows.";
         }
         S.Save();
     }
@@ -178,7 +178,7 @@ public partial class SettingsView : UserControl
 
     private void InstallSkin_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "PC Optimizer skin (*.pcskin)|*.pcskin|JSON (*.json)|*.json", Title = "Install a skin" };
+        var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "FusionDeck skin (*.pcskin)|*.pcskin|JSON (*.json)|*.json", Title = "Install a skin" };
         if (dlg.ShowDialog(Window.GetWindow(this)) != true) return;
         SkinService.Skin skin;
         try { skin = SkinFiles.Read(dlg.FileName); }
@@ -205,7 +205,7 @@ public partial class SettingsView : UserControl
     private void ExportSkin_Click(object sender, RoutedEventArgs e)
     {
         var sk = PickedSkin;
-        var dlg = new Microsoft.Win32.SaveFileDialog { Filter = "PC Optimizer skin (*.pcskin)|*.pcskin", FileName = sk.Name + " (my copy).pcskin", Title = "Export skin" };
+        var dlg = new Microsoft.Win32.SaveFileDialog { Filter = "FusionDeck skin (*.pcskin)|*.pcskin", FileName = sk.Name + " (my copy).pcskin", Title = "Export skin" };
         if (dlg.ShowDialog(Window.GetWindow(this)) != true) return;
         try
         {
@@ -320,7 +320,7 @@ public partial class SettingsView : UserControl
 
     private void ShowLock()
     {
-        LockState.Text = AppLock.Enabled ? "🔒 On – a password is needed to open the window." : "Off – anyone at this PC can open PC Optimizer.";
+        LockState.Text = AppLock.Enabled ? "🔒 On – a password is needed to open the window." : "Off – anyone at this PC can open FusionDeck.";
         LockSetBtn.Content = AppLock.Enabled ? "Change password…" : "Set password…";
         LockRemoveBtn.Visibility = AppLock.Enabled ? Visibility.Visible : Visibility.Collapsed;
         LockOnHideBox.IsChecked = S.AppLockOnHide;
@@ -336,7 +336,7 @@ public partial class SettingsView : UserControl
             if (old == null) return;
             if (!AppLock.Check(old)) { Status.Text = "That isn't the current app password – nothing changed."; return; }
         }
-        var pw = Windows.InputDialog.Ask(owner, "App lock", "New password for opening PC Optimizer (at least 8 characters, type it twice):", Windows.InputDialog.Kind.NewPassword);
+        var pw = Windows.InputDialog.Ask(owner, "App lock", "New password for opening FusionDeck (at least 8 characters, type it twice):", Windows.InputDialog.Kind.NewPassword);
         if (pw == null) return;
         AppLock.SetPassword(pw);
         Status.Text = "App lock is on. You'll be asked for this password next time the window opens.";
@@ -465,7 +465,7 @@ public partial class SettingsView : UserControl
     private async void TestEmail_Click(object sender, RoutedEventArgs e)
     {
         Status.Text = "Sending…";
-        var (ok, msg) = await EmailService.SendAsync("PC Optimizer – test email", "Email recovery is working.");
+        var (ok, msg) = await EmailService.SendAsync("FusionDeck – test email", "Email recovery is working.");
         Status.Text = ok ? $"Test email sent to {S.RegisteredEmail}." : "Failed: " + msg;
     }
 

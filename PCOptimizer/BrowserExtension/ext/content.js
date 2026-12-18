@@ -1,6 +1,6 @@
-// PC Optimizer Passwords – runs on web pages.
+// FusionDeck Passwords – runs on web pages.
 // Notices when you sign in (a filled password box being submitted) and hands the username and password to the
-// extension's background part, which saves it in PC Optimizer's vault once the login looks successful.
+// extension's background part, which saves it in FusionDeck's vault once the login looks successful.
 // It sends nothing anywhere else, and only reads password boxes at the moment you submit them.
 "use strict";
 (() => {
@@ -69,7 +69,7 @@
     }, 1200);
   }
 
-  // ---------- the small bar ("Saved to PC Optimizer · Undo") ----------
+  // ---------- the small bar ("Saved to FusionDeck · Undo") ----------
   let bar = null, timer = 0;
   function closeBar() { if (bar) { bar.remove(); bar = null; } clearTimeout(timer); }
 

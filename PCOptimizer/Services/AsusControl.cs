@@ -5,7 +5,7 @@ using PCOptimizer.Helpers;
 namespace PCOptimizer.Services;
 
 /// <summary>
-/// ASUS laptop controls in the style of G-Helper / Armoury Crate, written for PC Optimizer.
+/// ASUS laptop controls in the style of G-Helper / Armoury Crate, written for FusionDeck.
 /// They use ASUS's ATKACPI firmware interface with the public setting IDs also used by the Linux kernel's asus-wmi
 /// driver. Every setting reports a "present" bit, so each control is only shown when this laptop has it.
 /// </summary>

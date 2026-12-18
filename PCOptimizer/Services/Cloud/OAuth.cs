@@ -11,7 +11,7 @@ namespace PCOptimizer.Services;
 
 /// <summary>
 /// "Sign in with …" for a desktop app (RFC 8252): the browser opens the provider's own sign-in page, the user signs in
-/// there (PC Optimizer never sees the password), and the browser hands a one-time code back to a tiny listener on
+/// there (FusionDeck never sees the password), and the browser hands a one-time code back to a tiny listener on
 /// 127.0.0.1. PKCE ties that code to this app instance, so another program catching it can't use it.
 /// </summary>
 public static class OAuth
@@ -63,10 +63,10 @@ public static class OAuth
                 var parts = line.Split(' ');
                 if (parts.Length < 2 || !parts[1].Contains('?')) { await Reply(stream, 404, "Not found"); continue; } // e.g. /favicon.ico
                 var q = ParseQuery(parts[1][(parts[1].IndexOf('?') + 1)..]);
-                if (!q.TryGetValue("state", out var st) || st != state) { await Reply(stream, 400, "This sign-in link doesn't belong to this window. Close this tab and try again from PC Optimizer."); continue; }
+                if (!q.TryGetValue("state", out var st) || st != state) { await Reply(stream, 400, "This sign-in link doesn't belong to this window. Close this tab and try again from FusionDeck."); continue; }
                 bool ok = q.ContainsKey("code");
                 await Reply(stream, 200, ok
-                    ? "Signed in. You can close this tab and go back to PC Optimizer."
+                    ? "Signed in. You can close this tab and go back to FusionDeck."
                     : "Sign-in was cancelled or refused (" + WebUtility.HtmlEncode(q.GetValueOrDefault("error_description") ?? q.GetValueOrDefault("error") ?? "unknown") + "). You can close this tab.");
                 return q;
             }
@@ -76,7 +76,7 @@ public static class OAuth
 
     private static async Task Reply(NetworkStream s, int code, string text)
     {
-        var html = $"<!doctype html><meta charset=utf-8><title>PC Optimizer</title><body style=\"font-family:Segoe UI,sans-serif;background:#16181d;color:#e8e8e8;display:flex;align-items:center;justify-content:center;height:90vh\"><div style=\"font-size:18px;max-width:520px;text-align:center\">{text}</div>";
+        var html = $"<!doctype html><meta charset=utf-8><title>FusionDeck</title><body style=\"font-family:Segoe UI,sans-serif;background:#16181d;color:#e8e8e8;display:flex;align-items:center;justify-content:center;height:90vh\"><div style=\"font-size:18px;max-width:520px;text-align:center\">{text}</div>";
         var body = Encoding.UTF8.GetBytes(html);
         var head = Encoding.ASCII.GetBytes($"HTTP/1.1 {code} {(code == 200 ? "OK" : "Error")}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {body.Length}\r\nConnection: close\r\n\r\n");
         await s.WriteAsync(head);

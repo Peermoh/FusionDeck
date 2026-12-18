@@ -5,7 +5,7 @@ namespace PCOptimizer.Helpers;
 
 /// <summary>
 /// A Windows job object with "kill on close": every process put in it is ended by Windows the moment
-/// PC Optimizer exits – even if it crashes or is killed from Task Manager. Used for tor.exe and tun2socks,
+/// FusionDeck exits – even if it crashes or is killed from Task Manager. Used for tor.exe and tun2socks,
 /// so a tunnel never outlives the app that controls it.
 /// </summary>
 public static class JobObject
@@ -45,7 +45,7 @@ public static class JobObject
     private static IntPtr _job;
     private static readonly object Gate = new();
 
-    /// <summary>Ties the process's life to PC Optimizer's. Returns false if Windows refused (the process still runs).</summary>
+    /// <summary>Ties the process's life to FusionDeck's. Returns false if Windows refused (the process still runs).</summary>
     public static bool Adopt(Process p)
     {
         try

@@ -12,7 +12,7 @@ public class NetApp
     public bool IsWindows { get; set; }
     public bool Allowed { get; set; } = true;
     public bool Decided { get; set; }
-    public bool TemporaryBlock { get; set; } // "Block" without "remember": lifted when PC Optimizer restarts
+    public bool TemporaryBlock { get; set; } // "Block" without "remember": lifted when FusionDeck restarts
     public DateTime FirstSeen { get; set; } = DateTime.Now;
     /// <summary>Where it last tried to connect (for the popup; not saved).</summary>
     [System.Text.Json.Serialization.JsonIgnore] public string LastDestination { get; set; } = "";
@@ -58,7 +58,7 @@ public class AppSettings
     public bool TrayHintShown { get; set; }
     public bool ClickThroughHintShown { get; set; }
 
-    /// <summary>Startup entries PC Optimizer turned off (hive|key|value), so a reset re-enables exactly those.</summary>
+    /// <summary>Startup entries FusionDeck turned off (hive|key|value), so a reset re-enables exactly those.</summary>
     public List<string> StartupDisabledByUs { get; set; } = new();
 
     // gadget
@@ -69,7 +69,7 @@ public class AppSettings
     /// <summary>Weekly check of torproject.org / wireguard.com / psiphon.ca for newer versions of the downloaded parts.</summary>
     public bool AutoCheckComponents { get; set; } = true;
     public DateTime LastComponentCheck { get; set; }
-    /// <summary>"PC Optimizer" submenu in Explorer's right-click menu, and which actions it shows.</summary>
+    /// <summary>"FusionDeck" submenu in Explorer's right-click menu, and which actions it shows.</summary>
     public bool ShellMenuOn { get; set; }
     public List<string> ShellMenuItems { get; set; } = new() { "shred", "vault", "hash", "scan", "net", "clean", "dns", "gadget", "explorer", "open" };
     /// <summary>Gadget slid to the screen edge as a small tab.</summary>
@@ -134,10 +134,10 @@ public class AppSettings
     public bool TrustSamePublisher { get; set; } = true;
     public bool AskNewCountry { get; set; }
     public bool StrictBeforeOff { get; set; }
-    /// <summary>Services whose start type PC Optimizer changed: "name|original" (sc start= value), for Reset.</summary>
+    /// <summary>Services whose start type FusionDeck changed: "name|original" (sc start= value), for Reset.</summary>
     public List<string> ServicesChangedByUs { get; set; } = new();
     public bool StartupTasksLearned { get; set; }
-    /// <summary>Recommended-to-block items (RecommendedBlocks ids) that PC Optimizer blocked.</summary>
+    /// <summary>Recommended-to-block items (RecommendedBlocks ids) that FusionDeck blocked.</summary>
     public List<string> RecommendedBlocked { get; set; } = new();
     /// <summary>"wfp" = strict mode uses our own Windows Filtering Platform filters; "" = Windows Firewall rules (older method).</summary>
     public string StrictEngine { get; set; } = "";
@@ -190,7 +190,7 @@ public class AppSettings
     public string Accent { get; set; } = "Blue";
     /// <summary>Gadget background opacity in percent (20–100).</summary>
     public int GadgetOpacity { get; set; } = 90;
-    public int BatteryChargeLimit { get; set; } = 0;   // 0 = not managed by PC Optimizer; 40–100 = ASUS charge limit
+    public int BatteryChargeLimit { get; set; } = 0;   // 0 = not managed by FusionDeck; 40–100 = ASUS charge limit
     public bool FpsOverlay { get; set; } = false;      // FPS row in the gadget while a game runs
     public int PasswordIdleMinutes { get; set; } = 10; // password manager: lock the vault after this many idle minutes (0 = never)
     public List<string> BrowserKeys { get; set; } = new(); // SHA-256 of each paired browser extension's key, "name|hash"
@@ -203,7 +203,7 @@ public class AppSettings
     public string TorCustomBridges { get; set; } = "";
     public string TorExitCountry { get; set; } = "";        // "" = any, else a 2-letter country code
     public NetBackup? NetBackup { get; set; }               // what Tor changed (proxy/DNS/routes) – restored on stop, exit or next start
-    public List<string> WgTunnels { get; set; } = new();    // WireGuard tunnels imported in PC Optimizer
+    public List<string> WgTunnels { get; set; } = new();    // WireGuard tunnels imported in FusionDeck
     public bool? DriverLockPolicyWasOn { get; set; }         // "Keep ASUS driver": was Windows' DenyDeviceIDs policy on before us?
     public string DriverLockVersion { get; set; } = "";     // the SCI driver version being kept
     /// <summary>Startup entries already seen (StartupManager.Id).</summary>

@@ -22,7 +22,7 @@ public static class FeatureIndex
     public static readonly List<Feature> All = new()
     {
         new("Undervolt check","thermal",null,"Undervolt check","","ghelper ryzen cpu voltage baseline"),
-        new("About PC Optimizer","settings",null,"About PC Optimizer","","version build executable path"),
+        new("About FusionDeck","settings",null,"About FusionDeck","","version build executable path"),
         new("Battery history","performance",null,"Battery history","","degradation charge chart wear"),
         new("Game history","performance",null,"Game history","","gameplay reports fps"),
         new("App bandwidth","network",null,"App bandwidth","","windivert gaming streaming priority download priority limit upload windows qos install"),
@@ -92,7 +92,7 @@ public static class FeatureIndex
         new("Self-test", "selftest", null, null, "", "check diagnostics"),
         new("Start with Windows", "settings", null, "Start with Windows (in the tray)", "", "autostart tray"),
         new("Right-click menu manager", "tools", "Right-click menu", null, "", "context menu explorer shell extension disable enable clean up remove entries"),
-        new("PC Optimizer in the right-click menu", "tools", "Right-click menu", "PC Optimizer in the right-click menu", "", "context menu shred hash defender vault block internet"),
+        new("FusionDeck in the right-click menu", "tools", "Right-click menu", "FusionDeck in the right-click menu", "", "context menu shred hash defender vault block internet"),
         new("Classic right-click menu (Windows 11)", "tools", "Right-click menu", "Classic right-click menu (Windows 11)", "", "show more options old context menu windows 11"),
         new("Gadget (always-on-top)", "settings", null, "Gadget", "", "overlay cpu gpu temperature widget"),
         new("Theme", "settings", null, "Theme", "", "dark light colour accent"),

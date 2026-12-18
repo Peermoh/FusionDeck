@@ -154,7 +154,7 @@ public partial class MainWindow : Window
         SideTop.MouseLeftButtonDown += (s, e) => { if (e.OriginalSource is not System.Windows.Controls.Primitives.TextBoxBase) Drag_MouseDown(s, e); };
         TopHead.Margin = new Thickness(0, 0, 140, 0); // room for minimise / maximise / close
         TopHead.Background = System.Windows.Media.Brushes.Transparent;
-        BrandName.Text = SkinService.Case("PC Optimizer");
+        BrandName.Text = SkinService.Case("FusionDeck");
         string navStyle = skin.Nav switch
         {
             SkinService.NavKind.Rail => "NavRail",
@@ -191,7 +191,7 @@ public partial class MainWindow : Window
                 Brand.HorizontalAlignment = HorizontalAlignment.Center;
                 ((FrameworkElement)Brand.Children[0]).Margin = new Thickness(0);
                 Detach(SearchArea);
-                var title = new TextBlock { Text = SkinService.Case("PC Optimizer"), FontSize = 16, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center };
+                var title = new TextBlock { Text = SkinService.Case("FusionDeck"), FontSize = 16, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center };
                 DockPanel.SetDock(title, Dock.Left);
                 TopHead.Children.Add(title);
                 PlaceSearch();
@@ -409,6 +409,17 @@ public partial class MainWindow : Window
     private void Nav_Checked(object sender, RoutedEventArgs e)
     {
         if (sender is not RadioButton { Tag: string tag } || PageHost == null) return;
+        var button=(RadioButton)sender;
+        if(PCOptimizer.Helpers.Motion.Enabled && button.Template?.FindName("glyph",button) is TextBlock glyph)
+        {
+            var scale=new System.Windows.Media.ScaleTransform();
+            glyph.RenderTransformOrigin=new System.Windows.Point(.5,.5);
+            glyph.RenderTransform=scale;
+            var pulse=new System.Windows.Media.Animation.DoubleAnimation(1,1.16,TimeSpan.FromMilliseconds(115))
+                { AutoReverse=true, FillBehavior=System.Windows.Media.Animation.FillBehavior.Stop };
+            scale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty,pulse);
+            scale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty,pulse);
+        }
         Show(tag);
     }
 

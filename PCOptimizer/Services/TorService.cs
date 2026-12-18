@@ -17,7 +17,7 @@ namespace PCOptimizer.Services;
 
 public enum TorState { Off, Starting, On, Stopping }
 
-/// <summary>What PC Optimizer changed on the PC while Tor runs – saved first, so it can always be put back (even after a crash).</summary>
+/// <summary>What FusionDeck changed on the PC while Tor runs – saved first, so it can always be put back (even after a crash).</summary>
 public class NetBackup
 {
     public bool ProxyTouched { get; set; }
@@ -153,7 +153,7 @@ public static class TorService
         try { expected = TorConfig.ShaFor(await http.GetStringAsync(dir + "sha256sums-signed-build.txt"), file); }
         catch { expected = null; }
         if (version == TorConfig.KnownVersion && expected != null && expected != TorConfig.KnownSha256)
-            throw new InvalidOperationException("The checksum list on the server doesn't match the one this version of PC Optimizer knows – refusing to use it.");
+            throw new InvalidOperationException("The checksum list on the server doesn't match the one this version of FusionDeck knows – refusing to use it.");
         if (expected == null && version == TorConfig.KnownVersion) expected = TorConfig.KnownSha256;
         if (expected == null) throw new InvalidOperationException($"Couldn't read the checksum for Tor {version}, so it wasn't installed.");
 
@@ -349,7 +349,7 @@ public static class TorService
         finally { Gate.Release(); }
     }
 
-    /// <summary>Called when PC Optimizer exits: synchronous, so nothing is left pointing at a Tor that's gone.</summary>
+    /// <summary>Called when FusionDeck exits: synchronous, so nothing is left pointing at a Tor that's gone.</summary>
     public static void StopForExit()
     {
         if (State == TorState.Off && S.NetBackup == null) return;
@@ -407,7 +407,7 @@ public static class TorService
         catch (Exception ex) { ActivityLog.Add("Tor", "Watchdog: " + ex.Message); }
     }
 
-    /// <summary>Runs in the tiny watchdog process: when PC Optimizer ends without stopping Tor, put proxy and DNS back.</summary>
+    /// <summary>Runs in the tiny watchdog process: when FusionDeck ends without stopping Tor, put proxy and DNS back.</summary>
     public static void RunWatchdog(int parentPid)
     {
         try { using var p = Process.GetProcessById(parentPid); p.WaitForExit(); } catch { }

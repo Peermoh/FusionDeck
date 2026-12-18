@@ -72,13 +72,13 @@ public static class EmailService
         var s = AppSettings.Current;
         var recovery = VaultService.StoredRecoveryKey();
         var body =
-$@"PC Optimizer – your recovery details
+$@"FusionDeck – your recovery details
 Computer: {Environment.MachineName}   User: {Environment.UserName}   Sent: {DateTime.Now:f}
 
 HOTKEYS
   Show / hide the vault menu : {s.HotkeyVault}
   Show / hide the gadget     : {s.HotkeyGadget}
-  Open PC Optimizer          : {s.HotkeyOpen}
+  Open FusionDeck          : {s.HotkeyOpen}
   Gadget click-through on/off: {s.HotkeyClickThrough}
   (You can also open the app from the tray icon next to the clock.)
 
@@ -90,6 +90,6 @@ then pick a new password.
 
 Anyone who reads this email can open your vault. Delete it once you have stored the key somewhere safe,
 and keep this email account protected with 2-step verification.";
-        return await SendAsync("PC Optimizer – recovery details", body);
+        return await SendAsync("FusionDeck – recovery details", body);
     }
 }

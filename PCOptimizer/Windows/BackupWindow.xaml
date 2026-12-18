@@ -119,7 +119,7 @@
       <ScrollViewer x:Name="PAcc" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
         <StackPanel>
           <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
-                     Text="Signing in happens on the provider's own page in your browser – PC Optimizer never sees your password. Each provider asks every app to be registered once; that's free and takes about 5 minutes. The steps are below."/>
+                     Text="Signing in happens on the provider's own page in your browser – FusionDeck never sees your password. Each provider asks every app to be registered once; that's free and takes about 5 minutes. The steps are below."/>
 
           <!-- Google -->
           <Border Style="{StaticResource Card}">
@@ -180,7 +180,7 @@
                 <Button Content="Open Dropbox App Console" h:Icon.Glyph="&#xE8A7;" Click="DropboxConsole_Click"/>
               </WrapPanel>
               <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" FontSize="12" Margin="0,8,0,0"
-                         Text="One-time setup: 1) dropbox.com/developers/apps → Create app → &quot;Scoped access&quot; → &quot;App folder&quot; → any name. 2) Permissions tab: tick files.content.write and files.content.read → Submit. 3) Settings tab: copy the App key here. After you sign in, Dropbox shows a code – paste it into PC Optimizer. The app only sees Dropbox\Apps\(your app name)."/>
+                         Text="One-time setup: 1) dropbox.com/developers/apps → Create app → &quot;Scoped access&quot; → &quot;App folder&quot; → any name. 2) Permissions tab: tick files.content.write and files.content.read → Submit. 3) Settings tab: copy the App key here. After you sign in, Dropbox shows a code – paste it into FusionDeck. The app only sees Dropbox\Apps\(your app name)."/>
             </StackPanel>
           </Border>
         </StackPanel>

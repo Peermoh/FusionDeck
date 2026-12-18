@@ -66,7 +66,7 @@
               <Button Content="Activate selected" h:Icon.Glyph="&#xE73E;" Style="{StaticResource Primary}" Click="Activate_Click"/>
               <Button x:Name="UnlockBtn" Content="Unlock High / Ultimate plans" Click="Unlock_Click"
                       ToolTip="Adds Windows' High Performance / Ultimate Performance power plans to the list (they're hidden on many laptops). Doesn't switch to them – select one and press Activate."/>
-              <Button Content="Remove PC Optimizer plan" Click="RemovePlan_Click"/>
+              <Button Content="Remove FusionDeck plan" Click="RemovePlan_Click"/>
               <Button Content="What does this do?" h:Icon.Glyph="&#xE946;" Click="PlanHelp_Click"/>
             </WrapPanel>
             <TextBlock x:Name="UnlockReport" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="Collapsed"/>

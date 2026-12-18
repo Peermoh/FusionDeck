@@ -7,7 +7,7 @@
     <StackPanel Margin="20">
       <TextBlock Text="Passwords in your browser" Style="{StaticResource H2}"/>
       <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,4,0,12"
-                 Text="Works with Chrome, Edge, Brave and Firefox. The extension fills logins on the site you're on and saves new ones to your vault. Passwords stay in the vault – the extension asks PC Optimizer for one login at a time, only for the open site, and only while the vault is unlocked."/>
+                 Text="Works with Chrome, Edge, Brave and Firefox. The extension fills logins on the site you're on and saves new ones to your vault. Passwords stay in the vault – the extension asks FusionDeck for one login at a time, only for the open site, and only while the vault is unlocked."/>
 
       <Border Style="{StaticResource Card}" Margin="0,0,0,10">
         <StackPanel>
@@ -27,7 +27,7 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
           <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap"
-                     Text="Updates by itself. To test: open any website, click the PC Optimizer icon next to the address bar – 'last used' here changes to 'just now'."/>
+                     Text="Updates by itself. To test: open any website, click the FusionDeck icon next to the address bar – 'last used' here changes to 'just now'."/>
         </StackPanel>
       </Border>
 
@@ -57,7 +57,7 @@
             2. Turn on <Bold>Developer mode</Bold>: Chrome and Brave – the switch at the very top right of that page.
                Edge – at the bottom of the left-hand list (if the window is narrow the list is hidden: press ☰ at the top left first).<LineBreak/>
             3. Back here press <Bold>Copy folder path</Bold>, then in the browser press <Bold>Load unpacked</Bold>, paste into the folder box and press Select Folder.<LineBreak/>
-            4. Pin the PC Optimizer icon from the puzzle-piece menu and click it to connect.
+            4. Pin the FusionDeck icon from the puzzle-piece menu and click it to connect.
           </TextBlock>
           <WrapPanel Margin="0,6,0,0">
             <Button Content="Open in Chrome" Tag="chrome" Click="OpenBrowser_Click" Style="{StaticResource Primary}" Margin="0,0,6,6"/>
@@ -87,7 +87,7 @@
         <StackPanel>
           <TextBlock Text="3. Connected browsers" FontWeight="SemiBold"/>
           <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,4,0,8"
-                     Text="The first time you click Connect in the extension, PC Optimizer asks you to approve it and shows a 6-digit code. Approve only if the extension shows the same code."/>
+                     Text="The first time you click Connect in the extension, FusionDeck asks you to approve it and shows a 6-digit code. Approve only if the extension shows the same code."/>
           <ListBox x:Name="PairList" Style="{StaticResource ChoiceList}" MinHeight="40" MaxHeight="160" DisplayMemberPath="Name"/>
           <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
             <Button Content="Disconnect selected" Click="Unpair_Click"/>

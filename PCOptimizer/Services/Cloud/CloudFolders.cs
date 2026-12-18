@@ -8,7 +8,7 @@ public record SyncedFolder(string Service, string Path);
 
 /// <summary>
 /// Cloud apps that keep a folder on this PC in sync (OneDrive, Google Drive for desktop, Dropbox, iCloud, MEGA, pCloud, Box).
-/// A backup written there is uploaded by that app – no sign-in needed in PC Optimizer.
+/// A backup written there is uploaded by that app – no sign-in needed in FusionDeck.
 /// </summary>
 public static class CloudFolders
 {

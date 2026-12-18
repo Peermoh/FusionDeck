@@ -4,7 +4,7 @@ namespace PCOptimizer.Services;
 public record ResetSection(string Key, string Title, Func<string[]> Describe, Func<Task<List<string>>> Run);
 
 /// <summary>
-/// Puts back the Windows / PC Optimizer defaults for everything the app can change.
+/// Puts back the Windows / FusionDeck defaults for everything the app can change.
 /// Never touches the vault, its recovery settings or the registered email.
 /// </summary>
 public static class ResetService
@@ -17,7 +17,7 @@ public static class ResetService
         {
             "Power plan → Balanced (the Windows default)",
             "Windows power mode → Balanced",
-            $"Delete the \"{PerformanceService.OurPlanName}\" plan if PC Optimizer created it",
+            $"Delete the \"{PerformanceService.OurPlanName}\" plan if FusionDeck created it",
             "Not changed: restore points (kept) and apps you ended (they just start again normally)",
         },
         async () =>
@@ -29,7 +29,7 @@ public static class ResetService
             else r.Add("Power plan: Balanced plan not found");
             if (PerformanceService.GetPowerMode() != null) r.Add("Power mode: " + PerformanceService.SetPowerMode("Balanced").message);
             foreach (var ours in (await PerformanceService.GetPowerPlansAsync()).Where(p => p.Name == PerformanceService.OurPlanName))
-                r.Add("PC Optimizer plan: " + (await PerformanceService.RemoveOurPlanAsync(ours)).message);
+                r.Add("FusionDeck plan: " + (await PerformanceService.RemoveOurPlanAsync(ours)).message);
             return r;
         });
 
@@ -71,9 +71,9 @@ public static class ResetService
     public static readonly ResetSection Firewall = new("firewall", "App Firewall",
         () => new[]
         {
-            $"Remove every block rule PC Optimizer added ({S.NetApps.Count(a => !a.Allowed)} app(s) blocked now, {S.RecommendedBlocked.Count} 'recommended to block' item(s)) – they can use the internet again",
+            $"Remove every block rule FusionDeck added ({S.NetApps.Count(a => !a.Allowed)} app(s) blocked now, {S.RecommendedBlocked.Count} 'recommended to block' item(s)) – they can use the internet again",
             "Forget all Allow / Block answers – apps online right now are learned as allowed, new ones ask again",
-            "Strict mode off (Windows' normal \"allow outgoing\" put back, PC Optimizer's allow rules removed)",
+            "Strict mode off (Windows' normal \"allow outgoing\" put back, FusionDeck's allow rules removed)",
             "Settings → App Firewall on, ask about new apps: on, hold until I answer: on, no answer in 2 min: keep blocked, ask when a program changes: on (same publisher OK), ask about new countries: off",
             "Not changed: the connection log, the country database",
         },
@@ -99,9 +99,9 @@ public static class ResetService
     public static readonly ResetSection Startup = new("startup", "Startup Apps",
         () => new[]
         {
-            $"Turn back on the {S.StartupDisabledByUs.Count} startup app(s) / scheduled task(s) PC Optimizer turned off",
-            $"Put back the original start type of the {S.ServicesChangedByUs.Count} service(s) PC Optimizer changed",
-            "Apps that were already off before you used PC Optimizer (or turned off in Task Manager) are left as they are",
+            $"Turn back on the {S.StartupDisabledByUs.Count} startup app(s) / scheduled task(s) FusionDeck turned off",
+            $"Put back the original start type of the {S.ServicesChangedByUs.Count} service(s) FusionDeck changed",
+            "Apps that were already off before you used FusionDeck (or turned off in Task Manager) are left as they are",
         },
         async () =>
         {
@@ -121,7 +121,7 @@ public static class ResetService
             return r;
         });
 
-    public static readonly ResetSection AppOptions = new("settings", "PC Optimizer settings",
+    public static readonly ResetSection AppOptions = new("settings", "FusionDeck settings",
         () => new[]
         {
             "Gadget → shown, back in its default corner, click-through off, 90 % background, CPU/RAM/Temp/Net",
@@ -151,7 +151,7 @@ public static class ResetService
     public static readonly ResetSection Privacy = new("privacy", "Privacy",
         () => new[]
         {
-            "Privacy switches → back to what Windows had before PC Optimizer changed them",
+            "Privacy switches → back to what Windows had before FusionDeck changed them",
             "Not changed (can't be undone): history, cookies or files you already erased or shredded",
         },
         () => Task.FromResult(PrivacyService.ResetTweaks()));
@@ -169,7 +169,7 @@ public static class ResetService
         () => new[]
         {
             "Stop Tor if it's running, and put back the proxy setting / DNS / routes it changed",
-            "Disconnect WireGuard tunnels started from PC Optimizer (the imported tunnels stay in the list)",
+            "Disconnect WireGuard tunnels started from FusionDeck (the imported tunnels stay in the list)",
             "Tor options → Browsers & apps, no bridges, any exit country",
             "Not changed: downloaded Tor / tunnel parts, VPNs saved in Windows",
         },
@@ -195,16 +195,16 @@ public static class ResetService
             return ["Automatic profiles disabled. "+FocusSession.Status];
         });
     static readonly ResetSection Uploads = new("uploads","Upload limits",
-        () => ["Remove PC Optimizer upload caps from the Windows ActiveStore."],
+        () => ["Remove FusionDeck upload caps from the Windows ActiveStore."],
         async () => [await Controls.TrafficPanel.RemoveUploadCaps()
             ? "Upload limits removed." : "Upload cleanup incomplete. Check App bandwidth."]);
     static readonly ResetSection Downloads = new("downloads","Download limits",
-        () => ["Stop all PC Optimizer download limits."],
+        () => ["Stop all FusionDeck download limits."],
         async () => {
             return [await Controls.TrafficPanel.StopLimits() ? "Download limits stopped." : "Download limits still stopping."];
         });
     static readonly ResetSection Tweaks = new("tweaks","Windows tweaks",
-        () => ["Restore every Windows tweak from its original backup."],
+        () => ["Restore Windows tweaks, app GPU preferences and PC-wide restrictions. Previous Storage Sense cleanup rules may resume."],
         () => {
             Controls.WindowsTweaks.RestoreAll();
             return Task.FromResult(new List<string>{"Windows tweaks restored from backup."});

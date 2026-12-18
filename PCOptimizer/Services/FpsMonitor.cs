@@ -10,7 +10,7 @@ public sealed record FpsSample(int ProcessId, string Game, double Fps, double Fr
 /// <summary>
 /// Counts the frames each program shows, using the "frame presented" events Windows' graphics stack logs (ETW) –
 /// the same events PresentMon / Afterburner-style overlays use. Nothing is injected into the game, so anti-cheat
-/// is not affected. Needs admin (PC Optimizer runs as admin).
+/// is not affected. Needs admin (FusionDeck runs as admin).
 ///
 /// Sources: DXGI (DirectX 10/11/12, also most Vulkan games on Windows) and Direct3D 9; for anything else
 /// (OpenGL, some Vulkan) the kernel graphics driver's flip/present events.

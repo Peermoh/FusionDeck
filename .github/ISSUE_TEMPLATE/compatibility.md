@@ -6,7 +6,7 @@ title: "[Hardware] "
 
 **Laptop model** (omit serial number)
 
-**Windows build and PC Optimizer version**
+**Windows build and FusionDeck version**
 
 **Control tested**
 

@@ -5,18 +5,18 @@
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <header><img src="icon48.png" alt=""><div><b>PC Optimizer</b><span id="site"></span></div></header>
+  <header><img src="icon48.png" alt=""><div><b>FusionDeck</b><span id="site"></span></div></header>
 
-  <section id="busy">Talking to PC Optimizer…</section>
+  <section id="busy">Talking to FusionDeck…</section>
 
   <section id="setup" hidden>
-    <p><b>PC Optimizer isn't set up for this browser yet.</b></p>
-    <p>Open PC Optimizer → <b>Passwords</b> → <b>Browser extension…</b> → <b>Set up</b>, then open this again.</p>
+    <p><b>FusionDeck isn't set up for this browser yet.</b></p>
+    <p>Open FusionDeck → <b>Passwords</b> → <b>Browser extension…</b> → <b>Set up</b>, then open this again.</p>
     <p class="sub" id="setupErr"></p>
   </section>
 
   <section id="pair" hidden>
-    <p>Connect this browser to PC Optimizer. The app asks you to approve it and shows a code – it must be the same as this one:</p>
+    <p>Connect this browser to FusionDeck. The app asks you to approve it and shows a code – it must be the same as this one:</p>
     <p class="code" id="pairCode">––– –––</p>
     <button id="pairBtn" class="primary">Connect</button>
     <p class="sub" id="pairMsg"></p>
@@ -24,7 +24,7 @@
 
   <section id="locked" hidden>
     <p><b>Your passwords are locked.</b></p>
-    <p>Press Unlock and type your vault password in the PC Optimizer window that opens, then click this extension again.</p>
+    <p>Press Unlock and type your vault password in the FusionDeck window that opens, then click this extension again.</p>
     <button id="unlockBtn" class="primary">Unlock…</button>
     <p class="sub" id="lockedMsg"></p>
   </section>
@@ -44,7 +44,7 @@
       <summary>When I sign in on a site</summary>
       <label>New or changed passwords
         <select id="mode">
-          <option value="auto">Save to PC Optimizer automatically (with Undo)</option>
+          <option value="auto">Save to FusionDeck automatically (with Undo)</option>
           <option value="ask">Ask me first</option>
           <option value="off">Don't save</option>
         </select>

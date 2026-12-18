@@ -152,8 +152,8 @@ public partial class PerformanceView : UserControl
             "What you get: apps can feel slightly snappier and frame rates a little steadier – usually a small difference (a few %).\n" +
             "What it costs: the laptop runs warmer, fans spin more and louder, and battery life drops a lot. Use it plugged in, for gaming or heavy work, then switch back to Balanced.\n\n" +
             "\"Unlock High / Ultimate plans\" only ADDS these plans to the list (Windows hides them on many laptops). It doesn't switch to them – select one and press Activate. " +
-            "If Windows refuses, PC Optimizer creates \"High performance (PC Optimizer)\" instead: Balanced with the CPU at full speed when plugged in (battery settings unchanged). " +
-            "\"Remove PC Optimizer plan\" or Reset to defaults takes it away again.\n\n" +
+            "If Windows refuses, FusionDeck creates \"High performance (PC Optimizer)\" instead: Balanced with the CPU at full speed when plugged in (battery settings unchanged). " +
+            "\"Remove FusionDeck plan\" or Reset to defaults takes it away again.\n\n" +
             (ms
                 ? "ON THIS LAPTOP: it uses Modern Standby, where Windows mostly uses Balanced. The bigger, safer gain is Windows power mode \"Best performance\" (below) together with the Turbo fan mode – no extra plan needed."
                 : "TIP: Windows power mode \"Best performance\" (below) together with a performance fan mode gives most of the gain without a separate plan."),
@@ -163,7 +163,7 @@ public partial class PerformanceView : UserControl
     private async void RemovePlan_Click(object sender, RoutedEventArgs e)
     {
         var plan = (Plans.ItemsSource as IEnumerable<PowerPlan>)?.FirstOrDefault(p => p.Name == PerformanceService.OurPlanName);
-        if (plan == null) { Status.Text = "There is no PC Optimizer plan to remove."; return; }
+        if (plan == null) { Status.Text = "There is no FusionDeck plan to remove."; return; }
         var (_, msg) = await PerformanceService.RemoveOurPlanAsync(plan);
         Status.Text = msg;
         await LoadPlans();

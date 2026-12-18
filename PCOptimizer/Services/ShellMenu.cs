@@ -9,11 +9,11 @@ using Microsoft.Win32;
 namespace PCOptimizer.Services;
 
 /// <summary>
-/// The optional "PC Optimizer" submenu in Explorer's right-click menu.
-/// Explorer starts PC Optimizer.exe with "--ctx action path" as the normal user. That copy does not ask for
-/// administrator rights: it hands the request over a pipe to the PC Optimizer already running in the tray
+/// The optional "FusionDeck" submenu in Explorer's right-click menu.
+/// Explorer starts FusionDeck.exe with "--ctx action path" as the normal user. That copy does not ask for
+/// administrator rights: it hands the request over a pipe to the FusionDeck already running in the tray
 /// (or, if none is running, starts it once with the usual Windows permission prompt). Anything that deletes,
-/// blocks or changes something still asks you in PC Optimizer's own window first.
+/// blocks or changes something still asks you in FusionDeck's own window first.
 /// </summary>
 public static class ShellMenu
 {
@@ -31,7 +31,7 @@ public static class ShellMenu
         new("dns", "Flush DNS", "imageres.dll,170", "Desktop / folder background: fixes 'site can't be reached' after DNS changes"),
         new("gadget", "Show / hide gadget", "imageres.dll,104", "Desktop / folder background"),
         new("explorer", "Restart Explorer", "imageres.dll,4", "Desktop / folder background: fixes a stuck taskbar or menu"),
-        new("open", "Open PC Optimizer", "", "Desktop / folder background"),
+        new("open", "Open FusionDeck", "", "Desktop / folder background"),
     };
 
     private const string Classes = @"Software\Classes\";
@@ -52,7 +52,7 @@ public static class ShellMenu
         try
         {
             Remove(log: false);
-            var exe = Environment.ProcessPath ?? throw new InvalidOperationException("Can't find PC Optimizer.exe.");
+            var exe = Environment.ProcessPath ?? throw new InvalidOperationException("Can't find FusionDeck.exe.");
             string Cmd(string action, string arg) => $"\"{exe}\" --ctx {action}" + (arg.Length > 0 ? $" \"{arg}\"" : "");
             bool On(string id) => ids.Contains(id);
 
@@ -73,7 +73,7 @@ public static class ShellMenu
             if (On("dns")) bg.Add(("2dns", "Flush DNS", "imageres.dll,170", Cmd("dns", "")));
             if (On("gadget")) bg.Add(("3gadget", "Show / hide gadget", "imageres.dll,104", Cmd("gadget", "")));
             if (On("explorer")) bg.Add(("4explorer", "Restart Explorer", "imageres.dll,4", Cmd("explorer", "")));
-            if (On("open")) bg.Add(("9open", "Open PC Optimizer", exe + ",0", Cmd("open", "")));
+            if (On("open")) bg.Add(("9open", "Open FusionDeck", exe + ",0", Cmd("open", "")));
             Cascade(@"Directory\Background\shell\PCOptimizer", exe, bg);
             Cascade(@"DesktopBackground\Shell\PCOptimizer", exe, bg);
 
@@ -84,16 +84,16 @@ public static class ShellMenu
                     ("1block", "Block internet access…", "imageres.dll,100", Cmd("block", "%1")),
                     ("2allow", "Allow internet access…", "imageres.dll,101", Cmd("allow", "%1")),
                 };
-                Cascade(@"exefile\shell\PCOptimizerNet", exe, net, "Internet access (PC Optimizer)");
+                Cascade(@"exefile\shell\PCOptimizerNet", exe, net, "Internet access (FusionDeck)");
             }
-            ActivityLog.Add("Context menu", "PC Optimizer right-click menu added: " + string.Join(", ", ids));
+            ActivityLog.Add("Context menu", "FusionDeck right-click menu added: " + string.Join(", ", ids));
             return "Added. Right-click a file, folder or an empty spot on the desktop to see it"
                    + (RightClickMenu.IsWindows11 && !RightClickMenu.ClassicMenu ? " – on Windows 11 it's under \"Show more options\" (or tick \"Classic right-click menu\")." : ".");
         }
         catch (Exception ex) { return "Couldn't add the menu: " + ex.Message; }
     }
 
-    private static void Cascade(string key, string exe, List<(string id, string text, string icon, string cmd)> items, string title = "PC Optimizer")
+    private static void Cascade(string key, string exe, List<(string id, string text, string icon, string cmd)> items, string title = "FusionDeck")
     {
         if (items.Count == 0) return;
         using var root = Registry.CurrentUser.CreateSubKey(Classes + key);
@@ -113,8 +113,8 @@ public static class ShellMenu
     {
         foreach (var k in OurKeys)
             try { Registry.CurrentUser.DeleteSubKeyTree(Classes + k, false); } catch { }
-        if (log) ActivityLog.Add("Context menu", "PC Optimizer right-click menu removed");
-        return "Removed the PC Optimizer right-click menu.";
+        if (log) ActivityLog.Add("Context menu", "FusionDeck right-click menu removed");
+        return "Removed the FusionDeck right-click menu.";
     }
 
     /// <summary>After an update/move, point the menu at the current exe.</summary>
@@ -132,7 +132,7 @@ public static class ShellMenu
         get { using var id = WindowsIdentity.GetCurrent(); return new WindowsPrincipal(id).IsInRole(WindowsBuiltInRole.Administrator); }
     }
 
-    /// <summary>Client side (any copy): hands a request to the running PC Optimizer. False if none is listening.</summary>
+    /// <summary>Client side (any copy): hands a request to the running FusionDeck. False if none is listening.</summary>
     public static bool Send(string action, string path)
     {
         try

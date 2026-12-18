@@ -7,7 +7,7 @@ namespace PCOptimizer.Services;
 
 /// <summary>
 /// Installable skins: a .pcskin file is plain JSON (colours, shapes, font, menu layout) – it holds no code,
-/// so installing one can only change how PC Optimizer looks. Installed copies live in %LocalAppData%\PCOptimizer\Skins.
+/// so installing one can only change how FusionDeck looks. Installed copies live in %LocalAppData%\PCOptimizer\Skins.
 /// "Export" writes any skin (built-in ones too) as a .pcskin, which is the easiest starting point for making your own.
 /// </summary>
 public static class SkinFiles

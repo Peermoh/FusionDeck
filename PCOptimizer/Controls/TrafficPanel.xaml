@@ -3,10 +3,11 @@
 <StackPanel Orientation="Horizontal" Margin="0,6,0,4"><TextBlock FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource AccentLightBrush}" FontSize="20" Margin="0,0,9,0" VerticalAlignment="Center" Text="&#xE9D9;"/><TextBlock Style="{StaticResource H2}" Tag="Jump:Live app traffic" Text="Live app traffic"/></StackPanel>
 <WrapPanel><Button x:Name="Watch" Click="Monitor" Content="Start monitor"/>
 <TextBlock Style="{StaticResource Sub}" Margin="10,5" Text="IPv4 + IPv6 TCP   /   excludes UDP, QUIC and short connections"/></WrapPanel>
-<WrapPanel><TextBlock Text="Graph by process and PID" VerticalAlignment="Center" Margin="0,0,8,0"/><ComboBox Name="HistoryApp" Width="224" SelectionChanged="Graph" Margin="0,5,8,5"/>
+<WrapPanel><TextBlock Text="Graph and live speed by process ID" VerticalAlignment="Center" Margin="0,0,8,0"/><ComboBox Name="HistoryApp" Width="224" SelectionChanged="Graph" Margin="0,5,8,5"/>
 <TextBlock Text="Down" Foreground="{DynamicResource AccentLightBrush}" Margin="6,8"/>
 <TextBlock Text="Up" Foreground="{DynamicResource WarnBrush}" Margin="6,8"/>
 <Button Content="Clear history" Click="ClearHistory"/></WrapPanel>
+<TextBlock TextWrapping="Wrap" Style="{StaticResource Sub}" Text="Monitoring samples eligible TCP processes. Select one process to follow it, or choose Top 8 below to compare live speeds. This does not limit bandwidth."/>
 <c:Trend x:Name="HistoryPlot" Height="100"/>
 <TextBlock Name="HistoryStatus" Style="{StaticResource Sub}" TextWrapping="Wrap" Text="Start monitoring to collect local app history. Leaving Network stops sampling."/>
 <WrapPanel Margin="0,8,0,4"><TextBlock Text="Live speeds" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0"/>
@@ -15,7 +16,7 @@
 <StackPanel x:Name="Bars"/>
 <StackPanel Orientation="Horizontal" Margin="0,6,0,4"><TextBlock FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource AccentLightBrush}" FontSize="20" Margin="0,0,9,0" VerticalAlignment="Center" Text="&#xEC4A;"/><TextBlock Style="{StaticResource H2}" Tag="Jump:App bandwidth" Text="App bandwidth" /></StackPanel>
 <TextBlock FontWeight="SemiBold" Text="Windows upload limit" Margin="0,8,0,4"/>
-<TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Text="Choose an app to cap its outgoing traffic until you remove the rule or exit PC Optimizer. No extra software required. Avoid applying App focus to the same app."/>
+<TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Text="Choose an app to cap its outgoing traffic until you remove the rule or exit FusionDeck. No extra software required. Avoid applying App focus to the same app."/>
 <WrapPanel Margin="0,6">
 <Button Name="PickButton" Click="PickUpload" Content="Choose app"/>
 <TextBox Name="UploadSpeed" Width="78" Text="5" ToolTip="Upload limit in Mbps"/>
@@ -26,7 +27,7 @@
 <TextBlock FontWeight="SemiBold" Text="Active upload limits" Margin="0,4"/>
 <StackPanel Name="ActiveUploads"/>
 <TextBlock Name="UploadInfo" TextWrapping="Wrap" Style="{StaticResource Sub}"/>
-<TextBlock FontWeight="SemiBold" Text="Download limits   /   PC Optimizer Network" Margin="0,14,0,4"/>
+<TextBlock FontWeight="SemiBold" Text="Download limits   /   FusionDeck Network" Margin="0,14,0,4"/>
 <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Text="Cap background apps to leave room for games or streaming. Choose a priority app to activate the cap only while that app runs. Limits end on exit."/>
 <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Text="Up to 32 established TCP connections per app, checked every second. Short transfers, QUIC, UDP and local loopback traffic can bypass the limit. Actual speed varies." Margin="0,4"/>
 <TextBlock TextWrapping="Wrap" Style="{StaticResource Sub}" Text="The built-in library calculates the rate. WinDivert lets Windows hold incoming TCP data for pacing. Live monitoring, upload caps and direct downloads work without this driver."/>

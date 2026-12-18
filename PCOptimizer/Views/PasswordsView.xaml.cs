@@ -353,7 +353,7 @@ public partial class PasswordsView : UserControl
 
     // ---------- import from a browser ----------
     // Browsers keep saved passwords locked to themselves; the supported way out is the browser's own
-    // "Export passwords", which asks for your Windows PIN/password first. PC Optimizer opens that page,
+    // "Export passwords", which asks for your Windows PIN/password first. FusionDeck opens that page,
     // waits for the file to land in Downloads, imports it and offers to delete it (it's plain text).
 
     private static readonly Dictionary<string, (string Name, string Exe, string Page, string Steps)> Exporters = new()
@@ -406,9 +406,9 @@ public partial class PasswordsView : UserControl
         var downloads = DownloadsDir();
         StartWatching(downloads, b.Name);
         new OpenPageDialog($"Import from {b.Name}",
-            $"{b.Name} keeps its saved passwords locked to itself; its own Export button is the safe way to get them out. PC Optimizer then imports the file and offers to delete it.",
+            $"{b.Name} keeps its saved passwords locked to itself; its own Export button is the safe way to get them out. FusionDeck then imports the file and offers to delete it.",
             b.Name, BrowserExe(b.Exe), b.Page,
-            b.Steps + "\n\nPC Optimizer will notice the file and ask to import it – nothing else to do here.",
+            b.Steps + "\n\nFusionDeck will notice the file and ask to import it – nothing else to do here.",
             $"Watching {downloads} for the next 5 minutes. Saved it somewhere else? Use Import from browser… → Choose a CSV file.")
         { Owner = Window.GetWindow(this) }.Show();
     }

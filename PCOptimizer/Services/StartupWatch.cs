@@ -4,7 +4,7 @@ namespace PCOptimizer.Services;
 
 /// <summary>
 /// Notices when a program adds itself to "start with Windows" and tells you (it doesn't block or change anything –
-/// you decide in Startup Apps). Checks once a minute while PC Optimizer runs; the first check just learns what's there.
+/// you decide in Startup Apps). Checks once a minute while FusionDeck runs; the first check just learns what's there.
 /// </summary>
 public static class StartupWatch
 {
@@ -46,7 +46,7 @@ public static class StartupWatch
         NewEntries?.Invoke(enabled);
     }
 
-    /// <summary>After you change startup in PC Optimizer itself: accept the current list without a warning.</summary>
+    /// <summary>After you change startup in FusionDeck itself: accept the current list without a warning.</summary>
     public static void Relearn()
     {
         try { S.KnownStartup = StartupManager.GetItems().Select(StartupManager.Id).ToList(); S.Save(); } catch { }

@@ -94,7 +94,7 @@
                 </WrapPanel>
                 <TextBlock x:Name="LimitState" TextWrapping="Wrap" Margin="0,8,0,0" FontWeight="SemiBold"/>
                 <TextBlock Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"
-                           Text="Some ASUS laptops forget the limit after a restart or sleep; PC Optimizer sets it again when it starts and when the PC wakes. MyASUS's &quot;Battery Health Charging&quot; changes the same setting – whichever was set last wins. If the battery is already above the limit it won't charge, and it may slowly drain to the limit while plugged in – that's normal."/>
+                           Text="Some ASUS laptops forget the limit after a restart or sleep; FusionDeck sets it again when it starts and when the PC wakes. MyASUS's &quot;Battery Health Charging&quot; changes the same setting – whichever was set last wins. If the battery is already above the limit it won't charge, and it may slowly drain to the limit while plugged in – that's normal."/>
               </StackPanel>
             </StackPanel>
           </Border>

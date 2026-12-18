@@ -99,7 +99,7 @@ public static class VpnService
 
     public static void Shell(string target)
     {
-        // web links open in the browser as the normal user, not as administrator like PC Optimizer
+        // web links open in the browser as the normal user, not as administrator like FusionDeck
         if (UserLaunch.Url(target)) return;
         try { Process.Start(new ProcessStartInfo(target) { UseShellExecute = true }); } catch { }
     }

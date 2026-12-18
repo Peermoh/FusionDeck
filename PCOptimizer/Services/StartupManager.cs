@@ -90,7 +90,7 @@ public static class StartupManager
 
     /// <summary>
     /// Scheduled tasks that run at sign-in or at boot. Apps that need admin rights (Open Hardware Monitor, LibreHardwareMonitor,
-    /// fan and RGB tools, PC Optimizer itself) start this way because a Run entry would show a UAC prompt – so Task Manager's
+    /// fan and RGB tools, FusionDeck itself) start this way because a Run entry would show a UAC prompt – so Task Manager's
     /// Startup tab doesn't list them. Read from the task files in System32\Tasks (Windows' own \Microsoft tasks are left out).
     /// </summary>
     private static void AddTasks(List<StartupItem> list)

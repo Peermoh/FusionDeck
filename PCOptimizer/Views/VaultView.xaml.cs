@@ -82,7 +82,7 @@ public partial class VaultView : UserControl
         try { recovery = await Task.Run(() => VaultService.Create(where, pw, email)); }
         catch (Exception ex) { SkinDialog.Show(ex.Message, "Vault", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
         var sent = email ? await EmailService.SendRecoveryDetailsAsync() : (false, "");
-        var info = $"Vault file: {where}\nAfter reinstalling Windows: install PC Optimizer, choose \"Find my vault\" and unlock with your password or this key." +
+        var info = $"Vault file: {where}\nAfter reinstalling Windows: install FusionDeck, choose \"Find my vault\" and unlock with your password or this key." +
                    (email ? (sent.Item1 ? "\nIt was also emailed to your registered address." : $"\n⚠ Emailing it failed: {sent.Item2}") : "");
         new RecoveryKeyWindow(recovery, info, SaveKeyToFile) { Owner = Window.GetWindow(this) }.ShowDialog();
         Refresh();
@@ -207,7 +207,7 @@ public partial class VaultView : UserControl
         bool done = false;
         await RunBusy(async p =>
         {
-            p.Report($"Moving your vault to the new format (one encrypted file per item, {Helpers.Format.Bytes(size)})… don't close PC Optimizer.");
+            p.Report($"Moving your vault to the new format (one encrypted file per item, {Helpers.Format.Bytes(size)})… don't close FusionDeck.");
             await Task.Run(() => VaultService.Upgrade(m => p.Report(m)));
             done = true;
         });
@@ -271,7 +271,7 @@ public partial class VaultView : UserControl
         var dlg = new SaveFileDialog
         {
             Title = "Save recovery key (a USB stick is a good place)",
-            FileName = "PC Optimizer recovery key.txt",
+            FileName = "FusionDeck recovery key.txt",
             Filter = "Text file (*.txt)|*.txt",
             InitialDirectory = usb?.Name ?? Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
         };
@@ -322,7 +322,7 @@ public partial class VaultView : UserControl
 
     private void Browse_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new OpenFileDialog { Title = "Choose your vault (vault.key) or a backup (.pcv)", Filter = "PC Optimizer vault or backup (vault.key, *.pcv)|vault.key;*.pcv|All files|*.*" };
+        var dlg = new OpenFileDialog { Title = "Choose your vault (vault.key) or a backup (.pcv)", Filter = "FusionDeck vault or backup (vault.key, *.pcv)|vault.key;*.pcv|All files|*.*" };
         if (dlg.ShowDialog(Owner) == true) _ = UseExisting(dlg.FileName);
     }
 

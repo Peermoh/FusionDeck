@@ -6,7 +6,7 @@ namespace PCOptimizer.Services;
 
 /// <summary>
 /// Per-app blocking with Windows Defender Firewall rules. Rules live in Windows itself,
-/// so a blocked app stays blocked even when PC Optimizer is closed.
+/// so a blocked app stays blocked even when FusionDeck is closed.
 /// </summary>
 public static class FirewallService
 {
@@ -51,7 +51,7 @@ public static class FirewallService
         await ProcessRunner.RunAsync("netsh", $"advfirewall firewall delete rule name=\"{AllowName(path)}\"");
     }
 
-    /// <summary>Removes every allow rule PC Optimizer made (when strict mode is turned off).</summary>
+    /// <summary>Removes every allow rule FusionDeck made (when strict mode is turned off).</summary>
     public static async Task RemoveAllAllowRulesAsync() =>
         await ProcessRunner.RunAsync("powershell", "-NoProfile -NonInteractive -Command \"Get-NetFirewallRule -DisplayName 'PCOptimizer Allow *' -ErrorAction SilentlyContinue | Remove-NetFirewallRule\"", 180_000);
 

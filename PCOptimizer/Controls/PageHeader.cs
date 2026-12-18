@@ -28,8 +28,8 @@ public class PageHeader : StackPanel
         ["App Firewall"] = "Decide which apps may use the internet, and see where they connect.",
         ["Vault"] = "Encrypted storage for private files.",
         ["Passwords"] = "Your passwords, encrypted on this PC.",
-        ["Activity Log"] = "Everything PC Optimizer has changed, with times.",
-        ["Self-test"] = "Checks that every part of PC Optimizer works on this PC.",
+        ["Activity Log"] = "Everything FusionDeck has changed, with times.",
+        ["Self-test"] = "Checks that every part of FusionDeck works on this PC.",
         ["Settings"] = "Skins, gadget, hotkeys, app lock and more.",
     };
 

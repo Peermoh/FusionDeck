@@ -11,7 +11,7 @@ namespace PCOptimizer.Services;
 /// <summary>The installed "ASUS System Control Interface" device and its driver.</summary>
 public record SciDevice(string Name, string? Version, string? InfName, string DeviceId, string[] HardwareIds);
 
-/// <summary>A driver package the user picked, after PC Optimizer checked it.</summary>
+/// <summary>A driver package the user picked, after FusionDeck checked it.</summary>
 public record DriverPackage(string InfPath, string? Version, string? CatalogPath, string? Signer, bool SignatureValid,
                             bool MatchesDevice, List<string> Problems, List<string> Warnings)
 {
@@ -22,7 +22,7 @@ public record DriverPackage(string InfPath, string? Version, string? CatalogPath
 /// Guided install of an older ASUS System Control Interface driver (3.1.38.0 is reported to let direct fan
 /// control see the fans; 3.1.41.0 and later hide them).
 ///
-/// PC Optimizer never downloads drivers. The user downloads the official package themselves and points the
+/// FusionDeck never downloads drivers. The user downloads the official package themselves and points the
 /// helper at it. The helper then: checks it (right device, version, valid Microsoft/ASUS signature),
 /// makes a restore point, saves a copy of the current driver, force-installs the chosen one, and re-checks.
 /// Undo: "Put back my previous driver" (from the saved copy), Device Manager → Roll Back Driver, or System Restore.
@@ -119,7 +119,7 @@ public static partial class AsusDriverHelper
                         if (r.ExitCode != 0) return (null, "Windows couldn't open that .cab file:\n" + r.Output);
                         break;
                     case ".exe":
-                        return (null, "That's an installer (.exe), not a driver package. PC Optimizer won't run downloaded installers.\n\n" +
+                        return (null, "That's an installer (.exe), not a driver package. FusionDeck won't run downloaded installers.\n\n" +
                                       "Instead: if it came from the ASUS site, open it with 7-Zip (right-click → 7-Zip → Extract) and choose the extracted folder; " +
                                       "or download the .cab for 3.1.38.0 from the Microsoft Update Catalog and choose that.");
                     default:

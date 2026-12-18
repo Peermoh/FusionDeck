@@ -7,16 +7,16 @@
     <StackPanel DockPanel.Dock="Top">
       <c:PageHeader Glyph="&#xEA18;" Title="App Firewall" Reset="firewall"/>
       <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,8" TextWrapping="Wrap"
-                 Text="Choose which apps may use the internet, see where each app connects (with the country), trace the route, or capture its packets. Blocks are Windows Firewall rules, so they stay in force when PC Optimizer is closed."/>
+                 Text="Choose which apps may use the internet, see where each app connects (with the country), trace the route, or capture its packets. Blocks are Windows Firewall rules, so they stay in force when FusionDeck is closed."/>
 
       <!-- master switch -->
       <Border Style="{StaticResource Card}" Padding="14,10">
         <StackPanel>
           <DockPanel>
             <CheckBox x:Name="MasterOn" DockPanel.Dock="Left" Content="App Firewall on" FontWeight="SemiBold" Click="Master_Click" VerticalAlignment="Center"
-                      ToolTip="Off: PC Optimizer stops watching apps, shows no popups and switches its block rules off – Windows Firewall works on its own, as normal."/>
+                      ToolTip="Off: FusionDeck stops watching apps, shows no popups and switches its block rules off – Windows Firewall works on its own, as normal."/>
             <WrapPanel HorizontalAlignment="Right">
-              <Button Content="Open Windows Firewall" Margin="6,0,0,0" Click="OpenWf_Click" ToolTip="Windows Defender Firewall with Advanced Security (wf.msc) – every rule, including PC Optimizer's"/>
+              <Button Content="Open Windows Firewall" Margin="6,0,0,0" Click="OpenWf_Click" ToolTip="Windows Defender Firewall with Advanced Security (wf.msc) – every rule, including FusionDeck's"/>
               <Button Content="Windows Security" Margin="6,0,0,0" Click="OpenWs_Click" ToolTip="Windows Security → Firewall &amp; network protection"/>
             </WrapPanel>
           </DockPanel>
@@ -29,7 +29,7 @@
         <StackPanel>
           <DockPanel>
             <CheckBox x:Name="StrictOn" DockPanel.Dock="Left" Content="Block by default (strict mode, like simplewall)" FontWeight="SemiBold" Click="Strict_Click" VerticalAlignment="Center"
-                      ToolTip="Like simplewall: PC Optimizer adds its own filters to the Windows Filtering Platform (the engine under Windows Firewall) that block every app's outgoing traffic unless you allowed it. Every blocked attempt pops up Allow / Block at once – even apps that only try for a moment."/>
+                      ToolTip="Like simplewall: FusionDeck adds its own filters to the Windows Filtering Platform (the engine under Windows Firewall) that block every app's outgoing traffic unless you allowed it. Every blocked attempt pops up Allow / Block at once – even apps that only try for a moment."/>
             <TextBlock x:Name="FwState" Style="{StaticResource Sub}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
           </DockPanel>
           <TextBlock x:Name="StrictState" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,4,0,0"/>

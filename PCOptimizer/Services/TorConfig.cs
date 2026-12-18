@@ -75,7 +75,7 @@ public static class TorConfig
     public static string BuildTorrc(TorOptions o)
     {
         var sb = new StringBuilder();
-        sb.AppendLine("# Written by PC Optimizer for this run – it is rewritten every time Tor starts.");
+        sb.AppendLine("# Written by FusionDeck for this run – it is rewritten every time Tor starts.");
         sb.AppendLine("DataDirectory " + Q(o.DataDir));
         if (o.GeoIp != null) sb.AppendLine("GeoIPFile " + Q(o.GeoIp));
         if (o.GeoIp6 != null) sb.AppendLine("GeoIPv6File " + Q(o.GeoIp6));
@@ -93,7 +93,7 @@ public static class TorConfig
         sb.AppendLine("ClientOnly 1");
         sb.AppendLine("AvoidDiskWrites 1");
         sb.AppendLine("Log notice stdout");
-        sb.AppendLine("__OwningControllerProcess " + o.OwnerPid.ToString(CultureInfo.InvariantCulture)); // tor quits if PC Optimizer dies
+        sb.AppendLine("__OwningControllerProcess " + o.OwnerPid.ToString(CultureInfo.InvariantCulture)); // tor quits if FusionDeck dies
         if (o.Bridges.Count > 0 && o.TransportLine1 != null)
         {
             sb.AppendLine("UseBridges 1");

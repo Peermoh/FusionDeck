@@ -111,7 +111,7 @@ public static class CpuLimits
         s.CpuMaxMhz = maxMhz; s.CpuBoostOff = boostOff; s.Save();
         string what = (maxMhz > 0 ? $"top speed {maxMhz / 1000.0:0.0} GHz" : "no speed limit") + ", turbo " + (boostOff ? "off" : "on");
         ActivityLog.Add("Thermals", "CPU limits → " + what);
-        if (!ok && !boostOk) return (false, "Windows refused the change (see Activity Log). Is PC Optimizer running as administrator?");
+        if (!ok && !boostOk) return (false, "Windows refused the change (see Activity Log). Is FusionDeck running as administrator?");
         if (!ok) return (false, "Turbo was changed, but Windows refused the speed limit.");
         if (!boostOk) return (false, "The speed limit was set, but Windows refused the turbo setting.");
         return (true, "Applied: " + what + ". It belongs to the current power plan.");
@@ -126,7 +126,7 @@ public static class CpuLimits
         return v;
     }
 
-    /// <summary>Put the plan's values back as they were before PC Optimizer changed them.</summary>
+    /// <summary>Put the plan's values back as they were before FusionDeck changed them.</summary>
     public static async Task<string> UndoAsync()
     {
         var s = AppSettings.Current;

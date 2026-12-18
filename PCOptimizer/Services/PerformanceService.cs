@@ -163,7 +163,7 @@ public static partial class PerformanceService
         if (dup.ExitCode != 0 || !m.Success)
             return (false, $"Could not create a high-performance copy of Balanced either – {OneLine(dup.Output)}");
         var id = m.Value;
-        await ProcessRunner.RunAsync("powercfg", $"-changename {id} \"{OurPlanName}\" \"Balanced with the CPU at full speed on mains power. Made by PC Optimizer.\"");
+        await ProcessRunner.RunAsync("powercfg", $"-changename {id} \"{OurPlanName}\" \"Balanced with the CPU at full speed on mains power. Made by FusionDeck.\"");
         // plugged in: minimum CPU state 100 %, aggressive boost, no core parking
         await ProcessRunner.RunAsync("powercfg", $"-setacvalueindex {id} SUB_PROCESSOR PROCTHROTTLEMIN 100");
         await ProcessRunner.RunAsync("powercfg", $"-setacvalueindex {id} SUB_PROCESSOR PROCTHROTTLEMAX 100");
@@ -172,10 +172,10 @@ public static partial class PerformanceService
         return (true, $"Created \"{OurPlanName}\" instead (a copy of Balanced that keeps the CPU at full speed when plugged in; battery settings unchanged). Select it and press Activate.");
     }
 
-    /// <summary>Only plans PC Optimizer made can be removed, and not while active.</summary>
+    /// <summary>Only plans FusionDeck made can be removed, and not while active.</summary>
     public static async Task<(bool ok, string message)> RemoveOurPlanAsync(PowerPlan plan)
     {
-        if (plan.Name != OurPlanName) return (false, "Only the plan PC Optimizer created can be removed here.");
+        if (plan.Name != OurPlanName) return (false, "Only the plan FusionDeck created can be removed here.");
         if (plan.IsActive) return (false, "Activate another plan first.");
         var r = await ProcessRunner.RunAsync("powercfg", $"-delete {plan.Id}");
         ActivityLog.Add("Performance", r.ExitCode == 0 ? $"Removed power plan \"{plan.Name}\"" : $"Could not remove plan: {OneLine(r.Output)}");
@@ -251,7 +251,8 @@ public static partial class PerformanceService
         ["taskhostw"] = "Runs Windows scheduled tasks.",
         ["conhost"] = "Console window host for command-line programs.",
         ["GHelper"] = "G-Helper – your ASUS control app.",
-        ["PCOptimizer"] = "This app.",
+        ["PCOptimizer"] = "PC Optimizer (previous release).",
+        ["FusionDeck"] = "This app.",
     };
 
     public static string Explain(string name) => Known.TryGetValue(name, out var a) ? a : "";
@@ -265,7 +266,7 @@ public static partial class PerformanceService
     public static (bool ok, string message) EndTask(ProcessRow row)
     {
         if (Protected.Contains(row.Name)) return (false, $"\"{row.Name}\" is a Windows system process and is protected.");
-        if (row.Pid == Environment.ProcessId) return (false, "That is PC Optimizer itself.");
+        if (row.Pid == Environment.ProcessId) return (false, "That is FusionDeck itself.");
         try
         {
             using var p = Process.GetProcessById(row.Pid);
@@ -281,7 +282,7 @@ public static partial class PerformanceService
         // Windows allows one restore point per 24h by default; this registry value lifts that limit for our call.
         const string ps = "Enable-ComputerRestore -Drive \"$env:SystemDrive\\\" -ErrorAction SilentlyContinue\n" +
                           "New-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\SystemRestore' -Name SystemRestorePointCreationFrequency -Value 0 -PropertyType DWord -Force | Out-Null\n" +
-                          "Checkpoint-Computer -Description 'PC Optimizer' -RestorePointType MODIFY_SETTINGS -ErrorAction Stop\n'OK'";
+                          "Checkpoint-Computer -Description 'FusionDeck' -RestorePointType MODIFY_SETTINGS -ErrorAction Stop\n'OK'";
         // -EncodedCommand (Base64 of UTF-16LE) avoids all command-line quoting problems.
         var encoded = Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(ps));
         var r = await ProcessRunner.RunAsync("powershell", $"-NoProfile -ExecutionPolicy Bypass -EncodedCommand {encoded}", 300_000);
@@ -328,7 +329,7 @@ public static partial class PerformanceService
             return (false, $"Windows refused the restore (code {rc}).");
         }
         ActivityLog.Add("Performance", $"System Restore to \"{point.Description}\" ({point.Created:g}) – restarting");
-        await ProcessRunner.RunAsync("shutdown", "/r /t 15 /c \"PC Optimizer: restarting to finish System Restore\"");
+        await ProcessRunner.RunAsync("shutdown", "/r /t 15 /c \"FusionDeck: restarting to finish System Restore\"");
         return (true, "Restore started. The PC restarts in 15 seconds and Windows finishes the restore during restart.");
     }
 

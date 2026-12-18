@@ -31,7 +31,7 @@ public partial class ThermalView : UserControl
             ShowValues();
         }
         else if (DeviceInfo.IsAsus)
-            ShowNoControl("This ASUS laptop's control interface wasn't found. Install \"ASUS System Control Interface\" from asus.com/support → your model → Driver & Tools (Armoury Crate itself is not needed), then restart PC Optimizer.");
+            ShowNoControl("This ASUS laptop's control interface wasn't found. Install \"ASUS System Control Interface\" from asus.com/support → your model → Driver & Tools (Armoury Crate itself is not needed), then restart FusionDeck.");
         else if (DeviceInfo.IsDell)
         {
             DellPanel.Visibility = Visibility.Visible;
@@ -204,7 +204,7 @@ public partial class ThermalView : UserControl
         {
             S.AsusCustomCurves = false; S.Save();
             bool ok = await Task.Run(() => DirectFan.Start(cpu, gpu));
-            Status.Text = ok ? "Direct control running – PC Optimizer now sets the fan speed every second from your curve."
+            Status.Text = ok ? "Direct control running – FusionDeck now sets the fan speed every second from your curve."
                              : "Direct control couldn't start: " + DirectFan.Problem;
         }
         else
@@ -235,7 +235,7 @@ public partial class ThermalView : UserControl
         ApplyBtn.Content = m == "direct" ? (DirectFan.Running ? "Check & apply new curve" : "Check & start direct control") : "Check & apply";
         string active = m switch
         {
-            "direct" => DirectFan.Running ? "Active: Direct control – PC Optimizer sets the fan speed every second" : "Direct control selected but not running – press Check & start",
+            "direct" => DirectFan.Running ? "Active: Direct control – FusionDeck sets the fan speed every second" : "Direct control selected but not running – press Check & start",
             "bios" => S.AsusCustomCurves ? "Active: your curve, stored in the BIOS" : "Active: the BIOS's own curve (press Check & apply to send yours)",
             _ => "Active: fan modes only – the BIOS runs the fans in the mode you pick above",
         };
@@ -244,7 +244,7 @@ public partial class ThermalView : UserControl
         {
             "bios" when FanSettings.BiosIgnoresCurves => "⚠ On this model (FA506Q…) the BIOS is reported to ignore custom curves – they may have no effect. Direct control is the alternative.",
             "bios" => "The curve is written to the BIOS, which then runs the fans by it (re-sent at every start and mode change).",
-            "direct" => "Experimental. Fans go back to automatic (BIOS) if PC Optimizer closes, crashes, the PC sleeps, or the temperature can't be read. Don't run another utility fan control at the same time.",
+            "direct" => "Experimental. Fans go back to automatic (BIOS) if FusionDeck closes, crashes, the PC sleeps, or the temperature can't be read. Don't run another utility fan control at the same time.",
             _ => FanSettings.BiosIgnoresCurves ? "The curve editor is hidden: this laptop's BIOS ignores custom curves. Use Silent / Balanced / Turbo, and the overheat switch below." : "The curve editor is hidden. Pick BIOS fan curve or Direct control to use your own curve.",
         };
     }
@@ -308,19 +308,19 @@ public partial class ThermalView : UserControl
         string why = noDll
             ? "ASUS's fan library (AsusWinIO64.dll) isn't installed. It comes with MyASUS / the \"ASUS System Control Interface\" driver."
             : noFans
-                ? "ASUS's fan library is installed, but it reports NO fans on this laptop, so PC Optimizer can't control them."
+                ? "ASUS's fan library is installed, but it reports NO fans on this laptop, so FusionDeck can't control them."
                 : "ASUS's fan library didn't pass the safety check:\n" + DirectFan.Problem;
         string driver = v == null ? "" :
             $"\n\nYour ASUS System Control Interface driver: {v}\n" +
             "This method is reported to work only with older versions of that driver (around 3.1.38.0). " +
             "Newer versions (3.1.41.0 and later) hide the fans from it – G-Helper's manual fan control stops working the same way.";
         string fix = noDll
-            ? "\n\nTo enable it: install MyASUS from the Microsoft Store (or the System Control Interface driver from ASUS support), then restart PC Optimizer."
+            ? "\n\nTo enable it: install MyASUS from the Microsoft Store (or the System Control Interface driver from ASUS support), then restart FusionDeck."
             : "\n\nWhat you can do:\n" +
               "•  Keep using \"Modes only\" (Silent / Balanced / Turbo) with the overheat switch below – this is safe and works on your laptop.\n" +
               "•  Or, advanced: install the older driver (3.1.38.0) with the guided helper – you download it from Microsoft or ASUS, " +
-              "PC Optimizer checks it, makes a restore point and a copy of your current driver, then installs it. " +
-              "Windows Update may later reinstall the newer driver, and direct control would stop again (PC Optimizer then falls back to automatic fans).";
+              "FusionDeck checks it, makes a restore point and a copy of your current driver, then installs it. " +
+              "Windows Update may later reinstall the newer driver, and direct control would stop again (FusionDeck then falls back to automatic fans).";
         bool offer = !noDll && DirectFan.SciTooNew(v);
         if (offer)
         {
@@ -341,9 +341,9 @@ public partial class ThermalView : UserControl
         }
         if (m == "direct" && SkinDialog.Show(
                 "Direct control (experimental)\n\n" +
-                "PC Optimizer will set the fan speed itself every second from your curve, using ASUS's own fan library (the one MyASUS uses for its fan test).\n\n" +
+                "FusionDeck will set the fan speed itself every second from your curve, using ASUS's own fan library (the one MyASUS uses for its fan test).\n\n" +
                 "Safety:\n•  speeds can't go below the curve's safety minimums, 100 % from 95 °C\n" +
-                "•  fans go back to automatic (BIOS) when PC Optimizer closes or crashes, the PC sleeps, or the temperature can't be read\n" +
+                "•  fans go back to automatic (BIOS) when FusionDeck closes or crashes, the PC sleeps, or the temperature can't be read\n" +
                 "•  close other fan controllers first – they would fight over the fans\n\nUse direct control?",
                 "Fan control method", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
         { SelectMethod(_method); return; }
@@ -466,6 +466,8 @@ public partial class ThermalView : UserControl
                 "CPU stress test", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         _stressCts = new CancellationTokenSource();
         _stress.Clear();
+        StressLive.Text="Checking sensors...";
+        DrawStress();
         StressBtn.Content = "Stop";
         StressMode.IsEnabled = StressDur.IsEnabled = false;
         StressVerdict.Text = ""; StressDetails.Text = "";
@@ -480,12 +482,15 @@ public partial class ThermalView : UserControl
         try
         {
             var r = await StressTest.RunAsync(TimeSpan.FromMinutes(minutes), progress, _stressCts.Token,gradual);
-            CompareTest(minutes,r.Samples,gradual);ReadUv();
+            if(r.Completed)CompareTest(minutes,r.Samples,gradual);
+            ReadUv();
             StressVerdict.Text = r.Verdict;
             StressDetails.Text = r.Details;
             ActivityLog.Add("Stress test", r.Verdict);
         }
         catch (Exception ex) { StressVerdict.Text = "❌ " + ex.Message; }
+        if(_stress.Count==0)StressLive.Text="";
+        _stressCts?.Dispose();
         _stressCts = null;
         StressBtn.Content = "Start stress test";
         StressMode.IsEnabled = StressDur.IsEnabled = true;
@@ -612,7 +617,7 @@ public partial class ThermalView : UserControl
         if (NvClockRow.Visibility == Visibility.Visible)
             lines.Add("• Max GPU clock: " + (clock > 0 ? $"{clock} MHz" : "no limit") + (clock != S.GpuMaxClock ? " (wakes the NVIDIA GPU once)" : ""));
         if (SkinDialog.Show(Window.GetWindow(this), "Change the GPU limits?\n\n" + string.Join("\n", lines) +
-                "\n\nPC Optimizer applies them again after a restart and after every fan-mode change. \"Undo all speed limits\" puts the laptop's defaults back.",
+                "\n\nFusionDeck applies them again after a restart and after every fan-mode change. \"Undo all speed limits\" puts the laptop's defaults back.",
                 "GPU limits", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         GpuApplyBtn.IsEnabled = false;
         try

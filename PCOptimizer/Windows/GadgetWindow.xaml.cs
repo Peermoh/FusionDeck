@@ -41,7 +41,7 @@ public partial class GadgetWindow : Window
         if (_skin != SkinService.Current)
             Resources = SkinService.BuildResources(_skin, AppSettings.Current.Theme, AppSettings.Current.Accent);
         InitializeComponent();
-        TitleText.Text = SkinService.Case(_skin, "PC Optimizer");
+        TitleText.Text = SkinService.Case(_skin, "FusionDeck");
         TabPass.ToolTip = $"Pass clicks through. Restore with {AppSettings.Current.HotkeyClickThrough} or the tray menu.";
         var s = AppSettings.Current;
         if (s.GadgetLeft != -1 && s.GadgetTop != -1 && new Rect(SystemParameters.VirtualScreenLeft,SystemParameters.VirtualScreenTop,SystemParameters.VirtualScreenWidth,SystemParameters.VirtualScreenHeight).Contains(s.GadgetLeft, s.GadgetTop))
@@ -375,7 +375,7 @@ public partial class GadgetWindow : Window
         Frame.Padding = compact ? new Thickness(10, 6, 16, 6) : new Thickness(12, 10, 12, 10);
         Chips.MaxWidth = compact ? Math.Max(100, Math.Min(840, (IsLoaded ? ScreenArea() : SystemParameters.WorkArea).Width / Sc - 145)) : double.PositiveInfinity;
         Frame.Width = compact ? double.NaN : FullWidth;
-        TitleText.Text = FullWidth < 225 ? "" : FullWidth < 265 ? "PC" : SkinService.Case(_skin, "PC Optimizer");
+        TitleText.Text = FullWidth < 225 ? "" : FullWidth < 265 ? "FD" : SkinService.Case(_skin, "FusionDeck");
         ShowScale(Sc);
         Frame.CornerRadius = new CornerRadius(Radius);
         SizeToContent = SizeToContent.WidthAndHeight;
@@ -649,7 +649,7 @@ public partial class GadgetWindow : Window
         m.Items.Add(Collapsed ? Item("Bring back from the edge", "", Expand) : Item("Slide to the screen edge", "", () => Collapse()));
         m.Items.Add(Item("Click-through", "", () => App.Instance.SetGadgetClickThrough(true)));
         m.Items.Add(Item("Hide gadget", "", () => App.Instance.SetGadgetVisible(false)));
-        m.Items.Add(Item("Open PC Optimizer", "", App.Instance.ShowMainWindow));
+        m.Items.Add(Item("Open FusionDeck", "", App.Instance.ShowMainWindow));
         return m;
     }
 

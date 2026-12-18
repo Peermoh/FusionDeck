@@ -201,16 +201,16 @@
       <!-- right-click menu -->
       <DockPanel x:Name="PCtx" Visibility="Collapsed">
         <StackPanel DockPanel.Dock="Top">
-          <Expander Header="PC Optimizer in the right-click menu" IsExpanded="True">
+          <Expander Header="FusionDeck in the right-click menu" IsExpanded="True">
             <StackPanel>
               <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,6"
-                         Text="Adds a &quot;PC Optimizer&quot; submenu with the actions you tick. Anything that deletes, blocks or changes something still asks you first. It's only for your Windows account and can be removed again in one click."/>
-              <CheckBox x:Name="ShellOn" Content="Add a &quot;PC Optimizer&quot; menu when I right-click" FontWeight="SemiBold" Margin="0,0,0,6" Click="ShellOn_Click"/>
+                         Text="Adds a &quot;FusionDeck&quot; submenu with the actions you tick. Anything that deletes, blocks or changes something still asks you first. It's only for your Windows account and can be removed again in one click."/>
+              <CheckBox x:Name="ShellOn" Content="Add a &quot;FusionDeck&quot; menu when I right-click" FontWeight="SemiBold" Margin="0,0,0,6" Click="ShellOn_Click"/>
               <WrapPanel x:Name="ShellItems" Margin="18,0,0,4"/>
               <WrapPanel>
                 <Button x:Name="ShellApplyBtn" Content="Save menu" h:Icon.Glyph="&#xE74E;" Style="{StaticResource Primary}" Click="ShellApply_Click"/>
                 <CheckBox x:Name="ClassicMenu" Content="Classic right-click menu (Windows 11)" VerticalAlignment="Center" Margin="6,0,10,6" Click="ClassicMenu_Click"
-                          ToolTip="Shows the full menu straight away, instead of Windows 11's short menu + &quot;Show more options&quot;. Most app entries, and the PC Optimizer menu, are only in the full one."/>
+                          ToolTip="Shows the full menu straight away, instead of Windows 11's short menu + &quot;Show more options&quot;. Most app entries, and the FusionDeck menu, are only in the full one."/>
                 <Button Content="Restart Explorer" h:Icon.Glyph="&#xE72C;" Click="RestartExplorer_Click"
                         ToolTip="Closes and reopens the taskbar and folder windows so menu changes show at once. Nothing is lost."/>
               </WrapPanel>

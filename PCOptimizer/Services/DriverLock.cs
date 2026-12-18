@@ -19,7 +19,7 @@ public static class DriverLock
     private const string Prefix = "PCOptimizer";
     private static AppSettings S => AppSettings.Current;
 
-    /// <summary>The hardware IDs PC Optimizer has blocked (empty = off).</summary>
+    /// <summary>The hardware IDs FusionDeck has blocked (empty = off).</summary>
     public static List<string> LockedIds()
     {
         var list = new List<string>();
@@ -84,7 +84,7 @@ public static class DriverLock
         catch (Exception ex) { ActivityLog.Add("Drivers", "Keep driver off: " + ex.Message); }
     }
 
-    /// <summary>For the guided installer: lift the block for the duration of an install PC Optimizer does itself, then put it back.</summary>
+    /// <summary>For the guided installer: lift the block for the duration of an install FusionDeck does itself, then put it back.</summary>
     public static async Task<T> WithoutLockAsync<T>(Func<Task<T>> install)
     {
         var ids = LockedIds();

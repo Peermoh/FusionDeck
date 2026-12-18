@@ -27,7 +27,7 @@ public static class DesignCheck
         if (Directory.Exists(root)) Directory.Delete(root, true);
         Directory.CreateDirectory(root);
         var report = new StringBuilder();
-        report.AppendLine($"PC Optimizer {typeof(App).Assembly.GetName().Version} design check – {DateTime.Now:g}");
+        report.AppendLine($"FusionDeck {typeof(App).Assembly.GetName().Version} design check – {DateTime.Now:g}");
         report.AppendLine($"Window {w.ActualWidth:0}×{w.ActualHeight:0}, DPI scale {VisualTreeHelper.GetDpi(w).DpiScaleX:0.##}, skin in use: {SkinService.Current.Name}");
         report.AppendLine("Rule: text needs 4.5:1 contrast (3:1 for 18 px+ or bold 14 px+).\n");
 

@@ -1,6 +1,6 @@
-// PC Optimizer Passwords – background part.
+// FusionDeck Passwords – background part.
 // Gets the sign-ins content.js notices, decides when a login worked, and saves new or changed passwords in
-// PC Optimizer's vault (automatically with an Undo, or after asking – see the extension's popup).
+// FusionDeck's vault (automatically with an Undo, or after asking – see the extension's popup).
 "use strict";
 const api = globalThis.browser ?? globalThis.chrome;
 const HOST = "com.pcoptimizer.vault";
@@ -47,11 +47,11 @@ async function prompt(tabId, kind, p, extra = {}) {
   await set("b" + tabId, Object.assign({ token, p, at: Date.now() }, extra));
   const who = (p.username || "(no username)") + " · " + p.site;
   const bars = {
-    ask:     { text: "Save this login in PC Optimizer?", actions: [{ label: "Save", action: "save", primary: true }, { label: "Not now", action: "close" }, { label: "Never for this site", action: "never" }] },
-    askUpd:  { text: "Update the saved password in PC Optimizer?", actions: [{ label: "Update", action: "save", primary: true }, { label: "Not now", action: "close" }, { label: "Never for this site", action: "never" }] },
-    locked:  { text: "Save this login? PC Optimizer's passwords are locked.", actions: [{ label: "Unlock & save", action: "unlock", primary: true }, { label: "Not now", action: "close" }, { label: "Never for this site", action: "never" }] },
-    added:   { text: "Login saved in PC Optimizer", actions: [{ label: "Undo", action: "undo" }, { label: "OK", action: "close", primary: true }], timeout: 10000 },
-    updated: { text: "Password updated in PC Optimizer (the old one is kept under Previous passwords)", actions: [{ label: "Undo", action: "undo" }, { label: "OK", action: "close", primary: true }], timeout: 12000 },
+    ask:     { text: "Save this login in FusionDeck?", actions: [{ label: "Save", action: "save", primary: true }, { label: "Not now", action: "close" }, { label: "Never for this site", action: "never" }] },
+    askUpd:  { text: "Update the saved password in FusionDeck?", actions: [{ label: "Update", action: "save", primary: true }, { label: "Not now", action: "close" }, { label: "Never for this site", action: "never" }] },
+    locked:  { text: "Save this login? FusionDeck's passwords are locked.", actions: [{ label: "Unlock & save", action: "unlock", primary: true }, { label: "Not now", action: "close" }, { label: "Never for this site", action: "never" }] },
+    added:   { text: "Login saved in FusionDeck", actions: [{ label: "Undo", action: "undo" }, { label: "OK", action: "close", primary: true }], timeout: 10000 },
+    updated: { text: "Password updated in FusionDeck (the old one is kept under Previous passwords)", actions: [{ label: "Undo", action: "undo" }, { label: "OK", action: "close", primary: true }], timeout: 12000 },
     error:   { text: "Couldn't save the login: " + (extra.message || ""), actions: [{ label: "OK", action: "close" }] },
   };
   await sendBar(tabId, Object.assign({ token, sub: who, timeout: 30000 }, bars[kind]));
@@ -76,7 +76,7 @@ async function finish(tabId) {
   const r = await native({ cmd: "check", url: p.url, username: p.username, password: p.password });
   if (!r.ok) {
     if (r.error === "locked") return prompt(tabId, "locked", p);
-    return; // not connected to PC Optimizer, or it isn't running
+    return; // not connected to FusionDeck, or it isn't running
   }
   if (r.state === "same") return;
   if (mode === "ask") return prompt(tabId, r.state === "changed" ? "askUpd" : "ask", p);

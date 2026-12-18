@@ -193,7 +193,7 @@ public static class ThermalGuard
     private static async Task RestoreAfterCrashAsync()
     {
         if (AppSettings.Current.GuardCpuOriginal.Length == 0) return;
-        try { await RestoreCpuAsync(); ActivityLog.Add("Fans", "Restored the CPU settings the temperature guard had limited before PC Optimizer closed"); }
+        try { await RestoreCpuAsync(); ActivityLog.Add("Fans", "Restored the CPU settings the temperature guard had limited before FusionDeck closed"); }
         catch (Exception ex) { ActivityLog.Add("Fans", ex.Message); }
     }
 
@@ -300,7 +300,7 @@ public static class FanSettings
     public static string MethodName(string m) => m switch
     {
         "bios" => "BIOS fan curve",
-        "direct" => "Direct control (PC Optimizer drives the fans)",
+        "direct" => "Direct control (FusionDeck drives the fans)",
         _ => "Fan modes only (Silent / Balanced / Turbo)",
     };
 

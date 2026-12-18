@@ -22,7 +22,7 @@ public static class AutoStart
         var xml = $"""
             <?xml version="1.0" encoding="UTF-16"?>
             <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
-              <RegistrationInfo><Description>Starts PC Optimizer in the tray at sign-in.</Description></RegistrationInfo>
+              <RegistrationInfo><Description>Starts FusionDeck in the tray at sign-in.</Description></RegistrationInfo>
               <Triggers>
                 <LogonTrigger><Enabled>true</Enabled><UserId>{System.Security.SecurityElement.Escape(user)}</UserId><Delay>PT10S</Delay></LogonTrigger>
               </Triggers>
@@ -56,7 +56,7 @@ public static class AutoStart
         try { File.Delete(file); } catch { }
         bool ok = r.ExitCode == 0;
         ActivityLog.Add("Settings", ok ? "Start with Windows: on" : "Start with Windows failed: " + r.Output);
-        return (ok, ok ? "PC Optimizer will start in the tray when you sign in." : r.Output);
+        return (ok, ok ? "FusionDeck will start in the tray when you sign in." : r.Output);
     }
 
     public static async Task<bool> DisableAsync()

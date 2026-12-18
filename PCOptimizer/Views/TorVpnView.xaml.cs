@@ -289,7 +289,7 @@ public partial class TorVpnView : UserControl
                     "• add a virtual network adapter \"" + TorService.TunName + "\" and route all internet traffic into it\n" +
                     "• point every network adapter's DNS at Tor (your current DNS settings are saved first)\n" +
                     "• block UDP (games, voice/video calls) – Tor can't carry it\n\n" +
-                    "Everything is put back on Stop, when PC Optimizer closes, or by its watchdog if it crashes. Continue?",
+                    "Everything is put back on Stop, when FusionDeck closes, or by its watchdog if it crashes. Continue?",
                     "Tor – whole PC", MessageBoxButton.OKCancel, MessageBoxImage.Information) != MessageBoxResult.OK) return;
         }
         // if a stop is still finishing, starting waits for it – say so instead of looking stuck
@@ -467,7 +467,7 @@ public partial class TorVpnView : UserControl
     private async void WgRemove_Click(object s, RoutedEventArgs e)
     {
         if (PickWg() is not { } t) return;
-        if (SkinDialog.Show(Window.GetWindow(this), $"Remove the tunnel \"{t.Name}\" from PC Optimizer (and disconnect it)? You'd need the .conf file again to re-add it.",
+        if (SkinDialog.Show(Window.GetWindow(this), $"Remove the tunnel \"{t.Name}\" from FusionDeck (and disconnect it)? You'd need the .conf file again to re-add it.",
                 "WireGuard", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         WgNote.Text = await WireGuardService.RemoveAsync(t.Name);
         await RefreshAllKeep();
@@ -553,7 +553,7 @@ public partial class TorVpnView : UserControl
         var w = Window.GetWindow(this);
         if (SkinDialog.Show(w,
                 "Make a free WireGuard tunnel with Cloudflare WARP?\n\n" +
-                "• PC Optimizer makes a key pair on this PC and registers it with Cloudflare as an anonymous WARP device (no account, no email).\n" +
+                "• FusionDeck makes a key pair on this PC and registers it with Cloudflare as an anonymous WARP device (no account, no email).\n" +
                 "• You get a ready config: all traffic and DNS through the tunnel, MTU 1280, keep-alive 25 s.\n" +
                 "• Good for: encryption on public Wi-Fi, hiding what you do from your provider, bypassing simple blocks.\n" +
                 "• Not for: anonymity or changing country – sites see a Cloudflare address near you.\n\n" +
@@ -594,7 +594,7 @@ public partial class TorVpnView : UserControl
             WgNote.Text = $"Config saved to {dlg.FileName}. Install WireGuard, then Import it.";
             return;
         }
-        // written to PC Optimizer's own folder (only you and admins can read it), imported, then the copy is deleted
+        // written to FusionDeck's own folder (only you and admins can read it), imported, then the copy is deleted
         var tmp = System.IO.Path.Combine(WireGuardService.ConfDir, "new");
         System.IO.Directory.CreateDirectory(tmp);
         var path = System.IO.Path.Combine(tmp, name + ".conf");

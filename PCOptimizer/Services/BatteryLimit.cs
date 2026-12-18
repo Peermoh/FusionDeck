@@ -6,7 +6,7 @@ namespace PCOptimizer.Services;
 /// <summary>
 /// ASUS battery charge limit ("Battery Health Charging" in MyASUS): the laptop stops charging at the chosen %.
 /// Set through ASUS's ATKACPI driver (setting 0x00120057, as G-Helper does), with ASUS's WMI class
-/// AsusAtkWmi_WMNB as a fallback – the same setting MyASUS changes. Some ASUS laptops forget it after a restart or sleep, so PC Optimizer sets it again
+/// AsusAtkWmi_WMNB as a fallback – the same setting MyASUS changes. Some ASUS laptops forget it after a restart or sleep, so FusionDeck sets it again
 /// when it starts and when the PC wakes up.
 /// </summary>
 public static class BatteryLimit

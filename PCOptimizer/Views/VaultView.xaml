@@ -7,7 +7,7 @@
     <StackPanel DockPanel.Dock="Top">
       <c:PageHeader Glyph="&#xE72E;" Title="Vault"/>
       <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,14"
-                 Text="Hide files and folders: they are encrypted with AES-256 and removed from their place, so they can't be seen or opened – even when PC Optimizer isn't running – until you restore them here."/>
+                 Text="Hide files and folders: they are encrypted with AES-256 and removed from their place, so they can't be seen or opened – even when FusionDeck isn't running – until you restore them here."/>
     </StackPanel>
 
     <Grid>
@@ -30,7 +30,7 @@
 
           <TextBlock Text="Already have a vault? (e.g. after reinstalling Windows)" Style="{StaticResource H2}" Margin="0,18,0,4"/>
           <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,8"
-                     Text="Point PC Optimizer at your existing vault or a USB backup, then unlock it with your password or recovery key."/>
+                     Text="Point FusionDeck at your existing vault or a USB backup, then unlock it with your password or recovery key."/>
           <WrapPanel>
             <Button Content="Find my vault" Click="Find_Click"/>
             <Button Content="Browse for vault or backup…" Click="Browse_Click"/>
@@ -79,7 +79,7 @@
                          ToolTip="Visible like normal files – still encrypted, with random names, so nothing can be read without the password."/>
             <Button Content="Open vault folder" h:Icon.Glyph="&#xE838;" Click="OpenVaultFolder_Click" Margin="0,0,18,0"/>
             <CheckBox x:Name="DeleteLockBox" Content="Delete lock" Click="FileOptions_Click"
-                      ToolTip="Windows refuses to delete or overwrite the vault's files (NTFS drives). PC Optimizer lifts it only for its own changes."/>
+                      ToolTip="Windows refuses to delete or overwrite the vault's files (NTFS drives). FusionDeck lifts it only for its own changes."/>
           </WrapPanel>
           <TextBlock x:Name="BackupNote" Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,4"/>
           <Border x:Name="OldFilePanel" Style="{StaticResource Card}" Visibility="Collapsed" Margin="0,0,0,6">

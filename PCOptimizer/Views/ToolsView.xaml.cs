@@ -139,7 +139,7 @@ public partial class ToolsView : UserControl
         var chosen = _appFiles.Where(f => f.IsSelected && f.CanRemove).ToList();
         if (chosen.Count == 0) { Status.Text = "Tick the leftovers to remove first."; return; }
         if (SkinDialog.Show(Window.GetWindow(this), "Remove these leftovers?\n\n• " + string.Join("\n• ", chosen.Select(f => f.Path)) +
-                "\n\nFolders and shortcuts go to the Recycle Bin. Registry keys are saved to a .reg backup in PC Optimizer's Backups folder first.", "Leftovers", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+                "\n\nFolders and shortcuts go to the Recycle Bin. Registry keys are saved to a .reg backup in FusionDeck's Backups folder first.", "Leftovers", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         var errors = await Task.Run(() => chosen.Select(f => f.Kind switch
         {
             "Registry" => ToolsService.RemoveRegistryKey(f.Path),
@@ -448,7 +448,7 @@ public partial class ToolsView : UserControl
         ClassicMenu.Visibility = RightClickMenu.IsWindows11 ? Visibility.Visible : Visibility.Collapsed;
         ClassicMenu.IsChecked = RightClickMenu.ClassicMenu;
         ShellNote.Text = RightClickMenu.IsWindows11 && !RightClickMenu.ClassicMenu
-            ? "Windows 11 note: Windows only lets Store-packaged apps into its short menu, so the PC Optimizer menu is under \"Show more options\" (or Shift + right-click). Tick \"Classic right-click menu\" to always get the full menu."
+            ? "Windows 11 note: Windows only lets Store-packaged apps into its short menu, so the FusionDeck menu is under \"Show more options\" (or Shift + right-click). Tick \"Classic right-click menu\" to always get the full menu."
             : "";
     }
 

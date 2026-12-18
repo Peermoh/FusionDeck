@@ -7,7 +7,7 @@
     <StackPanel DockPanel.Dock="Top">
       <c:PageHeader Glyph="&#xE81C;" Title="Activity Log"/>
       <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,14"
-                 Text="Everything PC Optimizer has done. Also saved to %LocalAppData%\PCOptimizer\activity.log"/>
+                 Text="Everything FusionDeck has done. Also saved to %LocalAppData%\PCOptimizer\activity.log"/>
     </StackPanel>
     <Border Style="{StaticResource Card}" Padding="8">
       <ListBox x:Name="List">

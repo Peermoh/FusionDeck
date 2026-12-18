@@ -10,10 +10,12 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
-    <AssemblyName>PCOptimizer</AssemblyName>
+    <AssemblyName>FusionDeck</AssemblyName>
+    <AssemblyTitle>FusionDeck</AssemblyTitle>
+    <Company>FusionDeck</Company>
     <RootNamespace>PCOptimizer</RootNamespace>
-    <Version>2.48.0</Version>
-    <Product>PC Optimizer</Product>
+    <Version>2.49.1</Version>
+    <Product>FusionDeck</Product>
     <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
   </PropertyGroup>
   <ItemGroup>

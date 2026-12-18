@@ -8,7 +8,7 @@ using Forms = System.Windows.Forms;
 
 namespace PCOptimizer;
 
-/// <summary>Requests from the "PC Optimizer" right-click menu (see <see cref="ShellMenu"/>).</summary>
+/// <summary>Requests from the "FusionDeck" right-click menu (see <see cref="ShellMenu"/>).</summary>
 public partial class App
 {
     private readonly Dictionary<string, List<string>> _ctxPending = new();
@@ -40,11 +40,11 @@ public partial class App
         foreach (var (action, paths) in batch)
         {
             try { await RunCtx(action, paths); }
-            catch (Exception ex) { Notify("PC Optimizer", $"{action}: {ex.Message}", true); ActivityLog.Add("Context menu", $"{action}: {ex.Message}"); }
+            catch (Exception ex) { Notify("FusionDeck", $"{action}: {ex.Message}", true); ActivityLog.Add("Context menu", $"{action}: {ex.Message}"); }
         }
     }
 
-    /// <summary>A window to own message boxes, so they appear in front of Explorer even when PC Optimizer is in the tray.</summary>
+    /// <summary>A window to own message boxes, so they appear in front of Explorer even when FusionDeck is in the tray.</summary>
     private static Window Front()
     {
         var w = new Window
@@ -76,7 +76,7 @@ public partial class App
                 var files = paths.Where(File.Exists).ToList();
                 if (files.Count == 0) { Notify("Shred", "Only files can be shredded (not folders)."); return; }
                 if (Ask($"Shred {files.Count} file(s)?\n\n{Names(files)}\n\nEach file is overwritten with random data and deleted. It does NOT go to the Recycle Bin and can't be recovered.",
-                        "Shred – PC Optimizer", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+                        "Shred – FusionDeck", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
                 var results = await Task.Run(() => files.Select(PrivacyService.Shred).ToList());
                 int ok = results.Count(r => r.StartsWith("Shredded"));
                 Notify("Shred", ok == files.Count ? $"Shredded {ok} file(s)." : $"Shredded {ok} of {files.Count}. {results.FirstOrDefault(r => !r.StartsWith("Shredded"))}", ok != files.Count);
@@ -87,7 +87,7 @@ public partial class App
                 if (paths.Count == 0) return;
                 if (!VaultService.Exists)
                 {
-                    if (Ask("You don't have a vault yet. Open PC Optimizer to create one?", "Vault") == MessageBoxResult.Yes) { ShowMainWindow(); Jump.To(FeatureIndex.ByTitle("Vault") ?? FeatureIndex.All[0]); }
+                    if (Ask("You don't have a vault yet. Open FusionDeck to create one?", "Vault") == MessageBoxResult.Yes) { ShowMainWindow(); Jump.To(FeatureIndex.ByTitle("Vault") ?? FeatureIndex.All[0]); }
                     return;
                 }
                 bool unlockedHere = false;
@@ -115,7 +115,7 @@ public partial class App
                 foreach (var f in paths.Where(File.Exists).Take(10))
                 {
                     var hash = await Task.Run(() => ShellMenu.Sha256(f));
-                    if (Ask($"{Path.GetFileName(f)}\n{Format.Bytes(new FileInfo(f).Length)}\n\nSHA-256:\n{hash}\n\nCopy the hash to the clipboard?", "File hash – PC Optimizer",
+                    if (Ask($"{Path.GetFileName(f)}\n{Format.Bytes(new FileInfo(f).Length)}\n\nSHA-256:\n{hash}\n\nCopy the hash to the clipboard?", "File hash – FusionDeck",
                             MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes)
                         try { Clipboard.SetText(hash); } catch { }
                 }
@@ -143,7 +143,7 @@ public partial class App
                 var exes = paths.Where(p => File.Exists(p) && p.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)).ToList();
                 if (exes.Count == 0) return;
                 if (Ask($"{(allow ? "Allow" : "Block")} internet access for:\n\n{Names(exes)}\n\n{(allow ? "It will be able to connect again." : "It won't be able to connect to the internet or the local network until you allow it again (App Firewall page or this menu).")}",
-                        "App Firewall – PC Optimizer") != MessageBoxResult.Yes) return;
+                        "App Firewall – FusionDeck") != MessageBoxResult.Yes) return;
                 int ok = 0;
                 foreach (var exe in exes)
                 {
@@ -165,7 +165,7 @@ public partial class App
                 await Task.Run(() => cats.ForEach(JunkCleaner.Scan));
                 long size = cats.Sum(c => c.SizeBytes);
                 if (size == 0) { Notify("Quick clean", "Nothing to clean."); return; }
-                if (Ask($"Quick clean will delete {Format.Bytes(size)} of temporary files and caches.\nContinue?", "Quick clean – PC Optimizer") != MessageBoxResult.Yes) return;
+                if (Ask($"Quick clean will delete {Format.Bytes(size)} of temporary files and caches.\nContinue?", "Quick clean – FusionDeck") != MessageBoxResult.Yes) return;
                 var freed = (await Task.Run(() => cats.Select(JunkCleaner.Clean).ToList())).Sum(r => r.BytesFreed);
                 ActivityLog.Add("Context menu", $"Quick clean freed {Format.Bytes(freed)}");
                 Notify("Quick clean", $"Freed {Format.Bytes(freed)}.");
@@ -173,13 +173,13 @@ public partial class App
             }
             case "dns":
                 await NetworkService.FlushDnsAsync();
-                Notify("PC Optimizer", "DNS cache flushed.");
+                Notify("FusionDeck", "DNS cache flushed.");
                 break;
             case "gadget":
                 SetGadgetVisible(!GadgetVisible);
                 break;
             case "explorer":
-                Notify("PC Optimizer", await RightClickMenu.RestartExplorerAsync());
+                Notify("FusionDeck", await RightClickMenu.RestartExplorerAsync());
                 break;
         }
     }

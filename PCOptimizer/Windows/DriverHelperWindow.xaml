@@ -8,7 +8,7 @@
     <StackPanel Margin="20">
       <TextBlock Text="Install an older ASUS System Control Interface driver" Style="{StaticResource H1}"/>
       <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,4,0,12"
-                 Text="Direct fan control is reported to work only with driver 3.1.38.0 – from 3.1.41 on, ASUS hides the fans from it. This helper installs an older driver you downloaded yourself, safely: it checks the package, makes a restore point, saves a copy of your current driver, then installs and re-checks. PC Optimizer never downloads drivers."/>
+                 Text="Direct fan control is reported to work only with driver 3.1.38.0 – from 3.1.41 on, ASUS hides the fans from it. This helper installs an older driver you downloaded yourself, safely: it checks the package, makes a restore point, saves a copy of your current driver, then installs and re-checks. FusionDeck never downloads drivers."/>
 
       <Border Style="{StaticResource Card}" Margin="0,0,0,12">
         <StackPanel>
@@ -33,7 +33,7 @@
 
       <Border Style="{StaticResource Card}" Margin="0,0,0,12">
         <StackPanel>
-          <TextBlock Text="2 · Choose it and let PC Optimizer check it" Style="{StaticResource H2}"/>
+          <TextBlock Text="2 · Choose it and let FusionDeck check it" Style="{StaticResource H2}"/>
           <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
                      Text="Pick the .cab, .zip, or .inf file – or the folder you extracted. Checking changes nothing on your PC."/>
           <WrapPanel>
@@ -59,7 +59,7 @@
         <StackPanel>
           <TextBlock Text="Undo" Style="{StaticResource H2}"/>
           <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
-                     Text="Any one of these puts your previous driver back. If Windows won't start properly: hold Shift while clicking Restart → Troubleshoot → Advanced options → System Restore, and pick the 'PC Optimizer' point."/>
+                     Text="Any one of these puts your previous driver back. If Windows won't start properly: hold Shift while clicking Restart → Troubleshoot → Advanced options → System Restore, and pick the 'FusionDeck' point."/>
           <WrapPanel>
             <Button x:Name="UndoBtn" Content="Put back my previous driver" h:Icon.Glyph="&#xE7A7;" Click="Undo_Click"/>
             <Button Content="Open Device Manager" h:Icon.Glyph="&#xE7F4;" Click="DevMgr_Click"/>

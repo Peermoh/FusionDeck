@@ -2,7 +2,7 @@
 
 # FusionDeck
 
-**Version 1.4.0** · [Build from source](#build-from-source) · [What’s new](PCOptimizer/README.md)
+**Version 1.4.0** · [Download for Windows x64](https://github.com/Peermoh/FusionDeck/releases/download/v1.4.0/FusionDeck-1.4.0-app.zip) · [Source ZIP](https://github.com/Peermoh/FusionDeck/releases/download/v1.4.0/FusionDeck-1.4.0-source.zip) · [Build from source](#build-from-source) · [What’s new](PCOptimizer/README.md)
 
 **Review duplicate files, track battery health and see which apps use your connection on Windows.** FusionDeck brings these tools into one desktop app, with a small monitoring gadget for when you want the main window out of the way.
 
@@ -58,7 +58,16 @@ Exit the old version from the tray before launching FusionDeck. Keep your existi
 
 ## Install on Windows
 
-For version **1.4.0** on Windows x64, [build from source](#build-from-source) and open `publish\FusionDeck.exe`. The app requests administrator access for system controls. Check the version in **Settings → About FusionDeck**.
+1. Download [FusionDeck-1.4.0-app.zip](https://github.com/Peermoh/FusionDeck/releases/download/v1.4.0/FusionDeck-1.4.0-app.zip) for 64-bit Windows. The app includes the .NET runtime.
+2. From your download folder, run `Get-FileHash -Algorithm SHA256 .\FusionDeck-1.4.0-app.zip` in PowerShell. Compare the result with the SHA-256 below.
+3. Exit the previous version from the tray. Choose **Extract All** and select a new folder.
+4. Run **FusionDeck.exe**. The app is unsigned and requests administrator access. Only proceed if you trust the source.
+
+**App ZIP SHA-256**
+
+```text
+D808D551FE53757B4D641CA2DB5A62D9A3FC2865C865E54F23CC1CAE683642EB
+```
 
 > **First launch:** Smart Scan, startup monitoring and App Firewall are enabled by default on a fresh profile. New network requests can be held for your decision and blocked if unanswered. Review **App Firewall** before leaving the app running unattended. Weekly large-file and duplicate scans are off by default.
 

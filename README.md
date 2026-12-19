@@ -2,55 +2,53 @@
 
 # FusionDeck
 
-**Source on main · 1.4.0** — [Everyday, Gaming and Expert dashboards](PCOptimizer/README.md). The installation steps and checksum below refer to the earlier 2.49.1 package. To try 1.4.0, [build from source](#build-from-source).
+**Version 1.4.0** · [Build from source](#build-from-source) · [What’s new](PCOptimizer/README.md)
 
 **Review duplicate files, track battery health and see which apps use your connection on Windows.** FusionDeck brings these tools into one desktop app, with a small monitoring gadget for when you want the main window out of the way.
 
-[Download for Windows x64](https://github.com/Peermoh/FusionDeck/releases/latest) · [Install](#install-on-windows) · [Build from source](#build-from-source) · [Report a bug](https://github.com/Peermoh/FusionDeck/issues/new/choose)
+[Install](#install-on-windows) · [Build from source](#build-from-source) · [Report a bug](https://github.com/Peermoh/FusionDeck/issues/new/choose)
 
-## 📸 Screenshot tour
+## Screenshot tour
 
-These screenshots use sample readings and files. Available sensors and controls depend on your PC.
+Each dashboard remembers its own widget order. Switching views leaves your power plan unchanged. These screenshots use sample readings. Available sensors vary by PC.
 
-### 🩺 Dashboard
+### Everyday
 
-Check CPU load and temperature together. If the health score needs attention, choose **View report** to see what Smart Scan found before making changes.
+Check CPU load, memory, storage and temperature at a glance. Open **Startup apps** to review what runs at sign-in.
 
-![Dashboard with CPU load, system health and temperature gauges above CPU and memory charts](docs/dashboard.png)
+![Everyday dashboard with four live charts and a system health summary](docs/dashboard.png)
 
 <details>
-<summary>🌐 <strong>Live app traffic</strong> · Which app is using my connection?</summary>
+<summary><strong>Gaming</strong> · Frame rate and GPU load</summary>
 
-Open **Network → Live app traffic** and start the monitor. The graph follows the process you select. **Top 8 active processes** compares live speeds below it without switching the graph. The monitor samples TCP connections and can miss short transfers, UDP and QUIC.
+Compare frame rate with GPU load, temperature and CPU load. Open **Game history** to review a recorded session.
 
-![Download and upload speeds for a sample browser process, with live speeds for three apps](docs/traffic.png)
+![Gaming dashboard with frame rate monitoring and game shortcuts](docs/gaming.png)
 
 </details>
 
 <details>
-<summary>🎮 <strong>Game history</strong> and 🔋 <strong>Battery history</strong> · How does performance change over time?</summary>
+<summary><strong>Expert</strong> · Detailed monitoring and recent activity</summary>
 
-In **Performance → Game history**, pick a recorded session to spot drops in frames per second. Under **Battery history**, the blue line shows charge and the orange line shows estimated battery health. Choose **Export CSV** to compare readings in a spreadsheet.
+Use the performance timeline, app traffic and crash reports to investigate a slowdown.
 
-![Frame rate over a sample gaming session and seven days of battery charge and health readings](docs/history.png)
-
-</details>
-
-<details>
-<summary>⚙️ <strong>Windows tweaks</strong> · What will a setting change?</summary>
-
-Open **Performance → Windows tweaks** and choose a setting to read its current value and trade-offs. For example, **Game Mode** changes how Windows prioritizes a recognized game. **Undo** restores the saved preference after a change.
-
-![Windows tweaks with Game Mode selected and per-app graphics preferences below](docs/tweaks.png)
+![Expert dashboard with six live metrics and recent activity](docs/expert.png)
 
 </details>
 
 <details>
-<summary>📂 <strong>Duplicate files</strong> · Which copy should I keep?</summary>
+<summary><strong>PC diagnostics</strong> · Which apps are busy?</summary>
 
-Open **Disk & Tools → Duplicate files**. Compare the folder paths and dates in each group. Every file starts marked **Keep**. Use **Show in folder** before marking an extra copy for removal.
+Choose **Diagnose PC** during a slowdown. Compare the processes using CPU, memory, disk and network resources during the check.
 
-![Duplicate review with sample files grouped by matching contents and each copy marked Keep](docs/duplicate-review.png)
+![PC diagnostics with resource readings grouped by process](docs/diagnostics.png)
+
+</details>
+
+<details>
+<summary><strong>Appearance</strong> · Preview the look of FusionDeck</summary>
+
+![FusionDeck appearance controls and preview](docs/appearance.png)
 
 </details>
 
@@ -60,23 +58,7 @@ Exit the old version from the tray before launching FusionDeck. Keep your existi
 
 ## Install on Windows
 
-1. Open [Releases](https://github.com/Peermoh/FusionDeck/releases). Under **Assets**, download **FusionDeck-2.49.1-app.zip** for 64-bit Intel or AMD Windows. The source archives are for developers.
-2. Verify the ZIP before opening it. In PowerShell, from your download folder, run the command below and compare the result with the published hash.
-3. Right-click the ZIP, select **Extract All** and choose a permanent folder. The app includes its .NET runtime.
-4. Open **FusionDeck.exe**. It requests administrator access for system controls. **This build is unsigned.** Only proceed if you trust the source. If Windows blocks it, leave protections enabled.
-5. Check **Settings → About FusionDeck** for version **2.49.1** and the running file path. You can create a desktop shortcut there.
-
-```powershell
-Get-FileHash -Algorithm SHA256 .\FusionDeck-2.49.1-app.zip
-```
-
-Expected SHA-256 for the 2.49.1 app ZIP
-
-```text
-e28b5203b4b7a81d6fd3973142195fc2576e6065bd5dfb55d3ce4a7605ff3466
-```
-
-A matching hash confirms that the bytes match this release. It does not authenticate the publisher.
+For version **1.4.0** on Windows x64, [build from source](#build-from-source) and open `publish\FusionDeck.exe`. The app requests administrator access for system controls. Check the version in **Settings → About FusionDeck**.
 
 > **First launch:** Smart Scan, startup monitoring and App Firewall are enabled by default on a fresh profile. New network requests can be held for your decision and blocked if unanswered. Review **App Firewall** before leaving the app running unattended. Weekly large-file and duplicate scans are off by default.
 
@@ -87,7 +69,7 @@ Pulse is the default icon. To use Prism on a desktop shortcut, extract the app Z
 ## Try it with two copies of a file
 
 1. Make a test folder with two copies of a photo larger than 1 MB.
-2. Open **Disk & Tools → Duplicate files → Folder**. Select that folder, choose **1 MB** and click **Scan**.
+2. Open **Maintenance → Duplicate files → Folder**. Select that folder, choose **1 MB** and click **Scan**.
 3. Compare the paths and dates in the matching set. Use **Show in folder** to check the location. No copy is selected automatically.
 4. To try the review screen, mark one copy and choose **Review removal**. Cancel to leave both copies untouched. Confirmed removals go to the Recycle Bin.
 
@@ -97,12 +79,12 @@ Automatic review is optional under **Settings → General**. It waits at least t
 
 | Goal | Open | What to expect |
 |---|---|---|
-| Identify large files | Disk & Tools → Large files | Pick a drive or folder and review up to 200 results by size. |
+| Identify large files | Maintenance → Large files | Pick a drive or folder and review up to 200 results by size. |
 | Compare power settings | Performance → Power plan | See the active plan and review a change before applying it. |
 | Track a game or battery | Performance → Game history or Battery history | Review recorded sessions and export history. Battery samples accumulate while the app runs. |
-| See network use | Network → Live app traffic | Choose a process for the graph and bars. Switch live speeds to Top 8 to compare active processes. |
+| See network use | Network → Live app traffic | Start the monitor to compare TCP transfers by process. Short connections, UDP and QUIC may be missed. |
 | Limit background transfers | Network → App bandwidth | Apply Windows upload caps or opt into the download driver. |
-| Check drivers | System Info → Driver updates | Review offers from the checked catalogs. Coverage varies by device. |
+| Check drivers | Hardware → Driver Updates | Review offers from the checked catalogs. Coverage varies by device. |
 | Change laptop controls | Device Control or Fans & Thermals | Availability depends on firmware and drivers. Unsupported controls are disabled. |
 | Keep stats visible | Press **Ctrl+Alt+G** | Toggle the desktop gadget. **Ctrl+Alt+T** toggles click-through. |
 

@@ -16,7 +16,7 @@
     <StackPanel Grid.ColumnSpan="2">
       <c:PageHeader Glyph="&#xEC4A;" Title="Performance" Reset="performance"/>
       <TextBlock x:Name="Status" Style="{StaticResource Sub}" Margin="0,0,0,14" TextWrapping="Wrap"
-                 Text="Power plans, fan mode, heavy apps and System Restore."/>
+                 Text="Power plans, heavy apps and System Restore."/>
         <c:Shortcuts x:Name="JumpBar" Items="Windows tweaks|Power plan|Gaming=Session reports|Game history|Battery history"/>
     </StackPanel>
 
@@ -69,6 +69,26 @@
               <Button Content="Remove FusionDeck plan" Click="RemovePlan_Click"/>
               <Button Content="What does this do?" h:Icon.Glyph="&#xE946;" Click="PlanHelp_Click"/>
             </WrapPanel>
+            <Expander Header="Create a custom or gaming plan" Margin="0,12,0,6">
+              <StackPanel Margin="0,10,0,0">
+                <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Text="Copy Balanced and choose processor limits and plugged-in timeouts. Windows may restrict extra plans on Modern Standby devices."/>
+                <WrapPanel Margin="0,8">
+                  <Button Content="Gaming preset" h:Icon.Glyph="&#xE7FC;" Click="Preset"/>
+                  <Button Content="Custom defaults" h:Icon.Glyph="&#xE713;" Click="Preset" Tag="custom"/>
+                </WrapPanel>
+                <TextBlock Text="Plan name"/><TextBox Name="PlanLabel" Text="Custom" MaxLength="32"/>
+                <UniformGrid Columns="3" Margin="0,8">
+                  <StackPanel Margin="0,0,8,0"><TextBlock Text="AC minimum %" /><TextBox Name="MinAc" Text="5"/></StackPanel>
+                  <StackPanel Margin="0,0,8,0"><TextBlock Text="AC maximum %"/><TextBox Name="MaxAc" Text="100"/></StackPanel>
+                  <StackPanel><TextBlock Text="Battery max %"/><TextBox Name="MaxDc" Text="85"/></StackPanel>
+                </UniformGrid>
+                <UniformGrid Columns="2">
+                  <StackPanel Margin="0,0,8,0"><TextBlock Text="Display off (min)"/><TextBox Name="DisplayDelay" Text="10"/></StackPanel>
+                  <StackPanel><TextBlock Text="Sleep (min)"/><TextBox Name="SleepDelay" Text="30"/></StackPanel>
+                </UniformGrid>
+                <Button Name="CreatePlanButton" HorizontalAlignment="Left" Margin="0,12,0,0" Content="Create plan" h:Icon.Glyph="&#xE710;" Click="BuildPlan"/>
+              </StackPanel>
+            </Expander>
             <TextBlock x:Name="UnlockReport" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="Collapsed"/>
 
             <TextBlock Tag="Jump:Windows power mode" Text="WINDOWS POWER MODE" Style="{StaticResource Label}" Margin="0,16,0,2"/>
@@ -79,33 +99,6 @@
               <Button Content="Balanced" Tag="Balanced" Click="PowerMode_Click"/>
               <Button Content="Best performance" Tag="Best performance" Click="PowerMode_Click"/>
             </WrapPanel>
-          </StackPanel>
-        </Border>
-
-        <!-- fans -->
-        <Border Style="{StaticResource Card}">
-          <StackPanel>
-            <TextBlock Text="Fan mode &amp; curve" Style="{StaticResource H2}"/>
-            <TextBlock x:Name="FanInfo" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"/>
-            <WrapPanel x:Name="AsusModes" Visibility="Collapsed" Margin="0,0,0,8">
-              <Button Content="Silent" h:Icon.Glyph="&#xE708;" Tag="2" Click="FanMode_Click"/>
-              <Button Content="Balanced" h:Icon.Glyph="&#xEC49;" Tag="0" Click="FanMode_Click"/>
-              <Button Content="Turbo" h:Icon.Glyph="&#xEC4A;" Tag="1" Click="FanMode_Click"/>
-            </WrapPanel>
-            <Grid x:Name="CurveBox" Visibility="Collapsed" Margin="0,0,0,8">
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="*"/>
-              </Grid.ColumnDefinitions>
-              <c:FanCurveEditor x:Name="Chart" IsReadOnly="True" Width="340" Height="170"/>
-              <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
-                <TextBlock><Run Foreground="#38BDF8" Text="━━ "/><Run Text="CPU fan"/></TextBlock>
-                <TextBlock><Run Foreground="#F472B6" Text="━━ "/><Run Text="GPU fan"/></TextBlock>
-                <TextBlock x:Name="CurveSource" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,6,0,0"/>
-                <TextBlock Style="{StaticResource Sub}" Text="Across: temperature · Up: fan speed. Red = safety minimum." TextWrapping="Wrap" Margin="0,6,0,0"/>
-              </StackPanel>
-            </Grid>
-            <Button Content="Edit fan curves / thermals" h:Icon.Glyph="&#xE70F;" HorizontalAlignment="Left" Click="OpenThermals_Click"/>
           </StackPanel>
         </Border>
 

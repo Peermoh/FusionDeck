@@ -22,8 +22,9 @@
             <StackPanel>
               <TextBlock Text="General" Style="{StaticResource H2}"/>
               <TextBlock Text="Page transitions and live gauges" Style="{StaticResource Sub}"/>
+              <Button Content="Open appearance studio" HorizontalAlignment="Left" Click="OpenStudio"/>
               <ComboBox x:Name="MotionBox" Margin="0,4,0,10" SelectionChanged="MotionChanged">
-                <ComboBoxItem Content="Off"/><ComboBoxItem Content="Balanced"/><ComboBoxItem Content="Full"/>
+                <ComboBoxItem Content="Off"/><ComboBoxItem Content="Balanced"/><ComboBoxItem Content="Cinematic"/><ComboBoxItem Content="Minimal"/><ComboBoxItem Content="Adaptive"/>
               </ComboBox>
               <CheckBox Name="FileStartup" Content="Review my user folder weekly when idle" Click="FileStartupChanged"/>
               <TextBlock Style="{StaticResource Sub}" Margin="0,4,0,10" TextWrapping="Wrap" Text="Large files and duplicates run on AC power after 10 minutes open and 2 minutes idle. Activity or battery power pauses scanning. It resumes when idle on AC while the app stays open. Results stay in memory. Nothing is removed."/>

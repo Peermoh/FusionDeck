@@ -3,15 +3,22 @@
 <StackPanel Orientation="Horizontal" Margin="0,6,0,4"><TextBlock FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource AccentLightBrush}" FontSize="20" Margin="0,0,9,0" VerticalAlignment="Center" Text="&#xE9D9;"/><TextBlock Style="{StaticResource H2}" Tag="Jump:Live app traffic" Text="Live app traffic"/></StackPanel>
 <WrapPanel><Button x:Name="Watch" Click="Monitor" Content="Start monitor"/>
 <TextBlock Style="{StaticResource Sub}" Margin="10,5" Text="IPv4 + IPv6 TCP   /   excludes UDP, QUIC and short connections"/></WrapPanel>
-<WrapPanel><TextBlock Text="Graph and live speed by process ID" VerticalAlignment="Center" Margin="0,0,8,0"/><ComboBox Name="HistoryApp" Width="224" SelectionChanged="Graph" Margin="0,5,8,5"/>
+<WrapPanel><TextBlock Text="Graph process" VerticalAlignment="Center" Margin="0,0,8,0"/><ComboBox Name="HistoryApp" Width="224" SelectionChanged="Graph" Margin="0,5,8,5"/>
 <TextBlock Text="Down" Foreground="{DynamicResource AccentLightBrush}" Margin="6,8"/>
 <TextBlock Text="Up" Foreground="{DynamicResource WarnBrush}" Margin="6,8"/>
 <Button Content="Clear history" Click="ClearHistory"/></WrapPanel>
-<TextBlock TextWrapping="Wrap" Style="{StaticResource Sub}" Text="Monitoring samples eligible TCP processes. Select one process to follow it, or choose Top 8 below to compare live speeds. This does not limit bandwidth."/>
+<TextBlock TextWrapping="Wrap" Style="{StaticResource Sub}" Text="Monitoring samples eligible TCP processes. Choose Compare processes to track multiple IDs live. Select a recorded time to see which processes were transferring data."/>
 <c:Trend x:Name="HistoryPlot" Height="100"/>
 <TextBlock Name="HistoryStatus" Style="{StaticResource Sub}" TextWrapping="Wrap" Text="Start monitoring to collect local app history. Leaving Network stops sampling."/>
+<Expander Header="Inspect recorded traffic by local time" Margin="0,8">
+<StackPanel>
+<ComboBox Name="Moment" SelectionChanged="Inspect" DisplayMemberPath="Stamp" MaxDropDownHeight="260"/>
+<TextBlock Name="AtTime" TextWrapping="Wrap" Margin="4,6"/>
+</StackPanel></Expander>
 <WrapPanel Margin="0,8,0,4"><TextBlock Text="Live speeds" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0"/>
-<ComboBox x:Name="Scope" Width="210" SelectedIndex="0" SelectionChanged="ScopeChanged"><ComboBoxItem Content="Selected process only"/><ComboBoxItem Content="Top 8 active processes"/></ComboBox></WrapPanel>
+<ComboBox x:Name="Scope" Width="210" SelectedIndex="0" SelectionChanged="ScopeChanged"><ComboBoxItem Content="Selected process only"/><ComboBoxItem Content="Top 8 active processes"/><ComboBoxItem Content="Compare processes"/></ComboBox></WrapPanel>
+<ListBox Name="Compare" SelectionMode="Multiple" Visibility="Collapsed" MaxHeight="158" SelectionChanged="CompareChanged" Margin="0,6" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+<ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel></ListBox>
 <TextBlock x:Name="Note" TextWrapping="Wrap" Style="{StaticResource Sub}"/>
 <StackPanel x:Name="Bars"/>
 <StackPanel Orientation="Horizontal" Margin="0,6,0,4"><TextBlock FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource AccentLightBrush}" FontSize="20" Margin="0,0,9,0" VerticalAlignment="Center" Text="&#xEC4A;"/><TextBlock Style="{StaticResource H2}" Tag="Jump:App bandwidth" Text="App bandwidth" /></StackPanel>
@@ -29,9 +36,11 @@
 <TextBlock Name="UploadInfo" TextWrapping="Wrap" Style="{StaticResource Sub}"/>
 <TextBlock FontWeight="SemiBold" Text="Download limits   /   FusionDeck Network" Margin="0,14,0,4"/>
 <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Text="Cap background apps to leave room for games or streaming. Choose a priority app to activate the cap only while that app runs. Limits end on exit."/>
-<TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Text="Up to 32 established TCP connections per app, checked every second. Short transfers, QUIC, UDP and local loopback traffic can bypass the limit. Actual speed varies." Margin="0,4"/>
+<TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Text="Up to 32 TCP connections and 32 optional UDP ports per app. Checked every second. Short transfers, shared ports and local traffic can bypass the cap. Priority does not reserve bandwidth." Margin="0,4"/>
 <TextBlock TextWrapping="Wrap" Style="{StaticResource Sub}" Text="The built-in library calculates the rate. WinDivert lets Windows hold incoming TCP data for pacing. Live monitoring, upload caps and direct downloads work without this driver."/>
 <WrapPanel><Button Name="SetupDriver" Click="InstallDriver" Content="Set up download control"/><TextBlock Name="DriverState" VerticalAlignment="Center" Margin="8,0" TextWrapping="Wrap"/></WrapPanel>
+<CheckBox Name="UseUdp" Content="Include UDP and QUIC downloads (experimental)" Margin="0,8,0,2"/>
+<TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Text="UDP pacing may delay calls and games. Only use it on background apps. Port ownership can change between checks."/>
 <WrapPanel Name="Limits" Margin="0,6">
 <Button Click="Choose" Content="Choose background app"/>
 <TextBox Width="75" Name="Mbps" Text="10" ToolTip="1 to 1000 Mbps"/><TextBlock Text="Mbps" Margin="6,6"/>

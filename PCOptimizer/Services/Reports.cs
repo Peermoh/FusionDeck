@@ -57,6 +57,11 @@ internal static class Reports
         try{
             var b=await Task.Run(BatteryHealth.Read);
             Status=b.Present?b.Summary:"No battery data available";
+            if(b.Present&&b.FullMWh>0){
+                var last=Observations.Load<Point>("MonthlyCapacity").LastOrDefault();
+                if(last==null||last.At.Month!=DateTime.Now.Month||last.At.Year!=DateTime.Now.Year)
+                    Append("MonthlyCapacity",System.Text.Json.JsonSerializer.Serialize(new Point(DateTime.Now,b.ChargePercent,b.HealthPercent,b.FullMWh,b.Cycles)),24);
+            }
             if(b.Present)Append("ChargeTrend",System.Text.Json.JsonSerializer.Serialize(new Point(DateTime.Now,b.ChargePercent,b.HealthPercent,b.FullMWh,b.Cycles)),2880);
             if(b.Present)Append("Battery", $"{DateTime.Now:g}   {(b.OnAc?"Plugged in":"Battery")}   {b.ChargePercent?.ToString("0'%'")??"Charge unavailable"}   {Status}",2880);
         }catch(Exception ex){Status=ex.Message;}

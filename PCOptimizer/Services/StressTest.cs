@@ -48,6 +48,7 @@ public static class StressTest
         return (0, 0, 100);
     }
 
+    internal static double SampleClock()=> (CpuLimits.BaseMhz.Value??0)*Counters().perf/100.0;
     internal static int Target(double seconds,bool gradual)=>gradual?Math.Clamp(20+2*(int)seconds,20,100):100;
     private static void Burn(CancellationToken ct,System.Diagnostics.Stopwatch clock,bool gradual)
     {
@@ -75,9 +76,11 @@ public static class StressTest
         GC.KeepAlive(acc); GC.KeepAlive(x);
     }
 
-    public static async Task<StressResult> RunAsync(TimeSpan duration, IProgress<StressSample> progress, CancellationToken ct,bool gradual=true)
+    public static async Task<StressResult> RunAsync(TimeSpan duration, IProgress<StressSample> progress, CancellationToken ct,bool gradual=true,bool curve=false)
     {
         if (Running) throw new InvalidOperationException("A stress test is already running.");
+        double limitC=curve?90:SafetyStopC;
+        double? Temperature()=>curve?AsusAcpi.Instance?.CpuTempC():TemperatureService.ReadCelsius();
         Running = true;
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var threads = new List<Thread>();
@@ -88,8 +91,9 @@ public static class StressTest
             if(ct.IsCancellationRequested)return new StressResult("Test stopped","Stopped by you.",false,samples);
             double baseMhz = await Task.Run(BaseMhz).WaitAsync(TimeSpan.FromSeconds(5),stop.Token);
             await Task.Run(Counters).WaitAsync(TimeSpan.FromSeconds(5),stop.Token);
-            var initial=await Task.Run(TemperatureService.ReadCelsius).WaitAsync(TimeSpan.FromSeconds(5),stop.Token);
-            if(initial==null||!double.IsFinite(initial.Value)||initial<=0||initial>=SafetyStopC)return new StressResult("Test not started",initial==null?"Temperature sensor unavailable.":"Let the laptop cool down first.",false,samples);
+            var initial=await Task.Run(Temperature).WaitAsync(TimeSpan.FromSeconds(5),stop.Token);
+            if(curve&&!CurveTrial.OnAc)return new StressResult("Test stopped","AC power disconnected.",false,samples);
+            if(initial==null||!double.IsFinite(initial.Value)||initial<=0||initial>=(curve?75:limitC))return new StressResult("Test not started",initial==null?"Temperature sensor unavailable.":"Let the laptop cool down first.",false,samples);
             if(ct.IsCancellationRequested)return new StressResult("Test stopped","Stopped by you.",false,samples);
             var clock=System.Diagnostics.Stopwatch.StartNew();
             stop.CancelAfter(TimeSpan.FromSeconds(8));
@@ -101,14 +105,21 @@ public static class StressTest
             while (clock.Elapsed < duration && !stop.IsCancellationRequested)
             {
                 try { await Task.Delay(1000, stop.Token); } catch (OperationCanceledException) { break; }
-                var (load, perf, limit) = await Task.Run(Counters).WaitAsync(TimeSpan.FromSeconds(3),stop.Token);
-                double? temp = await Task.Run(TemperatureService.ReadCelsius).WaitAsync(TimeSpan.FromSeconds(3),stop.Token);
+                if(curve&&!CurveTrial.OnAc){stoppedBy="AC power disconnected.";break;}
+                var counters=Task.Run(Counters).WaitAsync(TimeSpan.FromSeconds(3),stop.Token);
+                double? temp;
+                try{temp=await Task.Run(Temperature).WaitAsync(TimeSpan.FromSeconds(3),stop.Token);}
+                catch(TimeoutException){stoppedBy="CPU temperature reading timed out. No comparison was made.";break;}
+                if(temp==null||!double.IsFinite(temp.Value)||temp<=0){stoppedBy="Stopped because temperature readings are unavailable.";break;}
+                if (temp >= limitC) { stoppedBy = $"Stopped early: the CPU reached {temp:0} °C (safety limit {limitC:0} °C)."; break; }
+                double load,perf,limit;
+                try{(load,perf,limit)=await counters;}
+                catch(TimeoutException){stoppedBy="CPU performance readings timed out. No comparison was made.";break;}
                 var smp = new StressSample((int)(clock.Elapsed).TotalSeconds, load, baseMhz * perf / 100.0, limit, temp);
                 samples.Add(smp);
                 progress.Report(smp);
                 stop.CancelAfter(TimeSpan.FromSeconds(8));
-                if(temp==null||!double.IsFinite(temp.Value)||temp<=0){stoppedBy="Stopped because temperature readings are unavailable.";break;}
-                if (temp >= SafetyStopC) { stoppedBy = $"Stopped early: the CPU reached {temp:0} °C (safety limit {SafetyStopC:0} °C)."; break; }
+
             }
             if (stop.IsCancellationRequested && stoppedBy.Length == 0) stoppedBy = ct.IsCancellationRequested?"Stopped by you.":"Test timed out.";
         }

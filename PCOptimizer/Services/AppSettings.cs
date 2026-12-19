@@ -50,6 +50,7 @@ public class AppSettings
     public static AppSettings Current { get; private set; } = Load();
 
     // general
+    public bool FileReviewOnAC {get;set;}
     public bool AutoFileReview {get;set;}
     public DateTime LastFileReviewUtc {get;set;}
     public bool LaunchProfilesEnabled {get;set;}=true;
@@ -84,6 +85,19 @@ public class AppSettings
     /// <summary>Gadget size, 0.8–1.8 (Ctrl + wheel on the gadget, its edge grip in compact mode, or Settings).</summary>
     public double GadgetScale { get; set; } = 1.0;
     /// <summary>Gadget glass look: blurred see-through background (Windows acrylic) that firms up under the mouse.</summary>
+    public bool AccessAlerts {get;set;}
+    public bool HistoryEnabled {get;set;}
+    public bool BagEnabled {get;set;}
+    public bool QuietEnabled {get;set;}
+    public int QuietFrom {get;set;}=22*60;
+    public int QuietTo {get;set;}=7*60;
+    public int QuietRestoreFan {get;set;}=-1;
+    public int QuietRestoreHz {get;set;}
+    public bool QuietRestoreGpu {get;set;}
+    public bool TrackImpact {get;set;}
+    public bool MoodRing {get;set;}
+    public List<Guid> CreatedPlans {get;set;}=new();
+    public string MoodSurface {get;set;}="Border";
     public bool GadgetGlass { get; set; } = true;
     /// <summary>Gadget shows every reading instead of the chosen list.</summary>
     public bool GadgetExpanded { get; set; }
@@ -158,6 +172,8 @@ public class AppSettings
     public bool ThermalGuardEnabled { get; set; }
     public int ThermalThreshold { get; set; } = 85;
     /// <summary>CPU top speed cap in MHz (0 = none) and turbo off, applied to the active power plan.</summary>
+    public Guid CpuLimitPlan {get;set;}
+    public bool CpuStateAssist {get;set;}
     public int CpuMaxMhz { get; set; }
     public bool CpuBoostOff { get; set; }
     /// <summary>The plan's own PROCFREQMAX/PROCFREQMAX1/PERFBOOSTMODE values (AC,DC each) before we changed them.</summary>
@@ -173,7 +189,21 @@ public class AppSettings
     public int AsusKbdLevel { get; set; } = -1;
     public bool AsusGpuAuto { get; set; }
     public List<LaunchProfile> LaunchProfiles { get; set; } = new();
-    public int MotionMode { get; set; } = 1;
+    public Appearance Look {get;set;}=new();
+    // Older preferences saved only AdvancedView. Keep it synchronized for rollback.
+    public bool AdvancedView {get;set;}
+    public string DashboardMode {get;set;}="";
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string Dashboard => DashboardMode is "Everyday" or "Gaming" or "Expert" ? DashboardMode : AdvancedView?"Expert":"Everyday";
+    public List<string> GamingOrder {get;set;}=[];
+    public List<string> ExpertOrder {get;set;}=[];
+    public void ChooseDashboard(string value){
+        if(value is not ("Everyday" or "Gaming" or "Expert"))throw new ArgumentOutOfRangeException(nameof(value));
+        DashboardMode=value;AdvancedView=value=="Expert";
+    }
+    public List<string> WidgetOrder {get;set;}=[];
+    public int WidgetWidth {get;set;}=190;
+    public int MotionMode { get; set; } = 4;
     public int KeyboardIdleSeconds { get; set; }
     public bool AsusRefreshAuto { get; set; }
     /// <summary>While the temperature guard limits the CPU: the plan's PROCTHROTTLEMAX AC,DC and PERFBOOSTMODE AC,DC to put back.</summary>
@@ -185,10 +215,11 @@ public class AppSettings
     public bool ShortExplanations { get; set; } = true; // long help text shows 2 lines; click it for the rest
     /// <summary>Tell me when a program adds itself to startup.</summary>
     public bool WatchStartup { get; set; } = true;
-    public string Skin { get; set; } = "Fluent";
+    public string Skin { get; set; } = "Aurora";
     public string Theme { get; set; } = "Dark";
     public string Accent { get; set; } = "Blue";
     /// <summary>Gadget background opacity in percent (20–100).</summary>
+    public bool GadgetFixedTint { get; set; }
     public int GadgetOpacity { get; set; } = 90;
     public int BatteryChargeLimit { get; set; } = 0;   // 0 = not managed by FusionDeck; 40–100 = ASUS charge limit
     public bool FpsOverlay { get; set; } = false;      // FPS row in the gadget while a game runs
@@ -249,7 +280,8 @@ public class AppSettings
 
     private static readonly object Gate = new();
 
-    public void Save()
+    public void Save()=>TrySave();
+    internal bool TrySave()
     {
         lock (Gate)
         {
@@ -260,7 +292,8 @@ public class AppSettings
                 File.WriteAllText(tmp, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
                 File.Move(tmp, FilePath, overwrite: true); // atomic replace: a crash never leaves a half-written file
             }
-            catch (Exception ex) { ActivityLog.Add("Settings", "Could not save settings: " + ex.Message); }
+            catch (Exception ex) { ActivityLog.Add("Settings", "Could not save settings: " + ex.Message); return false; }
+            return true;
         }
     }
 

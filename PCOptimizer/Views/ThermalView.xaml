@@ -176,11 +176,26 @@
       <Border Style="{StaticResource Card}">
         <StackPanel>
           <DockPanel><Button DockPanel.Dock="Right" Content="Refresh profiles" Click="RefreshUv"/>
-          <TextBlock Text="Undervolt check" Style="{StaticResource H2}"/></DockPanel>
+          <TextBlock Text="CPU efficiency tuning" Style="{StaticResource H2}"/></DockPanel>
+          <TextBlock Text="Test whether your CPU can run cooler at a lower voltage request. An unstable setting can cause crashes or data loss." TextWrapping="Wrap" Margin="0,5"/>
+          <Expander Header="Saved offsets and technical details" Name="CurveDetails"><StackPanel>
           <TextBlock Name="UvProfiles" Foreground="{DynamicResource AccentLightBrush}" TextWrapping="Wrap"/>
-          <TextBlock TextWrapping="Wrap" Margin="0,6" Text="Read-only saved profile settings. These values cannot confirm live CPU voltage. Use one tuning utility only. An unstable offset may cause crashes or data loss."/>
-          <TextBlock TextWrapping="Wrap" Style="{StaticResource Sub}" Text="For a comparison, run the CPU stress test below at baseline, then repeat with the same duration, fan and power settings. A short test cannot prove stability."/>
-          <TextBlock Name="CompareUv" Text="Waiting for a baseline test." TextWrapping="Wrap" Margin="0,6"/>
+          <TextBlock TextWrapping="Wrap" Margin="0,6" Text="Saved profiles only. Zero means no saved adjustment. Live CPU voltage cannot be confirmed."/>
+          <TextBlock TextWrapping="Wrap" Style="{StaticResource Sub}" Text="Experimental curve trial  /  60 seconds per run, gradual load. Start at zero, plug in and close other tuning tools. Let the CPU cool below 75 &#176;C before each run. Stop threshold 90 &#176;C. A short test cannot prove stability."/>
+          </StackPanel></Expander>
+          <TextBlock Text="Experimental   /   Start at zero on AC power. The test requests a reset after 60 seconds. A crash can prevent reset." TextWrapping="Wrap" Foreground="{DynamicResource WarnBrush}" Margin="0,8"/>
+          <WrapPanel Margin="0,8,0,0">
+            <Button Name="UvPrepare" Content="Start guided check" Click="PrepareCurve" h:Icon.Glyph="&#xE721;"/>
+            <Button Name="UvBaseline" Content="Repeat baseline" Click="RunCurve" Margin="5,0"/>
+            
+            <Button Name="UvTest" Content="Review trial" Click="RunCurve" Margin="5,0" h:Icon.Glyph="&#xE945;"/>
+            <Button Name="UvRestore" Content="Stop / reset to zero" Click="StopCurve"/>
+          </WrapPanel>
+          <TextBlock Name="UvState" Foreground="{DynamicResource AccentLightBrush}" TextWrapping="Wrap" Margin="0,6"/>
+          <TextBlock Name="UvLive" TextWrapping="Wrap"/>
+          <TextBlock Name="UvComparison" TextWrapping="Wrap"/>
+          <Expander Header="Separate manual stress test results" Margin="0,12,0,0">
+          <TextBlock Name="CompareUv" Text="Waiting for a baseline test." TextWrapping="Wrap" Margin="0,6"/></Expander>
           <Button Content="Clear comparison" HorizontalAlignment="Left" Click="ClearUv"/>
         </StackPanel>
       </Border>
@@ -189,19 +204,27 @@
         <StackPanel>
           <TextBlock Text="CPU &amp; GPU speed limits" Style="{StaticResource H2}"/>
           <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
-                     Text="A lower top speed means less heat and fan noise, at the cost of peak performance. Nothing changes until you press Apply and confirm. Run the stress test below afterwards to see the effect."/>
+                     Text="A lower top speed means less heat and fan noise, at the cost of peak performance. Nothing changes until you press Apply and confirm. Use Check speed to compare the request with Windows readings."/>
           <TextBlock Text="CPU" FontWeight="SemiBold"/>
           <WrapPanel Margin="0,4,0,0">
             <TextBlock Text="Max CPU speed" VerticalAlignment="Center" Width="140" Margin="0,0,0,6"/>
             <ComboBox x:Name="CpuMax" Width="300" Margin="0,0,6,6"/>
             <TextBlock Text="Turbo boost" VerticalAlignment="Center" Margin="10,0,8,6"/>
-            <ComboBox x:Name="CpuBoost" Width="230" Margin="0,0,6,6"/>
+            <ComboBox x:Name="CpuBoost" Width="265" Margin="0,0,6,6"/>
             <Button x:Name="CpuApplyBtn" Content="Apply" h:Icon.Glyph="&#xE73E;" Style="{StaticResource Primary}" Margin="0,0,6,6" Click="CpuApply_Click"/>
+            <Button Name="CpuUndoBtn" Content="Restore CPU defaults" Click="LimitsUndo_Click" Margin="0,0,6,6"/>
           </WrapPanel>
           <TextBlock Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,4"
                      Text="Not sure which to pick?  Gaming / heavy work: No limit + turbo On.  Cooler and quieter but still quick: No limit + turbo Off (the biggest heat cut).  Browsing / office / battery: 3.0 GHz + turbo Off.  Speeds your CPU can't reach do nothing."/>
+          <CheckBox Name="StateAssist" Content="Also limit maximum processor state for below-base targets" Margin="0,8,0,4"/>
+          <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Text="If the CPU ignores a frequency request, this also lowers its performance ceiling on AC and battery. The resulting speed is approximate." Margin="0,0,0,8"/>
+          <TextBlock Name="LimitFans" TextWrapping="Wrap" Margin="0,6,0,6" Foreground="{DynamicResource AccentLightBrush}"/>
           <TextBlock x:Name="CpuLimitNow" Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap"/>
 
+          <DockPanel Margin="0,8,0,2">
+            <Button DockPanel.Dock="Left" Name="ClockCheck" Content="Check speed" Click="CheckClock_Click" Margin="0,0,10,0" h:Icon.Glyph="&#xE9D9;"/>
+            <TextBlock Name="ClockResult" TextWrapping="Wrap" VerticalAlignment="Center" Text="Sample the clock without a stress test."/>
+          </DockPanel>
           <TextBlock Text="GPU" FontWeight="SemiBold" Margin="0,12,0,0"/>
           <WrapPanel x:Name="AsusGpuRow" Margin="0,4,0,0">
             <TextBlock Text="Temperature target" VerticalAlignment="Center" Width="140" Margin="0,0,0,6"/>
@@ -218,7 +241,7 @@
           </WrapPanel>
           <WrapPanel>
             <Button x:Name="GpuApplyBtn" Content="Apply GPU limits" h:Icon.Glyph="&#xE73E;" Style="{StaticResource Primary}" Margin="0,0,6,6" Click="GpuApply_Click"/>
-            <Button x:Name="LimitsUndoBtn" Content="Undo all speed limits" h:Icon.Glyph="&#xE7A7;" Margin="0,0,6,6" Click="LimitsUndo_Click"/>
+            <Button x:Name="LimitsUndoBtn" Content="Restore GPU defaults" h:Icon.Glyph="&#xE7A7;" Margin="0,0,6,6" Click="LimitsUndo_Click"/>
           </WrapPanel>
           <TextBlock x:Name="GpuLimitNow" Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap"/>
         </StackPanel>
@@ -253,3 +276,4 @@
     </StackPanel>
   </ScrollViewer>
 </UserControl>
+

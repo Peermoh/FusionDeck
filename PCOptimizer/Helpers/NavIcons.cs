@@ -15,6 +15,8 @@ public static class NavIcons
     // one hue per page, grouped by menu section; (on dark background, on light background / tile)
     private static readonly Dictionary<string, (string Light, string Deep)> Hues = new()
     {
+        ["speed"]=("#FBBF24","#B45309"),["hardware"]=("#C4B5FD","#7C3AED"),["connections"]=("#22D3EE","#0369A1"),
+        ["care"]=("#34D399","#047857"),["protect"]=("#FB7185","#BE123C"),["insight"]=("#93C5FD","#1D4ED8"),
         ["dashboard"] = ("#60A5FA", "#2563EB"), ["cleaner"] = ("#34D399", "#047857"), ["startup"] = ("#FBBF24", "#B45309"),
         ["privacy"] = ("#C084FC", "#7E22CE"), ["tools"] = ("#22D3EE", "#0E7490"),
         ["sysinfo"] = ("#93C5FD", "#1D4ED8"), ["performance"] = ("#FB923C", "#C2410C"), ["thermal"] = ("#F87171", "#B91C1C"),
@@ -45,9 +47,10 @@ public static class NavIcons
     {
         if (!Motion.Enabled || sender is not RadioButton button ||
             button.Template?.FindName("glyph",button) is not TextBlock icon) return;
+        FrameworkElement visual=button.Template.FindName("art",button) as FrameworkElement??icon;
         var scale=new ScaleTransform(1,1);
-        icon.RenderTransformOrigin=new Point(.5,.5);
-        icon.RenderTransform=scale;
+        visual.RenderTransformOrigin=new Point(.5,.5);
+        visual.RenderTransform=scale;
         var pulse=new System.Windows.Media.Animation.DoubleAnimation(1,1.14,TimeSpan.FromMilliseconds(105))
             { AutoReverse=true, FillBehavior=System.Windows.Media.Animation.FillBehavior.Stop };
         scale.BeginAnimation(ScaleTransform.ScaleXProperty,pulse);
@@ -69,6 +72,14 @@ public static class NavIcons
             return;
         }
         var plate = rb.Template.FindName("plate", rb) as Border;
+        if(rb.Template.FindName("art",rb) is Image art && Icon.GetGlyph(rb) is {Length:>0} mark){
+            var label=tag switch{"speed"=>"CPU Monitor","hardware"=>"Live Sensors","insight"=>"Performance timeline",_=>tag};
+            var color=((SolidColorBrush)Solid(LightBackground()?hue.Deep:hue.Light)).Color;
+            if(Aurora.Style.Icons!="Theme"&&rb.TryFindResource(Aurora.Style.Icons=="Accent"?"AccentBrush":"TextBrush") is SolidColorBrush tint)color=tint.Color;
+            art.Source=LauncherArt.Picture(new MainWindow.LaunchItem(label,tag,mark),color,glyph.FontFamily,new());
+            glyph.Visibility=Visibility.Collapsed;
+            return;
+        }
         var style = SkinService.Current.Icons;
         bool light = LightBackground();
         glyph.ClearValue(TextBlock.ForegroundProperty);

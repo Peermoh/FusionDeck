@@ -17,19 +17,12 @@ public static class CpuLimits
     /// <summary>(plugged in, on battery) or null if Windows doesn't know the setting.</summary>
     public static async Task<(int ac, int dc)?> ReadAsync(string alias)
     {
-        var v = await ReadOnceAsync(alias);
-        if (v != null) return v;
-        // Windows hides some of these settings and then won't list them: un-hide it (it also appears in
-        // Control Panel → Power Options → Processor power management) and ask again.
-        await ProcessRunner.RunAsync("powercfg", $"/attributes SUB_PROCESSOR {alias} -ATTRIB_HIDE", 8000);
-        v = await ReadOnceAsync(alias);
-        if (v == null) ActivityLog.Add("Thermals", $"Couldn't read the power setting {alias}");
-        return v;
+        return await ReadOnceAsync(alias);
     }
-
-    private static async Task<(int ac, int dc)?> ReadOnceAsync(string alias)
+    private static async Task<(int ac, int dc)?> ReadOnceAsync(string alias,string plan="SCHEME_CURRENT")
     {
-        var r = await ProcessRunner.RunAsync("powercfg", $"/query SCHEME_CURRENT SUB_PROCESSOR {alias}", 8000);
+        var r = await ProcessRunner.RunAsync("powercfg", $"/qh {plan} SUB_PROCESSOR {alias}", 8000);
+        if(r.ExitCode!=0)r=await ProcessRunner.RunAsync("powercfg",$"/query {plan} SUB_PROCESSOR {alias}",8000);
         if (r.ExitCode != 0) return null;
         // The labels are translated on non-English Windows; the last two hex values are always AC then DC.
         var m = Regex.Matches(r.Output, @":\s*0x([0-9a-fA-F]+)\s*$", RegexOptions.Multiline);
@@ -72,84 +65,122 @@ public static class CpuLimits
         return false;
     });
 
-    /// <summary>Remember the plan's own values once, so "Undo" can put them back exactly.</summary>
-    private static async Task SaveOriginalAsync()
-    {
-        var s = AppSettings.Current;
-        if (!string.IsNullOrEmpty(s.CpuLimitOriginal)) return;
-        var f = await ReadAsync("PROCFREQMAX");
-        var f1 = await ReadAsync("PROCFREQMAX1");
-        var b = await ReadAsync("PERFBOOSTMODE");
-        s.CpuLimitOriginal = string.Join(",", new[]
-        {
-            f?.ac ?? 0, f?.dc ?? 0, f1?.ac ?? -1, f1?.dc ?? -1, b?.ac ?? -1, b?.dc ?? -1,
-        });
-        s.Save();
+    static readonly SemaphoreSlim Gate=new(1,1);
+    static readonly string[] Keys={"PROCFREQMAX","PROCFREQMAX1","PERFBOOSTMODE","PROCTHROTTLEMIN","PROCTHROTTLEMAX"};
+    static async Task<Guid?> Plan()=> (await PerformanceService.GetPowerPlansAsync()).FirstOrDefault(p=>p.IsActive)?.Id;
+    internal static int? StateLimit(int target,int? nominal)=>nominal is >0 && target>0&&target<nominal.Value
+        ?Math.Clamp((int)Math.Floor(target*100d/nominal.Value),1,99):null;
+    internal static int[] Desired(int[] original,int mhz,bool off,int? percent){
+        int[] result=(int[])original.Clone();
+        result[0]=result[1]=mhz;
+        if(original[2]>=0)result[2]=result[3]=mhz;
+        for(int i=0;i<2;i++){
+            result[4+i]=off?0:original[4+i]>0?original[4+i]:2;
+            if(percent is int p&&original.Length==10){
+                result[8+i]=Math.Min(original[8+i],p);
+                result[6+i]=Math.Min(original[6+i],result[8+i]);
+            }
+        }
+        return result;
+    }
+    static async Task<int[]> Snapshot(Guid plan,bool state){
+        var data=new List<int>();
+        foreach(var key in Keys.Take(state?5:3)){
+            var pair=await ReadOnceAsync(key,plan.ToString());
+            data.Add(pair?.ac??-1);data.Add(pair?.dc??-1);
+        }
+        return data.ToArray();
+    }
+    static bool Valid(int[] input)=>input.Length is 6 or 10 && input.Where((_,i)=>i!=2&&i!=3).All(v=>v>=0);
+    static int[] Saved(){
+        var raw=AppSettings.Current.CpuLimitOriginal;
+        return raw.Split(',',StringSplitOptions.RemoveEmptyEntries).Select(x=>int.TryParse(x,out int n)?n:-1).ToArray();
+    }
+    static async Task<bool> WritePlan(Guid plan,int[] desired){
+        var current=await Snapshot(plan,desired.Length==10);
+        if(!Valid(current)||await Plan()!=plan)return false;
+        for(int i=0;i<desired.Length;i++){
+            if(desired[i]<0||current[i]==desired[i])continue;
+            var command=i%2==0?"/setacvalueindex":"/setdcvalueindex";
+            var r=await ProcessRunner.RunAsync("powercfg",$"{command} {plan} SUB_PROCESSOR {Keys[i/2]} {desired[i]}",8000);
+            if(r.ExitCode!=0)return false;
+        }
+        if(await Plan()!=plan)return false;
+        var activation=await ProcessRunner.RunAsync("powercfg",$"/setactive {plan}",8000);
+        var check=await Snapshot(plan,desired.Length==10);
+        return activation.ExitCode==0 && await Plan()==plan && desired.Select((v,i)=>v<0||check[i]==v).All(v=>v);
+    }
+    public static async Task<(int maxMhz,bool? boostOn,string summary)> CurrentAsync(){
+        var plan=(await PerformanceService.GetPowerPlansAsync()).FirstOrDefault(p=>p.IsActive);
+        if(plan==null)return (0,null,"Active power plan unavailable");
+        var id=plan.Id.ToString();
+        var f=await ReadOnceAsync(Keys[0],id);var b=await ReadOnceAsync(Keys[2],id);
+        var min=await ReadOnceAsync(Keys[3],id);var max=await ReadOnceAsync(Keys[4],id);
+        bool ac=System.Windows.Forms.SystemInformation.PowerStatus.PowerLineStatus!=System.Windows.Forms.PowerLineStatus.Offline;
+        int mhz=(ac?f?.ac:f?.dc)??0;
+        bool? boost=b is {} v?(ac?v.ac:v.dc)!=0:null;
+        string state=min is {} lo&&max is {} hi?$"{(ac?lo.ac:lo.dc)}–{(ac?hi.ac:hi.dc)}%":"unknown";
+        string cap=f==null?"MHz limit unknown":mhz==0?"No MHz limit":$"{mhz/1000.0:0.00} GHz requested";
+        return (mhz,boost,$"{plan.Name}  ·  {(ac?"Plugged in":"Battery")}  ·  {cap}  ·  Processor state {state}  ·  Turbo {(boost==null?"unknown":boost.Value?"on":"off")}");
+    }
+    public static async Task<(bool ok,string message)> ApplyAsync(int maxMhz,bool boostOff,bool assist=false){
+        if(!await Gate.WaitAsync(0))return(false,"Another CPU change is in progress.");
+        try{
+            var s=AppSettings.Current;
+            if(!string.IsNullOrEmpty(s.GuardCpuOriginal))return(false,"Wait for thermal protection to release its limits.");
+            if(await Plan() is not Guid plan)return(false,"Could not identify the active power plan.");
+            if(s.CpuLimitPlan!=Guid.Empty&&s.CpuLimitPlan!=plan)return(false,"Switch back to the original plan and undo its CPU settings first.");
+            int? pct=assist?StateLimit(maxMhz,BaseMhz.Value):null;
+            int[] original=Saved();
+            var before=await Snapshot(plan,pct!=null||original.Length==10);
+            if(!Valid(before))return(false,"Could not read the current processor settings. No changes made.");
+            if(original.Length==0)original=before;
+            if(!Valid(original))return(false,"The saved CPU settings are incomplete. No changes made.");
+            if(original.Length==6&&before.Length==10)original=original.Concat(before.Skip(6)).ToArray();
+            var wanted=Desired(original,maxMhz,boostOff,pct);
+            var previous=s.CpuLimitOriginal;var previousPlan=s.CpuLimitPlan;
+            s.CpuLimitOriginal=string.Join(",",original);s.CpuLimitPlan=plan;s.Save();
+            if(!await WritePlan(plan,wanted)){
+                bool restored=await WritePlan(plan,before);
+                if(restored){s.CpuLimitOriginal=previous;s.CpuLimitPlan=previousPlan;s.Save();}
+                return(false,restored?"Windows did not confirm the settings. Previous values restored.":"Could not verify or restore all settings. Check the original plan and use Undo.");
+            }
+            s.CpuMaxMhz=maxMhz;s.CpuBoostOff=boostOff;s.CpuStateAssist=pct.HasValue;s.Save();
+            string message="Verified the AC and battery plan settings."+(pct.HasValue?$" Maximum processor state up to {pct}%.":"");
+            ActivityLog.Add("Thermals",message);return(true,message);
+        }finally{Gate.Release();}
+    }
+    public static async Task<string> UndoAsync(){
+        if(!await Gate.WaitAsync(0))return "CPU settings are busy.";
+        try{
+            var s=AppSettings.Current;var original=Saved();
+            if(!Valid(original))return "No complete CPU backup to restore.";
+            if(!string.IsNullOrEmpty(s.GuardCpuOriginal))return "Thermal protection is active. Retry after it releases the CPU.";
+            if(await Plan() is not Guid plan||s.CpuLimitPlan!=Guid.Empty&&s.CpuLimitPlan!=plan)return "Switch to the original power plan before undoing CPU limits.";
+            if(!await WritePlan(plan,original))return "Windows did not verify the restore. CPU backup retained.";
+            s.CpuMaxMhz=0;s.CpuBoostOff=false;s.CpuLimitOriginal="";s.CpuLimitPlan=Guid.Empty;s.CpuStateAssist=false;s.Save();
+            return "Original processor settings restored and verified.";
+        }finally{Gate.Release();}
+    }
+    // Windows persists each plan. Never transfer a saved cap to a different plan at startup.
+    public static Task ReapplyAsync()=>Task.CompletedTask;
+    internal static string Reading(int target,double[] samples){
+        if(samples.Length==0)return "Clock samples unavailable. The hardware limit is unverified.";
+        var avg=samples.Average();
+        string result=$"Windows clock estimate {avg/1000:0.00} GHz average, {samples.Max()/1000:0.00} GHz peak.";
+        if(target<=0)return result;
+        return result+(avg>target*1.05?" Above the requested limit. Try the processor-state option.":samples.Max()>target*1.05?" Some samples exceeded the request.":" Within tolerance during this sample only.");
+    }
+    internal static async Task<string> Sample(int target){
+        var samples=new List<double>();
+        for(int i=0;i<4;i++){
+            if(i>0)await Task.Delay(700);
+            var mhz=await Task.Run(()=>StressTest.SampleClock());
+            if(mhz>0)samples.Add(mhz);
+        }
+        return Reading(target,samples.ToArray());
     }
 
-    public static async Task<(int maxMhz, bool? boostOn)> CurrentAsync()
-    {
-        var f = await ReadAsync("PROCFREQMAX");
-        var b = await ReadAsync("PERFBOOSTMODE");
-        return (f?.ac ?? 0, b is { } v ? v.ac != 0 : null);
-    }
-
-    /// <summary>Apply a top speed (0 = no limit) and turbo on/off to the active plan, plugged in and on battery.</summary>
-    public static async Task<(bool ok, string message)> ApplyAsync(int maxMhz, bool boostOff)
-    {
-        await SaveOriginalAsync();
-        var s = AppSettings.Current;
-        bool ok = await WriteAsync("PROCFREQMAX", maxMhz, maxMhz);
-        await WriteAsync("PROCFREQMAX1", maxMhz, maxMhz); // only exists on hybrid CPUs; failure is fine
-
-        var orig = Original();
-        int boostAc = boostOff ? 0 : (orig is { } o && o[4] > 0 ? o[4] : 2);
-        int boostDc = boostOff ? 0 : (orig is { } o2 && o2[5] > 0 ? o2[5] : 2);
-        bool boostOk = await WriteAsync("PERFBOOSTMODE", boostAc, boostDc);
-        await ProcessRunner.RunAsync("powercfg", "/setactive SCHEME_CURRENT", 8000); // makes Windows re-read the plan
-
-        s.CpuMaxMhz = maxMhz; s.CpuBoostOff = boostOff; s.Save();
-        string what = (maxMhz > 0 ? $"top speed {maxMhz / 1000.0:0.0} GHz" : "no speed limit") + ", turbo " + (boostOff ? "off" : "on");
-        ActivityLog.Add("Thermals", "CPU limits → " + what);
-        if (!ok && !boostOk) return (false, "Windows refused the change (see Activity Log). Is FusionDeck running as administrator?");
-        if (!ok) return (false, "Turbo was changed, but Windows refused the speed limit.");
-        if (!boostOk) return (false, "The speed limit was set, but Windows refused the turbo setting.");
-        return (true, "Applied: " + what + ". It belongs to the current power plan.");
-    }
-
-    private static int[]? Original()
-    {
-        var parts = AppSettings.Current.CpuLimitOriginal.Split(',', StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length != 6) return null;
-        var v = new int[6];
-        for (int i = 0; i < 6; i++) if (!int.TryParse(parts[i], out v[i])) return null;
-        return v;
-    }
-
-    /// <summary>Put the plan's values back as they were before FusionDeck changed them.</summary>
-    public static async Task<string> UndoAsync()
-    {
-        var s = AppSettings.Current;
-        var o = Original();
-        await WriteAsync("PROCFREQMAX", o?[0] ?? 0, o?[1] ?? 0);
-        if (o != null && o[2] >= 0) await WriteAsync("PROCFREQMAX1", o[2], o[3]);
-        else await WriteAsync("PROCFREQMAX1", 0, 0);
-        if (o != null && o[4] >= 0) await WriteAsync("PERFBOOSTMODE", o[4], o[5]);
-        await ProcessRunner.RunAsync("powercfg", "/setactive SCHEME_CURRENT", 8000);
-        s.CpuMaxMhz = 0; s.CpuBoostOff = false; s.CpuLimitOriginal = ""; s.Save();
-        ActivityLog.Add("Thermals", "CPU limits removed (power plan values restored)");
-        return "CPU speed limit and turbo are back to the power plan's own values.";
-    }
-
-    /// <summary>At start-up: the user may have switched power plans; put our limits on the active one too.</summary>
-    public static async Task ReapplyAsync()
-    {
-        var s = AppSettings.Current;
-        if (s.CpuMaxMhz <= 0 && !s.CpuBoostOff) return;
-        var now = await CurrentAsync();
-        if (now.maxMhz == s.CpuMaxMhz && now.boostOn == !s.CpuBoostOff) return;
-        await ApplyAsync(s.CpuMaxMhz, s.CpuBoostOff);
-    }
 }
 
 /// <summary>
@@ -180,6 +211,7 @@ public static class GpuLimits
         var s = AppSettings.Current;
         var parts = new List<string>();
         bool ok = true;
+        if(maxClock!=s.GpuMaxClock && NvidiaGpu.SmiPath==null)return(false,"NVIDIA clock control unavailable. Saved limits unchanged.");
         bool asusChanged = tempTarget != s.GpuTempTarget || dynBoost != s.GpuDynamicBoost;
         s.GpuTempTarget = tempTarget; s.GpuDynamicBoost = dynBoost;
         if (AsusAcpi.Instance is { } a && asusChanged)
@@ -225,3 +257,4 @@ public static class GpuLimits
         return r.ok ? "GPU temperature target, dynamic boost and clock are back to the laptop's defaults." : r.message;
     }
 }
+

@@ -16,7 +16,7 @@ public partial class ThermalView : UserControl
 
     public ThermalView()
     {
-        InitializeComponent(); ReadUv();
+        InitializeComponent(); ReadUv();UpdateMode();
         var (maker, model) = DeviceInfo.Current.Value;
         ModelText.Text = $"Detected: {(maker.Length > 0 ? maker : "unknown maker")} {model}";
         Editor.Changed += ShowValues;
@@ -102,9 +102,12 @@ public partial class ThermalView : UserControl
             CpuTherm.Set(r.Item1);
             CpuTNote.Text = r.Item1 is not { } cn ? "" : cn >= 90 ? "Very hot" : cn >= 80 ? "Hot – working hard" : cn >= 60 ? "Warm" : "Cool";
             Editor.LiveTemp = r.Item1;
+            string FanValue(int? rpm)=>rpm switch{null=>"unavailable",0=>"0 RPM reported",_=>$"{rpm:N0} RPM"};
+            LimitFans.Text=$"CPU fan  {FanValue(r.Item3)}    ·    GPU fan  {FanValue(r.Item4)}    ·    {DateTime.Now:T}"+
+                (r.Item3==0||r.Item4==0?"\nFans may stop at low load. If temperatures rise and the fan stays off, stop heavy work and run MyASUS fan diagnostics.":"");
             await ShowGpu(r.Item2);
-            CpuF.Text = r.Item3 is { } cf ? (cf == 0 ? "0 · resting" : $"{cf}") : "–";
-            GpuF.Text = r.Item4 is { } gf ? (gf == 0 ? "0 · resting" : $"{gf}") : "–";
+            CpuF.Text = r.Item3 is { } cf ? (cf == 0 ? "0" : $"{cf}") : "–";
+            GpuF.Text = r.Item4 is { } gf ? (gf == 0 ? "0" : $"{gf}") : "–";
             // drawn fans that turn with the real speed
             CpuFan.SetRpm(r.Item3);
             GpuFan.SetRpm(r.Item4);
@@ -117,7 +120,7 @@ public partial class ThermalView : UserControl
             var t = await Task.Run(TemperatureService.ReadCelsius);
             CpuT.Text = t is { } c ? $"{c:0} °C" : "n/a";
             CpuTherm.Set(t);
-            CpuF.Text = GpuF.Text = "n/a";
+            CpuF.Text = GpuF.Text = "n/a";LimitFans.Text="Fan telemetry unavailable on this device.";
             await ShowGpu(null);
         }
     }
@@ -424,6 +427,7 @@ public partial class ThermalView : UserControl
           .Select(p=>$"Profile {p.Name[7..]} offset {p.Value}"));
     }
     void ReadUv(){
+        UpdateCurve();
         var cpu=SystemMonitor.CpuName();
         try{
             var path=System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"GHelper","config.json");
@@ -433,7 +437,9 @@ public partial class ThermalView : UserControl
     }
     void RefreshUv(object sender,RoutedEventArgs e)=>ReadUv();
     (int Minutes,bool Gradual,double Temperature,double Speed,double Load)? baseline;
-    void ClearUv(object sender,RoutedEventArgs e){baseline=null;CompareUv.Text="Waiting for a baseline test.";}
+    void ClearUv(object sender,RoutedEventArgs e){
+        if(_stressCts!=null||CurveTrial.Pending||!ConfirmCurve("Clear both comparisons and their baselines?"))return;
+        curveBaseline=null;UvLive.Text=UvComparison.Text="";UpdateCurve();baseline=null;CompareUv.Text="Waiting for a baseline test.";}
     internal void CompareTest(int minutes,List<StressSample> samples,bool gradual=true){
         if(samples.Count==0||samples[^1].Second<minutes*60-2||samples.Any(s=>s.TempC==null||s.TempC>=StressTest.SafetyStopC)){
             CompareUv.Text="Incomplete test or missing thermal data. Baseline unchanged.";return;
@@ -457,6 +463,7 @@ public partial class ThermalView : UserControl
     private async void Stress_Click(object sender, RoutedEventArgs e)
     {
         if (_stressCts != null) { _stressCts.Cancel(); return; }
+        if(CurveTrial.Pending||curveBusy)return;
         int minutes = StressDur.SelectedIndex switch { 0 => 1, 2 => 5, 3 => 10, _ => 3 };
         bool gradual=StressMode.SelectedIndex==0;
         if (SkinDialog.Show(Window.GetWindow(this),
@@ -468,6 +475,7 @@ public partial class ThermalView : UserControl
         _stress.Clear();
         StressLive.Text="Checking sensors...";
         DrawStress();
+        UpdateCurve();
         StressBtn.Content = "Stop";
         StressMode.IsEnabled = StressDur.IsEnabled = false;
         StressVerdict.Text = ""; StressDetails.Text = "";
@@ -492,6 +500,7 @@ public partial class ThermalView : UserControl
         if(_stress.Count==0)StressLive.Text="";
         _stressCts?.Dispose();
         _stressCts = null;
+        UpdateCurve();
         StressBtn.Content = "Start stress test";
         StressMode.IsEnabled = StressDur.IsEnabled = true;
     }
@@ -543,17 +552,16 @@ public partial class ThermalView : UserControl
             CpuMax.Items.Add(Item($"{S.CpuMaxMhz / 1000.0:0.0} GHz", S.CpuMaxMhz));
         CpuBoost.Items.Clear();
         CpuBoost.Items.Add(Item("On – fastest, hottest", 0));
-        CpuBoost.Items.Add(Item("Off – much cooler" + (baseMhz is { } bb ? $", max {bb / 1000.0:0.0} GHz" : ""), 1));
+        CpuBoost.Items.Add(Item("Off", 1));
 
         var now = await CpuLimits.CurrentAsync();
         Select(CpuMax, now.maxMhz);
         if (CpuMax.SelectedItem is ComboBoxItem { Tag: int sel } && sel != now.maxMhz && now.maxMhz > 0)
         { CpuMax.Items.Add(Item($"{now.maxMhz / 1000.0:0.0} GHz", now.maxMhz)); Select(CpuMax, now.maxMhz); }
         Select(CpuBoost, now.boostOn == false ? 1 : 0);
-        CpuLimitNow.Text = "Now (current power plan): " + (now.maxMhz > 0 ? $"top speed {now.maxMhz / 1000.0:0.0} GHz" : "no speed limit") +
-                           ", turbo " + (now.boostOn is null ? "unknown" : now.boostOn.Value ? "on" : "off") +
-                           (baseMhz is { } bm ? $". This CPU's base speed is {bm / 1000.0:0.0} GHz; anything above it needs turbo on." : ".");
-
+        StateAssist.IsChecked=S.CpuStateAssist;
+        StateAssist.IsEnabled=baseMhz>0;
+        CpuLimitNow.Text=now.summary;
         bool asusTemp = await Task.Run(() => GpuLimits.AsusTempSupported), asusBoost = await Task.Run(() => GpuLimits.AsusBoostSupported);
         GpuTemp.Items.Clear(); GpuTemp.Items.Add(Item("Laptop default", 0));
         foreach (var t in GpuLimits.TempChoices) GpuTemp.Items.Add(Item($"{t} °C", t));
@@ -578,28 +586,40 @@ public partial class ThermalView : UserControl
               (asusTemp ? "" : " (Temperature target: this laptop's firmware doesn't offer it.)");
     }
 
+    private async void CheckClock_Click(object sender,RoutedEventArgs e){
+        ClockCheck.IsEnabled=CpuApplyBtn.IsEnabled=false;
+        try{
+            ClockResult.Text="Reading Windows counters...";
+            var now=await CpuLimits.CurrentAsync();
+            CpuLimitNow.Text=now.summary;
+            ClockResult.Text=await CpuLimits.Sample(now.maxMhz);
+        }finally{ClockCheck.IsEnabled=CpuApplyBtn.IsEnabled=true;}
+    }
     private async void CpuApply_Click(object sender, RoutedEventArgs e)
     {
         int mhz = TagOf(CpuMax);
         bool boostOff = TagOf(CpuBoost) == 1;
         int? baseMhz = CpuLimits.BaseMhz.Value;
+        bool assist=StateAssist.IsChecked==true;
+        int? limit=assist?CpuLimits.StateLimit(mhz,baseMhz):null;
         string warn = boostOff && baseMhz is { } b && mhz > b + 50
             ? $"\n\nNote: with turbo off the CPU can't go above its base speed ({b / 1000.0:0.0} GHz), so the {mhz / 1000.0:0.0} GHz limit won't be reached." : "";
         if (SkinDialog.Show(Window.GetWindow(this),
                 "Change the CPU speed settings of the current Windows power plan?\n\n" +
                 $"• Max CPU speed: {(mhz > 0 ? $"{mhz / 1000.0:0.0} GHz" : "no limit")}\n• Turbo boost: {(boostOff ? "off" : "on")}\n\n" +
-                "This applies plugged in and on battery. \"Undo all speed limits\" puts the plan's own values back." + warn,
+                "This applies plugged in and on battery. Undo restores the saved plan values." + warn+
+                (limit.HasValue?$"\n\nAlso cap maximum processor state at {limit}% or the original maximum if lower. Lower the minimum if necessary. This can slow applications and does not guarantee an exact frequency.":S.CpuStateAssist?"\n\nRestore the previous processor state range.":""),
                 "CPU speed limit", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
-        CpuApplyBtn.IsEnabled = false;
+        ClockCheck.IsEnabled=CpuApplyBtn.IsEnabled = false;
         try
         {
-            var (ok, msg) = await CpuLimits.ApplyAsync(mhz, boostOff);
+            var (ok, msg) = await CpuLimits.ApplyAsync(mhz, boostOff,assist);
             Status.Text = msg;
-            if (ok && mhz > 0 && CpuLimits.IsAmd.Value)
-                Status.Text += " AMD laptops sometimes ignore the MHz limit; turning turbo off always works. The stress test shows the real speed.";
+            ClockResult.Text=ok?"Checking the clock...":"Settings unverified.";
             await LoadLimits();
+            if(ok)ClockResult.Text=await CpuLimits.Sample(mhz);
         }
-        finally { CpuApplyBtn.IsEnabled = true; }
+        finally { ClockCheck.IsEnabled=CpuApplyBtn.IsEnabled = true; }
     }
 
     private async void GpuApply_Click(object sender, RoutedEventArgs e)
@@ -617,7 +637,7 @@ public partial class ThermalView : UserControl
         if (NvClockRow.Visibility == Visibility.Visible)
             lines.Add("• Max GPU clock: " + (clock > 0 ? $"{clock} MHz" : "no limit") + (clock != S.GpuMaxClock ? " (wakes the NVIDIA GPU once)" : ""));
         if (SkinDialog.Show(Window.GetWindow(this), "Change the GPU limits?\n\n" + string.Join("\n", lines) +
-                "\n\nFusionDeck applies them again after a restart and after every fan-mode change. \"Undo all speed limits\" puts the laptop's defaults back.",
+                "\n\nFusionDeck applies them again after a restart and after every fan-mode change. \"Restore GPU defaults\" puts the laptop's defaults back.",
                 "GPU limits", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         GpuApplyBtn.IsEnabled = false;
         try
@@ -631,17 +651,14 @@ public partial class ThermalView : UserControl
 
     private async void LimitsUndo_Click(object sender, RoutedEventArgs e)
     {
-        if (SkinDialog.Show(Window.GetWindow(this),
-                "Remove all speed limits?\n\n• CPU max speed and turbo go back to the power plan's own values\n• GPU temperature target, dynamic boost and clock limit go back to the laptop's defaults",
-                "Undo speed limits", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
-        LimitsUndoBtn.IsEnabled = false;
-        try
-        {
-            var a = await CpuLimits.UndoAsync();
-            var b = await GpuLimits.UndoAsync();
-            Status.Text = a + " " + b;
+        bool cpu=sender==CpuUndoBtn;
+        string prompt=cpu?"Restore the saved CPU speed, turbo and processor states on the original plan? GPU settings stay unchanged.":"Restore GPU clock, temperature target and dynamic boost to device defaults? CPU clock limits stay unchanged.";
+        if(SkinDialog.Show(Window.GetWindow(this),prompt,cpu?"Restore CPU":"Restore GPU",MessageBoxButton.YesNo,MessageBoxImage.Question)!=MessageBoxResult.Yes)return;
+        CpuUndoBtn.IsEnabled=LimitsUndoBtn.IsEnabled=CpuApplyBtn.IsEnabled=GpuApplyBtn.IsEnabled=ClockCheck.IsEnabled=false;
+        try {
+            Status.Text=cpu?await CpuLimits.UndoAsync():await GpuLimits.UndoAsync();
+            if(cpu)ClockResult.Text="";
             await LoadLimits();
-        }
-        finally { LimitsUndoBtn.IsEnabled = true; }
+        }finally{CpuUndoBtn.IsEnabled=LimitsUndoBtn.IsEnabled=CpuApplyBtn.IsEnabled=GpuApplyBtn.IsEnabled=ClockCheck.IsEnabled=true;}
     }
 }

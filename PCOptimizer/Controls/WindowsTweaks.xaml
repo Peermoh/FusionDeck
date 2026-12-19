@@ -5,9 +5,10 @@
     <Button DockPanel.Dock="Right" Content="Refresh" Click="Refresh"/>
     <TextBlock Tag="Jump:Windows tweaks" Text="Windows tweaks" Style="{StaticResource H2}"/>
    </DockPanel>
-   <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Text="Choose a preference or use a shortcut. Restore all includes advanced controls."/>
+   <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Text="Select a setting to view its current state. Restore all includes advanced controls."/>
    <WrapPanel Name="Quick" Margin="0,6,0,0"/>
-   <ComboBox x:Name="Choice" DisplayMemberPath="Name" SelectionChanged="Changed" Margin="0,8"/>
+   <TextBlock Style="{StaticResource H2}" Margin="0,12,0,4" Text="{Binding SelectedItem.Name,ElementName=Choice}"/>
+      <ComboBox Visibility="Collapsed" x:Name="Choice" DisplayMemberPath="Name" SelectionChanged="Changed" Margin="0,8"/>
    <TextBlock x:Name="Details" TextWrapping="Wrap"/>
    <TextBlock x:Name="State" Margin="0,6" FontWeight="SemiBold" Foreground="{DynamicResource AccentLightBrush}" TextWrapping="Wrap"/>
    <WrapPanel>

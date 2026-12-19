@@ -29,7 +29,7 @@ public partial class TrafficPanel:UserControl
                 var rows=await Task.Run(traffic.Sample,source.Token);
                 source.Token.ThrowIfCancellationRequested();
                 Bars.Children.Clear();
-                history.Add(new(DateTime.Now,Snapshot(rows,HistoryApp.SelectedItem as string)));
+                history.Add(new(DateTime.Now,Snapshot(rows.OrderByDescending(x=>Compare.SelectedItems.Contains(x.Name)),HistoryApp.SelectedItem as string)));
                 if(history.Count>1200)history.RemoveRange(0,history.Count-1200);
                 liveRows=rows;
                 UpdateChoices();
@@ -45,13 +45,17 @@ public partial class TrafficPanel:UserControl
     internal static AppTraffic.Rate[] VisibleRates(IEnumerable<AppTraffic.Rate> rows,string? selected,bool top)=>
         top?rows.Where(r=>r.Down+r.Up>=0.05).OrderByDescending(r=>r.Down+r.Up).Take(8).ToArray():
         rows.Where(r=>r.Name==selected).ToArray();
-    void ScopeChanged(object sender,SelectionChangedEventArgs e)=>ShowRates();
+    void ScopeChanged(object sender,SelectionChangedEventArgs e){
+        if(Compare!=null)Compare.Visibility=Scope.SelectedIndex==2?Visibility.Visible:Visibility.Collapsed;
+        ShowRates();
+    }
     void ShowRates(){
         if(Bars==null||monitor==null)return;
         Bars.Children.Clear();
         bool top=Scope.SelectedIndex==1;
-        var rows=VisibleRates(liveRows,HistoryApp.SelectedItem as string,top);
-        Note.Text=top?(rows.Length==0?"Waiting for active TCP traffic.":"All apps ranked by current transfer rate. The graph stays on the selected process."):
+        bool multi=Scope.SelectedIndex==2;
+        var rows=multi?liveRows.Where(x=>Compare.SelectedItems.Contains(x.Name)).OrderByDescending(x=>x.Down+x.Up).ToArray():VisibleRates(liveRows,HistoryApp.SelectedItem as string,top);
+        Note.Text=multi?$"Select processes above. {rows.Length} of {Compare.SelectedItems.Count} selected IDs have live samples. Graph follows the single process above.":top?(rows.Length==0?"Waiting for active TCP traffic.":"All apps ranked by current transfer rate. The graph stays on the selected process."):
             rows.Length==0?"No current TCP sample for this process. Choose another process to view its live speed.":"The graph and live speed show the same process. Apps can use several process IDs.";
         var max=rows.Select(r=>r.Down+r.Up).Append(1).Max();
         foreach(var r in rows){
@@ -59,7 +63,14 @@ public partial class TrafficPanel:UserControl
             Bars.Children.Add(new ProgressBar{Maximum=max,Value=r.Down+r.Up,Height=6,Margin=new Thickness(0,2,0,6)});
         }
     }
-    internal record Sample(DateTime At,AppTraffic.Rate[] Rows);
+    internal record Sample(DateTime At,AppTraffic.Rate[] Rows){
+        [System.Text.Json.Serialization.JsonIgnore] public string Stamp=>$"{At:yyyy-MM-dd HH:mm:ss}    ·    {Rows.Length} processes";
+    }
+    void Inspect(object sender,SelectionChangedEventArgs e){
+        if(AtTime==null)return;
+        AtTime.Text=Moment.SelectedItem is Sample m?string.Join("\n",m.Rows.OrderByDescending(x=>x.Down+x.Up).Select(x=>$"{x.Name}     ↓ {x.Down:N1}     ↑ {x.Up:N1} KiB/s").DefaultIfEmpty("No TCP activity recorded.")):"Select a recorded sample.";
+    }
+    void CompareChanged(object sender,SelectionChangedEventArgs e)=>ShowRates();
     List<Sample> history=[];
     readonly string historyPath=Path.Combine(AppSettings.Folder,"Traffic.json");
     void Save(){
@@ -72,8 +83,17 @@ public partial class TrafficPanel:UserControl
     void ClearHistory(object s,RoutedEventArgs e){if(!Confirm("Clear saved traffic history for all processes?"))return;history.Clear();Save();UpdateChoices();ShowRates();}
     void UpdateChoices(){
         var choices=liveRows.Concat(history.AsEnumerable().Reverse().SelectMany(h=>h.Rows)).Select(r=>r.Name).Distinct().ToArray();
+        if(history.Count==0){Moment.Items.Clear();AtTime.Text="No recorded samples.";}
+        else if(Moment.Items.Count==0){foreach(var sample in history.AsEnumerable().Reverse())Moment.Items.Add(sample);Moment.SelectedIndex=0;}
+        else if(!ReferenceEquals(Moment.Items[0],history[^1])){
+            Moment.Items.Insert(0,history[^1]);
+            while(Moment.Items.Count>history.Count)Moment.Items.RemoveAt(Moment.Items.Count-1);
+        }
         var old=HistoryApp.SelectedItem as string;
         if(HistoryApp.ItemsSource is not string[] prev||!choices.Order().SequenceEqual(prev.Order())){
+            var selected=Compare.SelectedItems.Cast<string>().ToArray();
+            Compare.ItemsSource=choices.Order().ToArray();
+            foreach(var id in selected.Intersect(choices))Compare.SelectedItems.Add(id);
             HistoryApp.ItemsSource=choices;
             HistoryApp.SelectedItem=choices.Contains(old)?old:choices.FirstOrDefault();
         }
@@ -222,8 +242,9 @@ public partial class TrafficPanel:UserControl
         if(!int.TryParse(Mbps.Text,out var speed)||speed is <1 or >1000){Chosen.Text="Enter 1 to 1000 Mbps.";return;}
         if(string.Equals(executable,focus,StringComparison.OrdinalIgnoreCase)){Chosen.Text="Select two different apps.";return;}
         if(rules.Any(r=>string.Equals(executable,r.FileName,StringComparison.OrdinalIgnoreCase))){Chosen.Text="Stop the existing limit for this app first.";return;}
-        if(!Confirm($"Limit downloads for {executable} to {speed} Mbps until stopped or FusionDeck exits?"))return;
-        try{rules.Add(new(executable,speed,focus));RefreshRows();Selection();}
+        bool udp=UseUdp.IsChecked==true;
+        if(!Confirm($"Limit {(udp?"TCP and UDP including QUIC":"TCP")} downloads for {executable} to {speed} Mbps {(focus==null?"":"while "+focus+" runs ")}until stopped or FusionDeck exits?"))return;
+        try{rules.Add(new(executable,speed,focus,udp));RefreshRows();Selection();}
         catch(Exception ex){Chosen.Text=ex.Message;}
     }
     void RefreshRows(){
@@ -246,7 +267,7 @@ public partial class TrafficPanel:UserControl
         foreach(DockPanel row in ActiveRules.Children){
             var r=(Network.DownloadLimit)row.Tag;
             var status=r.Completion.Exception?.GetBaseException().Message;
-            ((TextBlock)row.Children[1]).Text=Path.GetFileName(r.FileName)+"   /   "+r.Mbps+" Mbps"+(r.Focus==null?"":" while "+Path.GetFileName(r.Focus)+" runs")+"\n"+(status!=null?"Limit stopped. "+status:r.Status);
+            ((TextBlock)row.Children[1]).Text=Path.GetFileName(r.FileName)+"   /   "+r.Mbps+" Mbps"+(r.IncludeUdp?" TCP + UDP":" TCP")+(r.Focus==null?"":" while "+Path.GetFileName(r.Focus)+" runs")+"\n"+(status!=null?"Limit stopped. "+status:r.Status);
         }
     }
     internal static async Task<bool> StopLimits(){

@@ -18,7 +18,10 @@ public static class Icon
         "Section",typeof(bool),typeof(Icon),new PropertyMetadata(false,(o,e)=>{
             if(o is not TextBlock text)return;
             text.Loaded-=Decorate;
-            if((bool)e.NewValue)text.Loaded+=Decorate;
+            if((bool)e.NewValue){
+                text.Loaded+=Decorate;
+                if(!string.IsNullOrWhiteSpace(text.Text))Decorate(text,new RoutedEventArgs());
+            }
         }));
     public static bool GetSection(DependencyObject o)=>(bool)o.GetValue(SectionProperty);
     public static void SetSection(DependencyObject o,bool value)=>o.SetValue(SectionProperty,value);
@@ -36,6 +39,15 @@ public static class Icon
 public sealed class SectionGlyph:IValueConverter
 {
     static readonly (string word,string glyph)[] Icons=[
+        ("game history","\uE81C"),("cpu and ram","\uE9D2"),("fan control method","\uE713"),("fan curve","\uE9D2"),("fan mode","\uE7F8"),
+        ("large files","\uEDA2"),("duplicate","\uE8C8"),("shred","\uE74D"),("uninstall","\uE74D"),
+        ("right-click","\uE8A5"),("boot","\uE7E8"),("crash","\uE7BA"),("change history","\uE9D2"),
+        ("services","\uE713"),("windows apps","\uE782"),("other apps","\uE71D"),("built-in","\uE71D"),
+        ("cooling","\uE7F8"),("usb","\uE88E"),("ssd","\uEDA2"),("camera","\uE714"),("wi-fi","\uE701"),
+        ("sleep","\uE708"),("woke","\uE823"),("gaming","\uE7FC"),("shader","\uE7F4"),
+        ("privacy eraser","\uE75C"),("privacy switches","\uE72E"),("log","\uE9D2"),("bandwidth","\uEC4A"),
+        ("silent","\uE708"),("turbo","\uE945"),("eco","\uE945"),("balanced","\uEC4A"),("general","\uE713"),
+        ("session","\uE7FC"),("hotkey","\uE765"),("recovery","\uE715"),("tweak","\uE90F"),
         ("advanced controls","\uE9E9"),("indexing","\uE721"),("background apps","\uE71D"),("recording","\uE714"),
         ("notification","\uEA8F"),("storage","\uEDA2"),("upload","\uE898"),("download","\uE896"),("traffic","\uE9D9"),
         ("stress","\uE9D9"),("temperature","\uE7A3"),("thermal","\uE7A3"),("fan","\uE7F8"),("battery","\uE83F"),("charge","\uE945"),

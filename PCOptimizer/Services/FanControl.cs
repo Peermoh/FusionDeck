@@ -248,7 +248,9 @@ public static class ThermalGuard
         {
             int pct = StatePct[level - 1];
             await CpuLimits.WriteAsync("PERFBOOSTMODE", 0, 0);       // turbo off
-            await CpuLimits.WriteAsync("PROCTHROTTLEMAX", pct, pct);  // 99 % also stops turbo on most CPUs
+            var saved = s.GuardCpuOriginal.Split(',');
+            int GuardLimit(int index) => saved.Length > index && int.TryParse(saved[index], out int limit) && limit >= 0 ? Math.Min(limit, pct) : pct;
+            await CpuLimits.WriteAsync("PROCTHROTTLEMAX", GuardLimit(0), GuardLimit(1));  // 99 % also stops turbo on most CPUs
             await CpuLimits.ActivateAsync();
             string what = Describe;
             ActivityLog.Add("Fans", (temp is { } tt ? $"CPU at {tt} °C – " : "") + what);
@@ -331,3 +333,4 @@ public static class FanSettings
         }
     }
 }
+

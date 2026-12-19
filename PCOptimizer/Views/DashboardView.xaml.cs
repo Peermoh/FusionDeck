@@ -22,13 +22,13 @@ public partial class DashboardView : UserControl
         OsText.Text = SystemMonitor.OsName();
         CpuName.Text = SystemMonitor.CpuName();
         _monitor.GetCpuUsage(); // prime the delta
-        _timer.Tick += (_, _) => Refresh();
+        _timer.Tick += (_, _) => {if(IsVisible&&Window.GetWindow(this)?.WindowState!=WindowState.Minimized)Refresh();};
         ScanOnOpenBox.IsChecked = AppSettings.Current.ScanOnOpen;
         ShowPins();
         FeatureIndex.PinsChanged += ShowPins;
         HeroTop.Color = ThemeService.GetColor("NavSelectedBrush");
         HeroBottom.Color = ThemeService.GetColor("CardBrush");
-        SetupCockpit();
+        SetupCockpit();BuildSurface();
         // tiles wrap to fewer columns on a narrow window instead of squeezing
         SizeChanged += (_, e) => {
             if(!e.WidthChanged)return;
@@ -177,6 +177,7 @@ public partial class DashboardView : UserControl
         int requested = int.Parse(tag);
         if (!a.SetMode(requested))
         {
+            if(ModernScroll.IsVisible)Shell?.Drawer("Power profile",Text("Firmware could not confirm the change. Check your charger and Device Control."));
             ScanStatus.Text = "Firmware could not confirm this mode. Check Device Control and charger status.";
             return;
         }
@@ -188,7 +189,7 @@ public partial class DashboardView : UserControl
     private void ShowPins()
     {
         var pins = AppSettings.Current.PinnedFeatures.Select(FeatureIndex.ByTitle).Where(f => f != null).ToList();
-        PinList.ItemsSource = pins;
+        FillShortcuts();PinList.ItemsSource = pins;
         PinHint.Visibility = pins.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -209,6 +210,7 @@ public partial class DashboardView : UserControl
         CpuBar.Value = cpu;
 
         var (total, avail, load) = _monitor.GetMemory();
+        UpdateSurface(cpu,load);
         RamText.Text = $"{load}%";
         RamBar.Value = load;
         CpuTrace.Push(cpu);
@@ -222,6 +224,7 @@ public partial class DashboardView : UserControl
             double usedPct = 100.0 * (d.TotalSize - d.TotalFreeSpace) / d.TotalSize;
             DiskText.Text = $"{usedPct:0}%";
             DiskBar.Value = usedPct;
+            graphs["Storage used"].Push(usedPct);
             DiskDetail.Text = $"{Format.Bytes(d.TotalFreeSpace)} free of {Format.Bytes(d.TotalSize)}";
         }
         UptimeText.Text = Format.Duration(SystemMonitor.Uptime);
@@ -232,6 +235,7 @@ public partial class DashboardView : UserControl
     private async Task RefreshTemperature()
     {
         var t = await Task.Run(TemperatureService.ReadCelsius);
+        graphs["Temperature"].Push(t);Indicate("Temperature",t);
         if (_cockpit) _ = RefreshCockpitSlow(t);
         if (t is { } c)
         {
@@ -274,10 +278,10 @@ public partial class DashboardView : UserControl
         ReportLine.Text="Smart Scan running in the background…";
         ReportButton.IsEnabled=false;
         ReportPane.Visibility=Visibility.Collapsed;ReportButton.Content="View report";
-        Helpers.Motion.Pulse(CkHealthArc, true); Helpers.Motion.Pulse(ScoreRing, true); // breathing ring while scanning
+        Helpers.Motion.Pulse(ring,true);Helpers.Motion.Pulse(CkHealthArc, true); Helpers.Motion.Pulse(ScoreRing, true); // breathing ring while scanning
         try { await ScanCore(auto); }
         catch (Exception ex) { ReportLine.Text = ScanStatus.Text = "Scan failed: " + ex.Message; ScoreText.Text = "!"; }
-        finally { _scanning = false; ScanBtn.IsEnabled = true; Helpers.Motion.Pulse(CkHealthArc, false); Helpers.Motion.Pulse(ScoreRing, false); }
+        finally { Motion.Pulse(ring,false);ChangeLevel(); _scanning = false; ScanBtn.IsEnabled = true; Helpers.Motion.Pulse(CkHealthArc, false); Helpers.Motion.Pulse(ScoreRing, false); }
     }
 
     /// <summary>One Smart Scan result. Level: ok, ignore (safe to ignore), look (worth a look), important.</summary>
@@ -401,7 +405,7 @@ public partial class DashboardView : UserControl
         ScanStatus.Text = $"Scan finished {DateTime.Now:t} – " + (act == 0 ? "nothing needs your attention." : $"{act} thing(s) worth a look, listed first.") + (FixHint(junkBytes) is { } hint ? " " + hint : "");
         ActivityLog.Add("Smart Scan", $"Health score {score}, junk {Format.Bytes(junkBytes)}, {enabled} startup apps, {act} to check");
         ReportLine.Text=$"{DateTime.Now:t}  ·  {act} to review  ·  {Format.Bytes(junkBytes)} found";
-        ReportButton.IsEnabled=true;
+        ReportButton.IsEnabled=true;ChangeLevel();
         FixBtn.IsEnabled = _junk.Any(c=>!c.IsRecycleBin && c.SizeBytes>0) || _switchToHighPerf;
     }
 
@@ -409,6 +413,7 @@ public partial class DashboardView : UserControl
 
     private void ShowScore(int score)
     {
+        Motion.Gauge(ring,score);
         ScoreText.Text = score.ToString();
         ScoreRing.Stroke = (Brush)FindResource(score >= 80 ? "GoodBrush" : score >= 50 ? "WarnBrush" : "BadBrush");
         // arc length is measured in stroke-thickness units: circumference of the stroke's centre line / thickness

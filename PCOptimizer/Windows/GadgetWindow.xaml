@@ -7,6 +7,10 @@
         FontFamily="{DynamicResource AppFont}" FontSize="12" MouseLeftButtonDown="Drag" PreviewMouseWheel="Zoom_Wheel">
   <Border x:Name="Frame" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="12,10">
     <Grid>
+    <Border Name="MoodTint" Visibility="Collapsed" CornerRadius="11" IsHitTestVisible="False"/>
+    <Border Name="MoodGlow" Visibility="Collapsed" CornerRadius="11" BorderThickness="1" IsHitTestVisible="False" BorderBrush="{Binding BorderBrush,ElementName=Frame}">
+      <Border.Effect><DropShadowEffect x:Name="MoodShadow" BlurRadius="9" ShadowDepth="0" Opacity="0.85"/></Border.Effect>
+    </Border>
     <Popup x:Name="QuickPopup" Placement="Left" AllowsTransparency="True" StaysOpen="False" PopupAnimation="None">
       <Border x:Name="Drawer" Width="348" CornerRadius="16" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" Background="{DynamicResource PanelBrush}" Padding="14">
         <DockPanel>
@@ -18,6 +22,14 @@
             <StackPanel>
               <UniformGrid Columns="2" Margin="0,0,0,10">
                 <Button Content="‹  Dock left" Click="DockLeft"/><Button Content="Dock right  ›" Click="DockRight"/>
+              </UniformGrid>
+              <ContentControl x:Name="TintControls" HorizontalContentAlignment="Stretch"/>
+              <TextBlock Text="Load colors" Margin="0,3,0,4"/>
+              <UniformGrid x:Name="MoodChoices" Columns="2" Margin="0,0,0,6">
+                <Button Content="Off" Click="Mood_Click" Padding="3,6"/>
+                <Button Content="Border" Click="Mood_Click" Padding="3,6"/>
+                <Button Content="Panel" Click="Mood_Click" Padding="3,6"/>
+                <Button Content="Both" Click="Mood_Click" Padding="3,6"/>
               </UniformGrid>
               <Button Content="Enable pass-through" Click="ClickThrough_Click" HorizontalAlignment="Stretch" Margin="0,0,0,4"/>
               <TextBlock x:Name="PassHint" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"/>
@@ -39,7 +51,7 @@
     </Popup>
     <!-- slid-away state: a small tab on the screen edge; click it to slide the gadget back -->
     <Viewbox x:Name="TabSizer" StretchDirection="DownOnly" Visibility="Collapsed">
-    <StackPanel Width="44"><Thumb x:Name="DockGrip" Cursor="SizeAll" Width="24" Height="22" ToolTip="Drag to reposition the dock. Click the arrow to open." AutomationProperties.Name="Drag inward to open and move" DragStarted="GripStart" DragDelta="GripMove" DragCompleted="GripEnd">
+    <StackPanel Width="44"><Thumb x:Name="DockGrip" Cursor="SizeAll" Width="24" Height="22" ToolTip="Pull inward to open. Drag vertically to reposition." AutomationProperties.Name="Drag inward to open and move" DragStarted="GripStart" DragDelta="GripMove" DragCompleted="GripEnd">
  <Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="Transparent"><Path Stroke="{DynamicResource AccentLightBrush}" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center" Data="M2,2 h0.2 M8,2 h0.2 M2,8 h0.2 M8,8 h0.2 M2,14 h0.2 M8,14 h0.2"/></Border></ControlTemplate></Thumb.Template></Thumb>
     <Button x:Name="Mini" MinWidth="0" HorizontalContentAlignment="Center" Visibility="Collapsed" Background="Transparent" BorderBrush="Transparent" Padding="0" Margin="0" MinHeight="0"
             ToolTip="Click to bring the gadget back · drag an edge to make the tab bigger · Ctrl + wheel also works" Click="Expand_Click">

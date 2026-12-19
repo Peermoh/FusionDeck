@@ -14,14 +14,19 @@ public static class FeatureIndex
 {
     public static readonly Dictionary<string, string> PageNames = new()
     {
-        ["dashboard"] = "Dashboard", ["cleaner"] = "Junk Cleaner", ["startup"] = "Startup Apps", ["privacy"] = "Privacy", ["tools"] = "Disk & Tools",
+        ["studio"]="Appearance", ["dashboard"] = "Dashboard", ["cleaner"] = "Junk Cleaner", ["startup"] = "Startup Apps", ["privacy"] = "Privacy", ["tools"] = "Disk & Tools",
         ["asus"] = "Device Control", ["sysinfo"] = "System Info", ["performance"] = "Performance", ["thermal"] = "Fans & Thermals", ["network"] = "Network", ["torvpn"] = "Tor & VPN",
         ["firewall"] = "App Firewall", ["vault"] = "Vault", ["passwords"] = "Passwords", ["log"] = "Activity Log", ["selftest"] = "Self-test", ["settings"] = "Settings",
     };
 
     public static readonly List<Feature> All = new()
     {
-        new("Undervolt check","thermal",null,"Undervolt check","","ghelper ryzen cpu voltage baseline"),
+        new("Appearance studio","studio",null,null,"\uE790","themes wallpaper blur motion animation font"),
+        new("Why is my PC slow right now?","dashboard",null,"Why is my PC slow right now?","\uE9D9","diagnose lag snapshot memory disk cpu network"),
+        new("Bag mode & quiet hours","dashboard",null,"Bag mode & quiet hours","\uE708","lid sleep night silent schedule eco"),
+        new("Before & after","dashboard",null,"Before & after","\uE9D2","proof benchmark comparisons"),
+        new("Mood ring","dashboard",null,"Mood ring","\uE790","gadget color glow"),
+        new("Undervolt check","thermal",null,"CPU efficiency tuning","","efficiency tuning ryzen cpu voltage baseline"),
         new("About FusionDeck","settings",null,"About FusionDeck","","version build executable path"),
         new("Battery history","performance",null,"Battery history","","degradation charge chart wear"),
         new("Game history","performance",null,"Game history","","gameplay reports fps"),
@@ -121,6 +126,23 @@ public static class FeatureIndex
         return s;
     }
 
+    static FeatureIndex()
+    {
+        foreach(var (key,page) in PCOptimizer.Views.ToolkitView.Pages)
+        {
+            PageNames[key]=page.Title;
+            foreach(var title in page.Tabs) All.Add(new(title,key,title,title,page.Glyph,page.Title+(key switch{"kitapps"=>" winget update remove shader NVIDIA","kitpower"=>" hibernate lid battery drain","kitwatch"=>" webcam microphone","kithealth"=>" dust wear fan paste storage",_=>" diagnostics"})));
+        }
+        for(int i=0;i<All.Count;i++){
+            var f=All[i];
+            if(string.IsNullOrWhiteSpace(f.Glyph)||f.Glyph=="?"||f.Glyph=="\uFFFD")
+                All[i]=f with{Glyph=f.Title switch{
+                    "Game history" or "Session reports"=>"\uE7FC","Battery history"=>"\uE83F","Power plan"=>"\uE945",
+                    "Keyboard effects"=>"\uE765","Windows tweaks"=>"\uE713",_=>f.Page switch{
+                        "network"=>"\uE774","performance"=>"\uE9D9","asus"=>"\uE7F4","tools"=>"\uEDA2",
+                        "privacy" or "vault" or "passwords"=>"\uE72E",_=>"\uE8A5"}}};
+        }
+    }
     public static Feature? ByTitle(string t) => All.FirstOrDefault(f => f.Title == t);
 
     public static void TogglePin(Feature f)

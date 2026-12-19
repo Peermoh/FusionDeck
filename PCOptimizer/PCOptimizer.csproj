@@ -14,7 +14,7 @@
     <AssemblyTitle>FusionDeck</AssemblyTitle>
     <Company>FusionDeck</Company>
     <RootNamespace>PCOptimizer</RootNamespace>
-    <Version>2.49.1</Version>
+    <Version>1.4.0</Version>
     <Product>FusionDeck</Product>
     <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
   </PropertyGroup>

@@ -41,6 +41,7 @@ public partial class GadgetWindow : Window
         if (_skin != SkinService.Current)
             Resources = SkinService.BuildResources(_skin, AppSettings.Current.Theme, AppSettings.Current.Accent);
         InitializeComponent();
+        QuickPopup.Closed+=(_,_)=>EndPreview();
         TitleText.Text = SkinService.Case(_skin, "FusionDeck");
         TabPass.ToolTip = $"Pass clicks through. Restore with {AppSettings.Current.HotkeyClickThrough} or the tray menu.";
         var s = AppSettings.Current;
@@ -148,8 +149,12 @@ public partial class GadgetWindow : Window
         var transform = PresentationSource.FromVisual(this)!.CompositionTarget.TransformFromDevice;
         return transform.Transform(new Point(cursor.X, cursor.Y));
     }
+    internal static bool PullOpen(bool right,double dx,double dy) =>
+        (right ? -dx : dx)>=56 && Math.Abs(dx)>Math.Abs(dy);
+    private Point gripStartWindow;
     private void GripStart(object sender, System.Windows.Controls.Primitives.DragStartedEventArgs e)
     {
+        gripStartWindow=new Point(Left,Top);
         gripOrigin=PointerPosition();
         gripOffset=new Point(gripOrigin.X-Left,gripOrigin.Y-Top);
         movingGrip=true;
@@ -163,6 +168,10 @@ public partial class GadgetWindow : Window
     private void GripEnd(object sender, System.Windows.Controls.Primitives.DragCompletedEventArgs e)
     {
         movingGrip = false;
+        if(e?.Canceled==true){Left=gripStartWindow.X;Top=gripStartWindow.Y;return;}
+        if(Collapsed && !ClickThrough && PullOpen(_dockRight,Left-gripStartWindow.X,Top-gripStartWindow.Y)){
+            Expand();return;
+        }
         if (Collapsed)
         {
             var area = ScreenArea();
@@ -333,6 +342,8 @@ public partial class GadgetWindow : Window
         if (ClickThrough || _resizing) return;
         var area = ScreenArea();
         FillChoices();
+        ShowMoodSelection();
+        TintControls.Content=TransparencyControl(()=>QuickPopup.IsOpen=false);
         Drawer.MaxHeight = Math.Max(180, Math.Min(700, area.Height * .72));
         QuickPopup.PlacementTarget = Frame;
         QuickPopup.Placement = Left + ActualWidth / 2 > area.Left + area.Width / 2
@@ -527,10 +538,52 @@ public partial class GadgetWindow : Window
     }
 
     /// <summary>How strong the tint is right now (0 … 1).</summary>
+    private double? tintPreview;
+    private void EndPreview(){
+        if(tintPreview==null)return;
+        tintPreview=null;FadeTint();
+    }
+    private StackPanel TransparencyControl(Action close){
+        var s=AppSettings.Current;
+        var box=new StackPanel{MinWidth=202,Margin=new Thickness(2,6,2,8)};
+        var label=new TextBlock{FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,6)};
+        var slider=new Slider{Minimum=0,Maximum=90,TickFrequency=1,IsSnapToTickEnabled=true,SmallChange=1,LargeChange=10,
+            Value=100-Math.Clamp(s.GadgetOpacity,10,100),Margin=new Thickness(0,4,0,8)};
+        System.Windows.Automation.AutomationProperties.SetName(slider,"Background transparency percentage");
+        var apply=new Button{Content="Apply",Padding=new Thickness(12,5,12,5)};
+        var auto=new Button{Content="Adaptive",ToolTip="Automatically adjust glass tint for contrast",IsEnabled=Glass,Padding=new Thickness(10,5,10,5),Margin=new Thickness(6,0,0,0)};
+        var actions=new WrapPanel();
+        actions.Children.Add(apply);actions.Children.Add(auto);
+        box.Children.Add(label);box.Children.Add(slider);box.Children.Add(actions);
+        label.Text=Glass&&!s.GadgetFixedTint?"Transparency   ·   Adaptive":$"Transparency   ·   {slider.Value:0}%";
+        slider.ValueChanged+=(_,_)=>{
+            label.Text=$"Transparency   ·   {slider.Value:0}%";
+            tintPreview=(100-slider.Value)/100.0;
+            if(_tint!=null){_tint.BeginAnimation(System.Windows.Media.Brush.OpacityProperty,null);_tint.Opacity=tintPreview.Value;}
+        };
+        void Commit(bool adaptive){
+            if(!adaptive)s.GadgetOpacity=100-(int)Math.Round(slider.Value);
+            s.GadgetFixedTint=!adaptive;tintPreview=null;
+            s.Save();FadeTint();close();
+        }
+        apply.Click+=(_,_)=>Commit(false);
+        auto.Click+=(_,_)=>Commit(true);
+        return box;
+    }
+    void ShowMoodSelection(){
+        var s=AppSettings.Current;
+        foreach(var button in MoodChoices.Children.OfType<Button>()){
+            bool selected=Equals(button.Content,s.MoodRing?s.MoodSurface:"Off");
+            button.SetResourceReference(StyleProperty,selected?"Primary":typeof(Button));
+            PCOptimizer.Helpers.Icon.SetGlyph(button,selected?"\uE73E":"");
+            System.Windows.Automation.AutomationProperties.SetItemStatus(button,selected?"Selected":"Off");
+        }
+    }
     private double TintOpacity()
     {
-        double op = Math.Clamp(AppSettings.Current.GadgetOpacity, 20, 100) / 100.0;
-        if (!Glass) return op;
+        if(tintPreview.HasValue)return tintPreview.Value;
+        double op = Math.Clamp(AppSettings.Current.GadgetOpacity,10,100)/100.0;
+        if(!Glass||AppSettings.Current.GadgetFixedTint)return op;
         if (_hover) return Math.Max(op, 0.88);
         return Math.Clamp(Math.Min(op, 0.5) + _backdropBoost, 0.15, 0.95);
     }
@@ -616,10 +669,14 @@ public partial class GadgetWindow : Window
         m.Items.Add(new MenuItem { Header = "Drag any edge or corner to resize", IsEnabled = false });
         m.Items.Add(new Separator());
         m.Items.Add(Item("Glass look (blurred, see-through)", "", () => { s.GadgetGlass = !s.GadgetGlass; Save(); }, s.GadgetGlass));
-        var see = new MenuItem { Header = Glass ? "Tint when idle" : "Background" };
-        foreach (var (name, val) in new[] { ("Clear", 30), ("Light", 55), ("Medium", 75), ("Solid", 95) })
+        bool adaptive=Glass&&!s.GadgetFixedTint;
+        var see = new MenuItem { Header = adaptive?"Transparency · Adaptive":$"Transparency · {100-Math.Clamp(s.GadgetOpacity,10,100)}%" };
+        see.Items.Add(new MenuItem{Header=TransparencyControl(()=>m.IsOpen=false),StaysOpenOnClick=true});
+        see.Items.Add(new Separator());
+        see.SubmenuClosed+=(_,_)=>EndPreview();m.Closed+=(_,_)=>EndPreview();
+        foreach (var (name, val) in new[] { ("Clear · 70%", 30), ("Light · 45%", 55), ("Medium · 25%", 75), ("Solid · 0%", 100) })
         {
-            var mi = Item(name, "", () => { s.GadgetOpacity = val; Save(); }, Math.Abs(s.GadgetOpacity - val) <= 10);
+            var mi = Item(name, "", () => { s.GadgetOpacity = val; s.GadgetFixedTint=true; Save(); }, !adaptive&&s.GadgetOpacity==val);
             see.Items.Add(mi);
         }
         m.Items.Add(see);
@@ -627,13 +684,14 @@ public partial class GadgetWindow : Window
         m.Items.Add(Item("Compact strip", "", () => Compact_Click(this, new RoutedEventArgs()), s.GadgetCompact, !Collapsed));
         m.Items.Add(Item("Show every reading", "", () => More_Click(this, new RoutedEventArgs()), s.GadgetExpanded, !Collapsed && !s.GadgetCompact));
         m.Items.Add(Item("Ring gauges", "", () => { s.GadgetGauges = !s.GadgetGauges; Save(); }, s.GadgetGauges, !s.GadgetCompact));
-        var tab = new MenuItem { Header = "Edge tab shows" };
+        var tab = new MenuItem { Header = $"Edge tab shows · {s.GadgetTabItems.Count}" };
         foreach (var (id, label) in TabChoices)
         {
             var mi = Item(label, "", () =>
             {
                 if (!s.GadgetTabItems.Remove(id)) s.GadgetTabItems.Add(id);
                 Save();
+                tab.Header=$"Edge tab shows · {s.GadgetTabItems.Count}";
             }, s.GadgetTabItems.Contains(id));
             mi.StaysOpenOnClick = true;
             tab.Items.Add(mi);
@@ -647,7 +705,7 @@ public partial class GadgetWindow : Window
         m.Items.Add(size);
         m.Items.Add(new Separator());
         m.Items.Add(Collapsed ? Item("Bring back from the edge", "", Expand) : Item("Slide to the screen edge", "", () => Collapse()));
-        m.Items.Add(Item("Click-through", "", () => App.Instance.SetGadgetClickThrough(true)));
+        m.Items.Add(Item("Click-through", "", () => App.Instance.SetGadgetClickThrough(!ClickThrough), ClickThrough));
         m.Items.Add(Item("Hide gadget", "", () => App.Instance.SetGadgetVisible(false)));
         m.Items.Add(Item("Open FusionDeck", "", App.Instance.ShowMainWindow));
         return m;
@@ -893,6 +951,7 @@ public partial class GadgetWindow : Window
         SetGauge("cpu", $"{cpu:0}%", cpu);
         MiniSet("cpu", $"{cpu:0}%");
         var (_, _, load) = _monitor.GetMemory();
+        UpdateMood(cpu,load);
         Set("ram", $"{load}%", load);
         SetGauge("ram", $"{load}%", load);
         MiniSet("ram", $"{load}%");
@@ -935,6 +994,7 @@ public partial class GadgetWindow : Window
         if (_tempTick++ % 3 == 0) // WMI / ACPI are slow-ish: every 3 s
         {
             var t = await Task.Run(TemperatureService.ReadCelsius);
+            _moodTemp=t;
             if (_rows.TryGetValue("temp", out var tr))
             {
                 tr.Value.Text = t is { } c ? $"{c:0} °C" : "not available";
@@ -957,10 +1017,10 @@ public partial class GadgetWindow : Window
                 Set("fans", !asus ? "n/a on this PC" : $"CPU {f1?.ToString() ?? "–"} · GPU {f2?.ToString() ?? "–"} rpm");
                 MiniSet("gpu", !asus ? "n/a" : gpu is { } mg ? $"{mg}°" : "zz");
                 int maxRpm = Math.Max(f1 ?? 0, f2 ?? 0);
-                MiniSet("fans", !asus ? "n/a" : maxRpm >= 1000 ? $"{maxRpm / 1000.0:0.0}k" : $"{maxRpm}");
+                MiniSet("fans", !asus || (f1==null && f2==null) ? "N/A" : maxRpm >= 1000 ? $"{maxRpm / 1000.0:0.0}k" : $"{maxRpm}");
                 foreach (var f in _fans) f.SetRpm(maxRpm); // the drawn fan turns with the real speed
                 if (_rows.TryGetValue("fans", out var fr))
-                    fr.Value.ToolTip = "Fan speeds in rotations per minute: the CPU fan, then the GPU fan. Higher = more cooling (and more noise). About 2000–3500 rpm is normal under load; 0 means the fan is resting.";
+                    fr.Value.ToolTip = "Fan speeds in rotations per minute: the CPU fan, then the GPU fan. Higher = more cooling (and more noise). About 2000–3500 rpm is normal under load; 0 is a reported stop. A dash means the sensor did not respond.";
             }
             if (Want("battery"))
             {
@@ -1024,6 +1084,55 @@ public partial class GadgetWindow : Window
 
     // ---------- hot-temperature warning ----------
 
+    private void Mood_Click(object sender,RoutedEventArgs e)
+    {
+        var settings=AppSettings.Current;
+        if(sender is not Button {Content:string choice})return;
+        var prompt=choice=="Off"?"Disable load colors?":$"Use {choice.ToLowerInvariant()} coloring for CPU load, memory use and heat? Thermal warnings take priority.";
+        if(SkinDialog.Show(this,prompt,"Gadget appearance",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+        settings.MoodRing=choice!="Off";
+        if(settings.MoodRing)settings.MoodSurface=choice;
+        ShowMoodSelection();
+        settings.Save();
+    }
+    private double? _moodTemp;
+    private bool _moodActive;
+    private void UpdateMood(double cpu,uint ram)
+    {
+        var settings=AppSettings.Current;
+        bool panel=settings.MoodSurface is "Panel" or "Both";
+        bool edge=settings.MoodSurface!="Panel";
+        MoodTint.Visibility=settings.MoodRing&&panel&&!_hot?Visibility.Visible:Visibility.Collapsed;
+        MoodGlow.Visibility=settings.MoodRing&&edge&&!_hot?Visibility.Visible:Visibility.Collapsed;
+        if(_hot)return;
+        if(!AppSettings.Current.MoodRing)
+        {
+            if(_moodActive)Frame.SetResourceReference(Border.BorderBrushProperty,"BorderBrush");
+            _moodActive=false;
+            return;
+        }
+        _moodActive=true;
+        var level=Math.Clamp(Math.Max(Math.Max(cpu/100,(ram-45.0)/55),((_moodTemp??35)-35)/55),0,1);
+        var color=level<.5?System.Windows.Media.Color.FromRgb(48,(byte)(145+level*190),(byte)(255-level*145)):
+            System.Windows.Media.Color.FromRgb((byte)(48+(level-.5)*414),(byte)(240-(level-.5)*320),(byte)(182-(level-.5)*195));
+        var pad=Frame.Padding;
+        MoodGlow.Margin=new Thickness(-pad.Left,-pad.Top,-pad.Right,-pad.Bottom);
+        MoodTint.Margin=MoodGlow.Margin;
+        if(panel){
+            var previous=(MoodTint.Background as System.Windows.Media.SolidColorBrush)?.Color??color;
+            var tint=new System.Windows.Media.SolidColorBrush(color);
+            MoodTint.Background=tint;
+            MoodTint.Opacity=.035+.135*level;
+            if(Aurora.Level>=2)tint.BeginAnimation(System.Windows.Media.SolidColorBrush.ColorProperty,new System.Windows.Media.Animation.ColorAnimation(previous,color,TimeSpan.FromMilliseconds(650)));
+        }
+        if(!edge){Frame.SetResourceReference(Border.BorderBrushProperty,"BorderBrush");return;}
+        MoodShadow.Color=color;
+        var old=(Frame.BorderBrush as System.Windows.Media.SolidColorBrush)?.Color??color;
+        var brush=new System.Windows.Media.SolidColorBrush(color);
+        Frame.BorderBrush=brush;
+        if(Aurora.Level>=2)
+            brush.BeginAnimation(System.Windows.Media.SolidColorBrush.ColorProperty,new System.Windows.Media.Animation.ColorAnimation(old,color,TimeSpan.FromMilliseconds(650)));
+    }
     private bool _hot;
     public static event Action<double>? HotWarning;
 
@@ -1041,7 +1150,8 @@ public partial class GadgetWindow : Window
         if (hot)
         {
             var pulse = new System.Windows.Media.Animation.DoubleAnimation(1, 0.35, TimeSpan.FromSeconds(0.8)) { AutoReverse = true, RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever };
-            HotBanner.BeginAnimation(OpacityProperty, pulse);
+            MoodTint.Visibility=MoodGlow.Visibility=Visibility.Collapsed;
+            if(Aurora.Level>=2)HotBanner.BeginAnimation(OpacityProperty, pulse);
             ActivityLog.Add("Gadget", $"Hot-temperature warning: {t:0} °C");
             HotWarning?.Invoke(t!.Value);
         }

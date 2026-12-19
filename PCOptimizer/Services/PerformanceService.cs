@@ -173,12 +173,54 @@ public static partial class PerformanceService
     }
 
     /// <summary>Only plans FusionDeck made can be removed, and not while active.</summary>
+    internal static string[] PlanSteps(Guid id,Guid basis,string label,int min,int max,int battery,int screen,int sleep)
+    {
+        if(!Regex.IsMatch(label,@"\A[\p{L}\p{N} _-]{1,32}\z")||string.IsNullOrWhiteSpace(label))
+            throw new ArgumentException("Use 1 to 32 letters, digits, spaces, underscores or hyphens.");
+        if(min<1||max>100||min>max||battery is <1 or >100||screen is <1 or >240||sleep is <1 or >720||sleep<screen)
+            throw new ArgumentException("Use 1–100% CPU limits, display 1–240 minutes and sleep 1–720 minutes after or at display timeout.");
+        return new[]{
+            $"/duplicatescheme {basis} {id}",$"/changename {id} \"FusionDeck - {label}\"",
+            $"/setacvalueindex {id} SUB_PROCESSOR PROCTHROTTLEMIN {min}",
+            $"/setacvalueindex {id} SUB_PROCESSOR PROCTHROTTLEMAX {max}",
+            $"/setdcvalueindex {id} SUB_PROCESSOR PROCTHROTTLEMIN 1",
+            $"/setdcvalueindex {id} SUB_PROCESSOR PROCTHROTTLEMAX {battery}",
+            $"/setacvalueindex {id} SUB_VIDEO VIDEOIDLE {screen*60}",
+            $"/setacvalueindex {id} SUB_SLEEP STANDBYIDLE {sleep*60}"};
+    }
+    internal static bool Owned(PowerPlan p)=>AppSettings.Current.CreatedPlans?.Contains(p.Id)==true;
+    internal static async Task<string> CreatePlan(string label,int min,int max,int battery,int screen,int sleep)
+    {
+        var list=await GetPowerPlansAsync();
+        if(list.Any(x=>x.Name.Equals("FusionDeck - "+label,StringComparison.OrdinalIgnoreCase)))return "Choose a different name. This plan already exists.";
+        var id=Guid.NewGuid();
+        var steps=PlanSteps(id,Balanced,label,min,max,battery,screen,sleep);
+        bool created=false;
+        try{
+            foreach(var step in steps){
+                var result=await ProcessRunner.RunAsync("powercfg",step);
+                if(result.ExitCode!=0)throw new InvalidOperationException(OneLine(result.Output));
+                if(!created){created=true;(AppSettings.Current.CreatedPlans??=new()).Add(id);AppSettings.Current.Save();}
+            }
+            if(!(await GetPowerPlansAsync()).Any(p=>p.Id==id))throw new InvalidOperationException("Windows did not list the new plan.");
+            return "Created FusionDeck - "+label+". Select it and press Activate selected.";
+        }catch(Exception ex){
+            if(created){
+                var rollback=await ProcessRunner.RunAsync("powercfg",$"/delete {id}");
+                if(rollback.ExitCode!=0)return "Incomplete plan. Remove it manually. "+ex.Message;
+                AppSettings.Current.CreatedPlans.Remove(id);AppSettings.Current.Save();
+            }
+            return "Could not create plan. "+ex.Message;
+        }
+    }
+
     public static async Task<(bool ok, string message)> RemoveOurPlanAsync(PowerPlan plan)
     {
-        if (plan.Name != OurPlanName) return (false, "Only the plan FusionDeck created can be removed here.");
+        if (!Owned(plan) && plan.Name != OurPlanName) return (false, "Only the plan FusionDeck created can be removed here.");
         if (plan.IsActive) return (false, "Activate another plan first.");
         var r = await ProcessRunner.RunAsync("powercfg", $"-delete {plan.Id}");
         ActivityLog.Add("Performance", r.ExitCode == 0 ? $"Removed power plan \"{plan.Name}\"" : $"Could not remove plan: {OneLine(r.Output)}");
+        if(r.ExitCode==0 && AppSettings.Current.CreatedPlans?.Remove(plan.Id)==true)AppSettings.Current.Save();
         return (r.ExitCode == 0, r.ExitCode == 0 ? "Plan removed." : OneLine(r.Output));
     }
 

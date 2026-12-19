@@ -7,6 +7,11 @@ namespace PCOptimizer.Views;
 
 public partial class SystemInfoView : UserControl
 {
+    private void OpenUpdates(object sender,System.Windows.RoutedEventArgs e)
+    {
+        if(PCOptimizer.Services.FeatureIndex.ByTitle("App updates") is {} f)PCOptimizer.Helpers.Jump.To(f);
+    }
+
     private List<InfoSection> _report = new();
     private List<DriverRow> _rows = new();
     private bool _collected;

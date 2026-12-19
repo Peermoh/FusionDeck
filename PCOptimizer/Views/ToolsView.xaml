@@ -76,6 +76,7 @@
       <!-- large files + duplicates share one list -->
       <DockPanel x:Name="PFiles" Visibility="Collapsed">
         <StackPanel DockPanel.Dock="Top">
+          <CheckBox Name="ScanOnAC" Click="AutoScanChanged" Margin="0,4,0,8" Content="Automatically review my user folder on AC power · largest first"/>
           <TextBlock x:Name="FilesHelp" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,6"/>
           <DockPanel x:Name="Scope">
             <WrapPanel DockPanel.Dock="Right">

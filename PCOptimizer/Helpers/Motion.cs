@@ -8,11 +8,11 @@ namespace PCOptimizer.Helpers;
 /// <summary>Small live animations: spinning fans, smoothly moving gauges. Off when Windows' "Animation effects" is off.</summary>
 public static class Motion
 {
-    public static bool Enabled => SystemParameters.ClientAreaAnimation && Services.AppSettings.Current.MotionMode != 0;
+    public static bool Enabled => Services.Aurora.Level>0;
     public static void Enter(FrameworkElement host)
     {
         if (!Enabled) return;
-        bool full = Services.AppSettings.Current.MotionMode == 2;
+        bool full = Services.Aurora.Level==3;
         var duration = TimeSpan.FromMilliseconds(full ? 245 : 145);
         var slide = new TranslateTransform();
         host.RenderTransform = slide;
@@ -36,7 +36,7 @@ public static class Motion
             el.RenderTransformOrigin = new Point(0.5, 0.5);
         }
         // a real fan at 3000 rpm is a blur; show about one turn per second at 2500 rpm
-        double period = !Enabled || rpm < 1 ? 0 : Math.Clamp(2500 / rpm, 0.35, 6);
+        double period = Services.Aurora.Level<2 || rpm < 1 ? 0 : Math.Clamp(2500 / rpm, 0.35, 6)/Services.Aurora.Style.Speed;
         double old = (double)el.GetValue(PeriodProperty);
         if (period == 0) { if (old != 0) { rt.BeginAnimation(RotateTransform.AngleProperty, null); el.SetValue(PeriodProperty, 0.0); } return; }
         if (old > 0 && Math.Abs(old - period) / old < 0.15) return; // close enough: keep turning smoothly
@@ -73,7 +73,7 @@ public static class Motion
     /// <summary>A soft pulse (opacity), e.g. for the hot-temperature banner or a running scan.</summary>
     public static void Pulse(UIElement el, bool on)
     {
-        if (!on || !Enabled) { el.BeginAnimation(UIElement.OpacityProperty, null); return; }
+        if (!on || Services.Aurora.Level<2) { el.BeginAnimation(UIElement.OpacityProperty, null); return; }
         el.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(1, 0.45, TimeSpan.FromSeconds(0.8)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever });
     }
 }

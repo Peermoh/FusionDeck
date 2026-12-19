@@ -240,12 +240,12 @@ public static class DisplayRate
         return rates.ToList();
     }
 
-    public static bool Set(int hz, string? device = null)
+    public static bool Set(int hz, string? device = null,bool temporary=false)
     {
         var dm = New();
         if (!EnumDisplaySettingsW(device, CurrentSettings, ref dm)) return false;
         dm.dmDisplayFrequency = (uint)hz;
         dm.dmFields = DmDisplayFrequency;
-        return Rates(device).Contains(hz) && ChangeDisplaySettingsExW(device, ref dm, IntPtr.Zero, 2, IntPtr.Zero) == 0 && ChangeDisplaySettingsExW(device, ref dm, IntPtr.Zero, CdsUpdateRegistry, IntPtr.Zero) == 0;
+        return Rates(device).Contains(hz) && ChangeDisplaySettingsExW(device, ref dm, IntPtr.Zero, 2, IntPtr.Zero) == 0 && ChangeDisplaySettingsExW(device, ref dm, IntPtr.Zero, temporary?0:CdsUpdateRegistry, IntPtr.Zero) == 0;
     }
 }

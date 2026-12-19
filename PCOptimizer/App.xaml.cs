@@ -121,7 +121,10 @@ public partial class App : Application
         if (AppSettings.Current.ScanOnOpen) _ = JunkReport.Get();
         _ = Controls.TrafficPanel.RemoveUploadCaps(); // Only the primary instance reaches this point.
         Reports.Start();
-        if(AppSettings.Current.AutoFileReview) DiskScans.Startup();
+        Observations.Start(name=>_tray?.ShowBalloonTip(6000,"FusionDeck access watch",name,Forms.ToolTipIcon.Info));
+        Impact.Start();
+        Comfort.Start(msg=>_tray?.ShowBalloonTip(8000,"FusionDeck - Bag mode",msg,Forms.ToolTipIcon.Warning));
+        if(AppSettings.Current.AutoFileReview||AppSettings.Current.FileReviewOnAC) DiskScans.Startup();
         DeviceTools.ConfigureIdle();
         LaunchProfiles.Start();
         CreateTray();
@@ -384,8 +387,17 @@ public partial class App : Application
     {
         if (_exiting) return;
         _exiting = true;
+        try{await CurveTrial.Restore(true).WaitAsync(TimeSpan.FromSeconds(4));}
+        catch(Exception ex)
+        {
+            ActivityLog.Add("Curve reset",ex.Message);
+            SkinDialog.Show("Curve reset unconfirmed. Restart Windows before any further CPU tuning.","FusionDeck",MessageBoxButton.OK,MessageBoxImage.Warning);
+        }
         DiskScans.StopAll();
+        Observations.Stop();
         LaunchProfiles.Stop();
+        try{await Comfort.Stop().WaitAsync(TimeSpan.FromSeconds(12));}
+        catch(Exception ex){ActivityLog.Add("Quiet hours","Exit restore incomplete. "+ex.Message);}
         DeviceTools.RestoreLight();
         try
         {

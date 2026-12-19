@@ -116,6 +116,7 @@
                      Text="Checks Windows Update and applicable ASUS and NVIDIA catalogs. Interactive allows installer prompts when available. Silent requests unattended installation. Both require your confirmation."/>
           <WrapPanel>
             <Button x:Name="DrvScanBtn" Content="Check my drivers" h:Icon.Glyph="&#xE721;" Style="{StaticResource Primary}" Click="DrvScan_Click"/>
+            <Button Content="App updates" h:Icon.Glyph="&#xE8ED;" Click="OpenUpdates"/>
             <Button x:Name="DrvInstallBtn" Content="Install selected" h:Icon.Glyph="&#xE896;" IsEnabled="False" Click="DrvInstall_Click"/>
             <CheckBox x:Name="DrvAll" Content="Show all devices" VerticalAlignment="Center" Margin="6,0,10,6" Click="DrvAll_Click"
                       ToolTip="Off: only installable packages and device problems. On: every device in the PC."/>
@@ -139,8 +140,8 @@
             <ListBox.ItemTemplate>
               <DataTemplate>
                 <Grid>
-                  <Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                  <CheckBox x:Name="Pick" IsChecked="{Binding IsSelected}" VerticalAlignment="Top" Margin="0,2,8,0" Visibility="Hidden"/>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" MinWidth="50"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <CheckBox x:Name="Pick" Padding="0" ToolTip="Include this package in Install selected" IsChecked="{Binding IsSelected}" VerticalAlignment="Top" Margin="0,2,8,0" Visibility="Hidden"/>
                   <StackPanel Grid.Column="1">
                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"/>
                     <TextBlock Text="{Binding Current}" Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap"/>

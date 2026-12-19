@@ -133,9 +133,9 @@ public static class SkinService
     public static Skin Current { get; private set; } = All[0];
 
     /// <summary>Built-in skins plus the ones installed from .pcskin files.</summary>
-    public static List<Skin> Available { get; } = All.Concat(SkinFiles.LoadInstalled()).GroupBy(s => s.Name, StringComparer.OrdinalIgnoreCase).Select(g => g.First()).ToList();
+    public static List<Skin> Available { get; } = Aurora.Names.Select(Aurora.Palette).Concat(All).Concat(SkinFiles.LoadInstalled()).GroupBy(s => s.Name, StringComparer.OrdinalIgnoreCase).Select(g => g.First()).ToList();
 
-    public static bool IsBuiltIn(string name) => All.Any(s => s.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+    public static bool IsBuiltIn(string name) => Aurora.Names.Contains(name,StringComparer.OrdinalIgnoreCase)||All.Any(s => s.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 
     public static Skin Find(string? name) => Available.FirstOrDefault(s => s.Name.Equals(name ?? "", StringComparison.OrdinalIgnoreCase)) ?? All[0];
 
@@ -163,13 +163,17 @@ public static class SkinService
     /// <summary>Call once at start-up, before any window is created (replaces ThemeService.Apply).</summary>
     public static void Apply(string? skin, string theme, string accent)
     {
-        var s = Current = Find(skin);
+        var look=Aurora.Style;
+        try{look.Validate();}catch{AppSettings.Current.Look=look=new();}
+        var s=Find(look.Auto?Aurora.Scheduled(DateTime.Now):skin);
+        Current=s=s with { Nav=look.Nav switch{"Left" or "Right"=>NavKind.Sidebar,"Top"=>NavKind.Top,"Floating"=>NavKind.Dock,_=>s.Nav} };
         var res = Application.Current.Resources;
         var d = BuildResources(s, theme, accent);
+        Aurora.Apply(d,look);
         foreach (var key in d.Keys)
         {
             // keep the existing brush objects where possible (styles already point at them)
-            if (res[key] is SolidColorBrush b && !b.IsFrozen && d[key] is SolidColorBrush nb) b.Color = nb.Color;
+            if (res[key] is SolidColorBrush b && !b.IsFrozen && d[key] is SolidColorBrush nb) {b.Color = nb.Color;b.Opacity=nb.Opacity;}
             else res[key] = d[key];
         }
     }

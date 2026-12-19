@@ -1,6 +1,130 @@
-# FusionDeck 2.49.1
+# FusionDeck 1.4.0
 
 *Monitor. Optimize. Control.*
+
+## 1.4.0 | Three dashboards
+
+Exit the previous tray app, extract the full Windows x64 ZIP into a new folder and launch FusionDeck.exe. Check Settings > About for v1.4.0.
+
+Choose a dashboard in the top bar. The choice is saved locally. On a tool page, the current tool stays open. Select Home to see the dashboard. Former Simple users start in Everyday and Advanced users in Expert.
+
+- Everyday refreshes every two seconds and shows CPU load, memory, storage use, temperature and system health. Jump to power plans, startup apps, battery history or large files.
+- Gaming prioritizes the frame rate, GPU load, temperature and CPU load. Start live FPS collects frame timing from supported games. Switch to your game to generate readings. The dashboard releases its counter when you leave. A separate FPS overlay or session recording can continue independently. Sessions, game history, FPS settings and app focus are available directly.
+- Expert shows six charts, hardware details, recent activity and expanded diagnostics. Check the performance timeline, live app traffic, crash records and self-test. N/A means a fan reading is unavailable. A reported zero is shown as zero RPM.
+
+Dashboard selection never changes your power plan, cooling profile or clock settings. Drag widgets to reorder them independently for each dashboard. Arrange restores the current order. Pinned shortcuts remain shared across dashboards.
+
+## 1.3.1 | Dashboard profiles and diagnostics
+
+- The profile card labels its source. ASUS presets appear when the firmware returns a known mode. Turbo requires AC power. Otherwise Windows modes are offered when supported. Windows efficiency and performance control the OS power overlay only. If the plan prevents a change, review Power plans. Games opens the profile editor. Changes require confirmation and a separate readback.
+- Settings is a compact gear next to search. Advanced adds hardware details above larger charts and opens technical diagnostic details. Simple keeps the summary and smaller charts.
+- Appearance previews a sample dashboard with the selected navigation, colors, layout and spacing. No power settings are applied by previewing a theme.
+- Diagnose PC shows separate CPU, memory, storage and observed TCP results with aligned process readings. Use Run again during a slowdown.
+
+## 1.3.0 | Navigation, live monitoring and recovery
+
+- Exit the previous tray instance before launching. Settings > About should show v1.4.0.
+- Sidebar icons have captions in both widths. In Appearance select Dense, Balanced or Spacious. Different palettes suggest different spacing, transparency and corners. Apply changes and reopen the app for navigation position changes.
+- Hardware > Clock Limits has independent Restore CPU defaults (original saved plan values) and Restore GPU defaults (device defaults). A GPU clock cap can reduce performance. Driver support varies. A zero RPM report differs from unavailable telemetry. Stop heavy workloads if temperatures climb without cooling.
+- Hardware > CPU Efficiency checks support, requests permission for a baseline and offers one optional minus-one-step trial. Save work first. The test requests a reset but a crash can prevent recovery. Leave the voltage curve unchanged if unsure.
+- Windows Tweaks uses a single set of shortcuts. Fan controls are in Hardware. Driver selection switches have their own column.
+- In Network > Live Traffic, start monitoring, then choose Compare processes to toggle multiple IDs. The graph follows one ID. Inspect recorded traffic by local time shows up to 64 process readings per sample. History is limited to the latest 1,200 monitored TCP samples. IDs can be reused.
+- Large Files and Duplicate Files sort by file size. Enable automatic AC review on either page to scan the user folder once per app session, including while active. It pauses on battery. The separate weekly idle option remains available. No files are automatically deleted.
+- Performance timeline shows a rolling 60-sample live view every two seconds while visible. The saved minute history is separate. Crash detective groups Windows records and suggests next steps. Event counts can include multiple records for a single incident. Change history includes guidance.
+
+## 1.2.1 | Clock verification and layout
+
+- Hardware > Clock Limits shows the active power plan, power source, requested speed, processor state range and turbo setting. Check speed samples Windows counters without changing the plan.
+- If the clock exceeds a below-base request, optionally enable Also limit maximum processor state. FusionDeck estimates a percentage from the base speed, preserves a lower maximum and lowers the minimum when necessary. Apply requests confirmation for both AC and battery. A percentage cannot guarantee an exact clock. Undo all speed limits also resets GPU limits. For settings saved before 1.3.0, select the original plan before applying or undoing changes because older backups lack a plan ID.
+- Wider sidebar, animated tool icons, Advanced captions and selected menu indicators. Right-click the gadget and choose Transparency to preview and apply a tint level.
+- USB and other diagnostic reports now use aligned columns and wrapping.
+
+## 1.2.0 | Icon navigation
+
+Choose a category in the sidebar and click a large icon to open its tool. The back button returns to the category. Performance includes all 15 shortcuts on one screen at wide sizes. Narrow windows reflow into fewer columns. Use Tab and Enter for keyboard navigation. Turn off motion in Appearance to disable animated transitions. Settings uses the same icon layout. This private build keeps existing settings and vault locations.
+
+## 1.1.1 | Focused views
+
+Select a tool in Performance, Network, Device Control, Fans & Thermals or Settings. The selector shows an icon and a description. Switching tools leaves background work running. The shortcuts, search and dashboard links open the matching view directly. Under Performance, Gaming opens session recording and export. Game history and Battery history have separate charts.
+
+## 1.1.0 | Previous changes
+
+Exit the old tray app first. Extract the entire Windows x64 app ZIP to a new folder, run FusionDeck.exe and check Settings > About FusionDeck for 1.4.0. Settings and vault locations are shared across versions. Keep the previous folder for rollback. To return, exit from the tray and launch the older copy.
+
+### What to try
+
+1. Home now puts four direct links and the live readings above system health and power. Resize the window and try Power plans, Game history, Battery and App traffic. The background animation pauses briefly when maximizing.
+2. On the gadget edge tab, pull the grip inward at least 56 display units and release. Drag mostly vertically to reposition it. Clicking the arrow still works.
+3. In Performance, open Power plan and expand Create a custom or gaming plan. The Gaming preset fills the editor. Review CPU percentages and timeouts, then confirm creation. Activation requires a separate confirmation. To undo, activate your previous plan and remove the selected FusionDeck copy. Custom plans persist across application exit and reset.
+4. Under Network, choose the background executable to slow down and optionally a priority executable. The new UDP option includes QUIC and is experimental. Try it only with a nonessential download. Stop the rule if latency rises. This limits selected applications and cannot guarantee a reserved share of the internet connection.
+5. Check the browser extension pairing dialog and the Edge import page. If Edge redirects, use its Passwords menu. Any exported CSV contains readable passwords.
+
+No automatic hardware tuning is enabled. CPU curve trials remain restricted to the supported board, CPU and runtime. Never use a successful simulated test as evidence that a particular offset is stable.
+
+## 1.0.1 | Live indicators
+
+Dashboard icons respond to activity when motion is enabled. In the gadget quick menu, choose Off, Border, Panel or Both under Load colors. Confirm the change to save it. Thermal warnings take priority.
+
+## 1.0.0 | Aurora
+
+FusionDeck starts a new version series after 2.52.0. Exit the previous copy from the tray, extract the app ZIP to its own folder and run FusionDeck.exe on Windows x64. Existing settings, local history and vault locations are reused. Re-pin the new executable if a shortcut still opens the previous build.
+
+- Home brings health, power, CPU, GPU, memory and temperature together. Drag a metric to reorder it or use Arrange. Open Diagnose PC for a 10-second snapshot. Classic dashboard remains available.
+- Use the grouped navigation or Ctrl+K. Select Everyday, Gaming or Expert in the top bar. Look under Hardware for CPU efficiency tuning. A stopped trial gives no stability verdict. Temperature and performance sampling now run concurrently with separate timeout messages.
+- Open Appearance to preview 16 themes, accent colors, local photos, the Windows wallpaper or a slideshow. Adjust blur, transparency and motion. Apply changes saves your choices. Reopen the app for navigation changes. Theme exports omit personal wallpaper paths.
+- Adaptive reduces ambient motion on battery and during demanding sessions. Minimal keeps brief transitions. Off disables the Aurora animation. Monitoring still refreshes.
+- Wi-Fi permission guidance, grouped USB results and collapsible wake history replace long reports in the default view.
+
+## Previous series | 2.52.0
+
+Use Ctrl+K to find any tool below. The Dashboard remains the home page. The other six groups can be collapsed in the side menu.
+
+| Group | Where to look | What it does |
+| --- | --- | --- |
+| Performance | Gaming profiles | Choose a running game and a power mode. Uses the same saved launch rules as Network. Enabling them can activate existing network rules. |
+| Hardware | Device health | Battery wear and monthly capacity, cooling trends, storage reliability counters and USB connections. |
+| Hardware | Sleep & power | Last wake, wake timers, current sleep blockers, overnight charge change, lid actions, hibernation, AC and battery sleep timers and charger history. |
+| Network | Wi-Fi doctor | Signal, band, nearby channel counts and Windows disconnect events. The optional ten-ping test contacts your router and 1.1.1.1 after confirmation. |
+| Maintenance | Apps & cleanup | WinGet updates, optional Store apps and DirectX, NVIDIA and AMD shader caches. |
+| Privacy & Security | Access watch | Windows camera and microphone activity, recent use and optional tray alerts. |
+| Insights | PC history | Performance timeline, startup chart, Windows startup warnings, crash reports and change history with supported Windows tweak undo. |
+
+### Getting started
+
+1. Exit the old version from the tray, extract the new ZIP and run FusionDeck.exe. Check version 1.4.0 under Settings.
+2. Choose **Enable device history** from Performance timeline or a hardware history page to start collecting local readings. This is optional and shared across those pages. Keep FusionDeck running. Devices without sensors or accessible event logs show limited results.
+3. Enable camera and microphone alerts separately in Access watch. Windows can omit apps or retain stale use records. No camera images, microphone audio or network payloads are recorded. App names may appear in tray notifications.
+4. Use App updates to check the WinGet community source, tick exact packages, review versions and confirm installation. Requests use the installed Microsoft App Installer. WinGet may omit pinned, unrecognized or truncated entries. Agreements, unavailable versions and interactive installers can require manual attention. Save work and stay in FusionDeck during updates.
+5. Built-in app removal is limited to six optional Microsoft Store apps in the current account. Each removal asks separately. Back up data first. A Store listing does not guarantee recovery. Shader cleanup requires a separate selection and review. Let games rebuild caches on their next launch.
+
+### Reading the results
+
+- Device history retains 1,440 one-minute samples and about 14 weeks of matched cooling data. Weekly comparisons need at least ten samples per week in the same load, temperature, AC and fan-mode bands. Room temperature, workloads and fan settings can change the result. No automatic stress testing or diagnosis of thermal paste.
+- The overnight report compares available readings between 22:00 and 08:00 local time. It includes awake intervals. USB sampling every 20 seconds can miss brief events. Power management flags depend on Windows reporting. No per-port wattage is inferred.
+- Battery capacity uses firmware reports and a monthly snapshot for up to 24 months. Battery replacement can affect trends. Wi-Fi advice uses English netsh fields where available. Location restrictions can prevent scanning. Nearby network counts do not establish congestion.
+- Windows event logs may be unavailable or lack individual app timings. The boot chart uses Diagnostics-Performance events 100 and 101. Crash summaries are clues only. Undo applies to saved basic and advanced Windows preferences. Activity and history files remain local under %LocalAppData%\PCOptimizer. Pausing observation retains existing history.
+- Changing lid actions or disabling hibernation can affect sleep safety, Fast Startup and disk space. Verify power behavior before putting a laptop in a bag. Automatic profiles reset stops the two new observers and keeps their local history. Reset does not reinstall removed apps, reverse installations or restore deleted files.
+
+## Changelog for 2.51.0
+
+Open Dashboard for all five additions. Automatic actions and history collection start off. Closing FusionDeck completely stops monitoring.
+
+- **Why is my PC slow right now?** samples for ten seconds. It ranks visible applications by CPU time, working set, disk transfer where Windows provides per-process disk counters, and measured TCP traffic. General I/O includes network and device operations. Protected or short-lived processes can be missing. Network sampling temporarily enables TCP statistics on supported connections and excludes UDP and QUIC. The report shows available temperatures and the Windows power mode. It cannot identify the contents of a transfer.
+- **Bag mode** requests Windows sleep once per lid closure after three consecutive readings at or above 85 degrees C, checked every five seconds. It needs Windows lid events and a readable CPU or thermal-zone sensor. This also applies when docked. A resume event triggers a tray message and an Activity Log entry. Windows can deny sleep, wake again or suspend the app. Shut the laptop down and verify it is off before packing it.
+- **Quiet hours** uses local time, initially 22:00 to 07:00. On supported equipment it requests ASUS Silent mode, a temporary 60 Hz primary screen mode and Eco for an idle NVIDIA GPU. It skips conflicting utilities, custom fan control, existing automatic display or GPU rules, unsupported modes and unsafe conditions. A GPU sample cannot guarantee that every app has released the GPU. Save work first. Changes still under schedule control are restored at the end or on normal exit. Check the status line for deferred restoration. Restarting with an outstanding restore record preserves it for the next scheduled end.
+- **Before & after** stores the last 40 comparisons locally in %LocalAppData%\PCOptimizer\impact.json. Enable it and wait ten seconds before optimizing. It compares three samples on each side of selected Activity Log events, including cleanup, power plans, fan settings, Windows tweaks and startup changes. History may include action names. This is an observational comparison around the log timestamp. Unlogged changes and changes during warm-up are missed. Overlapping tasks can affect the results. Temperatures are compared only if all samples on both sides are at or below 15% CPU load. Boot time needs a later boot recorded by Windows Diagnostics-Performance.
+- **Mood ring** colors the gadget border from blue through green to red using the highest of CPU load, memory pressure and sensor heat. The existing hot warning takes priority. Toggle it in Dashboard or the gadget quick controls.
+
+The source package includes ComfortTests. Run dotnet run --project ComfortTests on Windows with .NET 8 to check timing, sleep eligibility, restore and overrides against simulated hardware. The test never starts the power listener or sends a sleep request.
+
+## Changelog for 2.50.0
+
+Fans & Thermals > Undervolt check adds a temporary all-core curve trial for ASUS TUF A15 FA506QM with Ryzen 9 5900HX. Hardware behavior remains unverified. Other models retain the manual comparison.
+
+1. Save your work, connect AC, restore a known zero curve and close other tuners. Skip this feature if the starting offset is unknown. Instability can cause crashes and data loss.
+2. Choose Check support. With permission, FusionDeck downloads a pinned RyzenSMU module into memory from G-Helper on GitHub. It requires the supported installed PawnIO runtime and verifies both SHA-256 digests. No driver is installed. An accessible interface does not guarantee firmware support.
+3. Record a 60-second baseline, then allow the CPU to cool below 75 degrees C. Keep fan and power settings identical. Choose -1 to -5 curve steps and confirm Test offset. These units are not millivolts. Each run ramps from 20% to full target load over 40 seconds. The trial stops on a sampled temperature of 90 degrees C, loss of temperature data or AC, or cancellation. Compare peak temperature, average clock and load. A completed test cannot establish stability.
+4. Stop / reset to zero ends a trial early. FusionDeck also requests zero at test end, on exit and during thermal reset, with an in-process 75-second watchdog. Firmware acknowledgement cannot verify live voltage. The previous offset cannot be read or restored. No offset persists in FusionDeck settings. If reset fails or the process crashes, restart Windows and verify the configuration before further tuning.
 
 ## Changelog for 2.49.1
 
@@ -67,15 +191,15 @@ In Network > App bandwidth select Set up download control. After confirmation th
 
 Choose the background executable that receives the data, set 1 to 1000 Mbps, then Start limit. To activate only during gaming or streaming, choose the priority executable before starting. Always limit clears that condition for the next rule. Each rule shares one rate across up to 32 matching established TCP connections for that path. Stop ends a rule. Closing to tray keeps rules running until Exit. Remove any old limits in previously used utilities separately.
 
-Execution is best effort. Connections are checked once per second. Initial data, brief transfers, UDP, QUIC, loopback and extra connections are outside the cap. Pacing incoming TCP data relies on the sender responding to backpressure. A busy queue may cause retransmissions. There is no guaranteed bandwidth reservation. Existing upload controls use Windows QoS independently.
+Execution is best effort. Connections are checked once per second. Initial data, brief transfers, loopback and extra connections can bypass the cap. UDP and QUIC are excluded unless enabled. Up to 32 unshared UDP port and address-family pairs above port 1023 are sampled per app. Reassigned ports may briefly match stale rules. UDP pacing can cause packet loss and does not control how fast a remote endpoint transmits. Pacing incoming TCP data relies on the sender responding to backpressure. A busy queue may cause retransmissions. There is no guaranteed bandwidth reservation. Existing upload controls use Windows QoS independently.
 
 Device Control > Keyboard effects offers interactive OpenRGB setup on request. The MSI is unsigned and checked against its pinned SHA-256 digest.
 
 ## Getting started
 
-- Exit the previous version from its tray menu. Extract the ZIP to a permanent folder. Launch FusionDeck.exe and confirm v2.49.1 in Settings > About FusionDeck. Create desktop shortcut uses the app icon stored separately for this version. Older pinned shortcuts may still open an earlier build.
+- Exit the previous version from its tray menu. Extract the ZIP to a permanent folder. Launch FusionDeck.exe and confirm v1.4.0 in Settings > About FusionDeck. Create desktop shortcut uses the app icon stored separately for this version. Older pinned shortcuts may still open an earlier build.
 - Settings > General offers weekly file review, off by default. Existing saved choices are retained. Large files and Duplicate files share a below-normal worker. Manual scans remain available. Results stay in memory and no files are removed automatically.
-- In Fans & Thermals > Undervolt check, Refresh profiles reads only the saved G-Helper CPU offset fields (the profile check depends on G-Helper having created its local configuration file). The tool does not change voltage, launch another tuning utility or verify a live offset. CPU stress testing requires an explicit confirmation and temperature readings. The first complete run sets a baseline for this view. A repeat run of the same duration shows differences in measured temperature and estimated clock. Use matching load and power conditions. A short test cannot establish stability.
+- In Fans & Thermals > Undervolt check, Refresh profiles reads only the saved G-Helper CPU offset fields (the profile check depends on G-Helper having created its local configuration file). Refreshing profiles never applies a setting or confirms the live offset. The separate experimental trial below can change the CPU curve. CPU stress testing requires an explicit confirmation and temperature readings. The first complete run sets a baseline for this view. A repeat run of the same duration shows differences in measured temperature and estimated clock. Use matching load and power conditions. A short test cannot establish stability.
 - Windows tweaks includes eight user preferences and seven advanced controls. Review the description and scope before confirming. Undo restores a saved preference. Restore all includes the advanced controls.
 - Driver status Up to date refers to applicable updates offered by the checked catalogs. Update held, Manual update, Check incomplete and Version unknown are separate states.
 
@@ -207,5 +331,6 @@ The biggest gain on these laptops comes from **Windows power mode: Best performa
   - **Driver version:** "ASUS System Control Interface" V3.1.41.0 is reported to break this method, while V3.1.38.0 works. The Self-test shows your version.
 
   - **Don't run other utilities with fan control at the same time.**
+
 
 

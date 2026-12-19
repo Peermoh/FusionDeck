@@ -36,10 +36,11 @@ public static class ResetService
     public static readonly ResetSection Fans = new("thermal", "Fans & Thermals",
         () => DeviceInfo.IsDell
             ? new[] { "Dell thermal mode → Optimized (the BIOS default)", "Overheat guard → off, threshold → 85 °C", "CPU speed limit and turbo → the power plan's own values", "GPU clock limit → none" }
-            : new[] { "CPU speed limit and turbo → the power plan's own values", "ASUS page: CPU power limits → the fan mode's own, Optimized GPU and auto refresh rate → off (GPU mode itself is not changed)", "GPU temperature target, dynamic boost and clock limit → laptop defaults", "ASUS fan mode → Balanced", "Direct fan control → stopped, fans back on automatic (BIOS)", "Fan control method → this model's default; custom curves cleared (the BIOS curves are used again)", "Overheat guard → off, threshold → 85 °C", "Not changed: \"Keep this ASUS driver\" (turn it off on the page if you want)" },
+            : new[] { "Stop any FusionDeck curve trial and request zero offset", "CPU speed limit and turbo → the power plan's own values", "ASUS page: CPU power limits → the fan mode's own, Optimized GPU and auto refresh rate → off (GPU mode itself is not changed)", "GPU temperature target, dynamic boost and clock limit → laptop defaults", "ASUS fan mode → Balanced", "Direct fan control → stopped, fans back on automatic (BIOS)", "Fan control method → this model's default; custom curves cleared (the BIOS curves are used again)", "Overheat guard → off, threshold → 85 °C", "Not changed: \"Keep this ASUS driver\" (turn it off on the page if you want)" },
         async () =>
         {
             var r = new List<string>();
+            if(CurveTrial.Pending)await CurveTrial.Restore();
             S.ThermalGuardEnabled = false; S.ThermalThreshold = 85;
             S.AsusSpl = S.AsusSppt = S.AsusFppt = 0; S.AsusGpuAuto = false; S.AsusRefreshAuto = false; // the mode reset below reloads the firmware's power limits
             if (S.CpuMaxMhz > 0 || S.CpuBoostOff || S.CpuLimitOriginal != "") r.Add(await CpuLimits.UndoAsync());
@@ -136,7 +137,7 @@ public static class ResetService
             S.RunInBackground = true;
             S.ScanOnOpen = true;
             S.WatchStartup = true;
-            S.GadgetOpacity = 90; S.GadgetItems = new() { "cpu", "ram", "temp", "net" }; S.GadgetWidth = 250; S.GadgetCompact = false;
+            S.GadgetFixedTint = false; S.GadgetOpacity = 90; S.GadgetItems = new() { "cpu", "ram", "temp", "net" }; S.GadgetWidth = 250; S.GadgetCompact = false;
             var r = new List<string>();
             if (S.AutoStart || await AutoStart.IsEnabledAsync()) { await AutoStart.DisableAsync(); r.Add("Start with Windows: off"); }
             S.AutoStart = false;
@@ -188,9 +189,12 @@ public static class ResetService
 
     // End focus first so its saved power mode cannot override the subsequent Performance reset.
     static readonly ResetSection Profiles = new("profiles","Automatic app profiles",
-        () => ["Disable automatic launch profiles, keep all saved profiles and end the running App focus session."],
+        () => ["Disable automatic launch profiles, keep all saved profiles and end the running App focus session. Stop device history and access alerts while keeping past records. Disable Bag mode, quiet hours, mood ring and impact sampling. Restore scheduled settings and keep comparison history."],
         async () => {
             LaunchProfiles.Disable();
+            S.AccessAlerts=S.HistoryEnabled=false;Observations.Configure();
+            S.BagEnabled=S.QuietEnabled=S.MoodRing=S.TrackImpact=false;
+            Impact.Disable();S.Save();await Comfort.Sync();
             await FocusSession.Stop();
             return ["Automatic profiles disabled. "+FocusSession.Status];
         });

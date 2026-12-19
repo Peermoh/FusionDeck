@@ -22,9 +22,14 @@ public static class Jump
         mw.Navigate(f.Page);
         var page = mw.PageHost.Content as DependencyObject;
         if (page == null) return;
+        if(page is Views.DashboardView home){
+            int index=Array.IndexOf(new[]{"Why is my PC slow right now?","Bag mode & quiet hours","Before & after","Mood ring"},f.Title);
+            if(index>=0){home.OpenInsight(index);return;}
+        }
         Within(page,f);
     }
     internal static void Within(DependencyObject page,Feature f){
+        if(f.Anchor is {} option && ToolSelection.For(page)?.Select(option)==true)return;
         var mw=page;
         if (f.Tab != null && FindByText(page, f.Tab) is RadioButton tab) tab.IsChecked = true;
         if (f.Anchor == null) return;
@@ -60,7 +65,7 @@ public static class Jump
         while (queue.Count > 0)
         {
             var d = queue.Dequeue();
-            if (!seen.Add(d)||d is PCOptimizer.Controls.Shortcuts) continue;
+            if (!seen.Add(d)||d is PCOptimizer.Controls.Shortcuts or Button {Tag:MainWindow.LaunchItem}) continue;
             if(d is FrameworkElement {Tag:string tag} && tag=="Jump:"+text)return d;
             switch (d)
             {

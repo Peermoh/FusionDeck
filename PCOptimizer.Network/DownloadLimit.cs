@@ -57,10 +57,46 @@ public sealed class DownloadLimit
             }
         }finally{Marshal.FreeHGlobal(buffer);}
     }
+    [DllImport("iphlpapi.dll")] static extern uint GetExtendedUdpTable(nint buffer,ref int size,bool sorted,int family,int table,int reserved);
+    public static IEnumerable<string> UdpMatches(int family,IEnumerable<(int port,int pid)> rows,HashSet<int> targets){
+        foreach(var group in rows.GroupBy(r=>r.port)){
+            if(group.Key<1024 || group.Key>65535 || group.Any(r=>!targets.Contains(r.pid)))continue;
+            yield return $"({(family==23?"ipv6":"ip")} and udp.DstPort == {group.Key})";
+        }
+    }
+    static void AddUdp(int family,HashSet<int> ids,SortedSet<string> output){
+        int size=0,stride=family==23?28:12;
+        GetExtendedUdpTable(0,ref size,false,family,1,0);
+        if(size<4)return;
+        var buffer=new byte[checked(size+65536)];
+        var pin=GCHandle.Alloc(buffer,GCHandleType.Pinned);
+        try{
+            size=buffer.Length;
+            uint status=GetExtendedUdpTable(pin.AddrOfPinnedObject(),ref size,false,family,1,0);
+            if(status is 122 or 50)return;
+            if(status!=0)throw new Win32Exception((int)status);
+            int count=BitConverter.ToInt32(buffer);
+            if(count<0||count>(buffer.Length-4)/stride)throw new InvalidDataException();
+            List<(int,int)> rows=[];
+            for(int i=0;i<count;i++){
+                int end=4+(i+1)*stride;
+                rows.Add((BinaryPrimitives.ReadUInt16BigEndian(buffer.AsSpan(end-8)),BitConverter.ToInt32(buffer,end-4)));
+            }
+            output.UnionWith(UdpMatches(family,rows,ids));
+        }finally{pin.Free();}
+    }
     public static string Filter(IEnumerable<string> matches){
         var clauses=matches.Take(32).ToArray();
         return clauses.Length==0?"":"inbound and !loopback and !impostor and tcp.PayloadLength > 0 and ("+string.Join(" or ",clauses)+")";
     }
+    public static string Combined(IEnumerable<string> tcp,IEnumerable<string> udp){
+        var t=Filter(tcp);
+        var u=udp.Take(32).ToArray();
+        if(u.Length==0)return t;
+        var d="inbound and !loopback and !impostor and udp and ("+string.Join(" or ",u)+")";
+        return t.Length==0?d:"("+t+") or ("+d+")";
+    }
+    public readonly bool IncludeUdp;
     readonly CancellationTokenSource stop=new();
     public readonly string FileName;
     public readonly int Mbps;
@@ -69,7 +105,8 @@ public sealed class DownloadLimit
     public volatile string Status="Starting ...";
     long bytes;
     volatile bool draining;
-    public DownloadLimit(string path,int mbps,string? focus=null){
+    public DownloadLimit(string path,int mbps,string? focus=null,bool includeUdp=false){
+        IncludeUdp=includeUdp;
         if(mbps is <1 or >1000||!File.Exists(path)||!path.EndsWith(".exe",StringComparison.OrdinalIgnoreCase))throw new ArgumentException("Select an application and 1 to 1000 Mbps.");
         FileName=path;Mbps=mbps;Focus=focus;
         Completion=Task.Run(Run);
@@ -95,7 +132,9 @@ public sealed class DownloadLimit
                 bool enabled=Focus==null||Processes(Focus).Count>0;
                 SortedSet<string> connections=new(StringComparer.Ordinal);
                 if(enabled&&targets.Count>0){AddConnections(2,targets,connections);AddConnections(23,targets,connections);}
-                var next=Filter(connections);
+                SortedSet<string> datagrams=new(StringComparer.Ordinal);
+                if(IncludeUdp&&enabled&&targets.Count>0){AddUdp(2,targets,datagrams);AddUdp(23,targets,datagrams);}
+                var next=Combined(connections,datagrams);
                 if(next!=current){
                     await Close().ConfigureAwait(false);
                     token.ThrowIfCancellationRequested();
@@ -110,7 +149,7 @@ public sealed class DownloadLimit
                 var received=Interlocked.Exchange(ref bytes,0);
                 var speed=received/125000d/Math.Max(.01,watch.Elapsed.TotalSeconds);
                 watch.Restart();
-                Status=!enabled?"Waiting for "+Path.GetFileName(Focus):targets.Count==0?"Waiting for app":connections.Count==0?"Waiting for TCP data":$"{speed:N2} Mbps   /   {Math.Min(32,connections.Count)} of {connections.Count} connections";
+                Status=!enabled?"Waiting for "+Path.GetFileName(Focus):targets.Count==0?"Waiting for app":next.Length==0?"Waiting for traffic":$"{speed:N2} Mbps   /   {Math.Min(32,connections.Count)} of {connections.Count} TCP connections"+(IncludeUdp?$"   /   {Math.Min(32,datagrams.Count)} of {datagrams.Count} UDP ports":"");
                 await Task.Delay(1000,token).ConfigureAwait(false);
             }
         }catch(OperationCanceledException)when(token.IsCancellationRequested){}

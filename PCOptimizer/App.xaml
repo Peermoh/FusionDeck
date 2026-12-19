@@ -4,6 +4,22 @@
              xmlns:h="clr-namespace:PCOptimizer.Helpers"
              ShutdownMode="OnExplicitShutdown">
   <Application.Resources>
+    <Style x:Key="LauncherButton" TargetType="Button">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Grid Background="Transparent">
+              <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Stretch"/>
+              <Border Name="focusLine" VerticalAlignment="Bottom" Width="36" Height="3" CornerRadius="1.5" Margin="0,0,0,5" Background="{DynamicResource AccentBrush}" Visibility="Hidden"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="focusLine" Property="Visibility" Value="Visible"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".42"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <!-- Windows 11 icon font, falling back to the Windows 10 one -->
     <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
     <!-- skin tokens: SkinService replaces these at start-up (shapes, fonts, effects), so one skin can look completely different -->
@@ -91,10 +107,29 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="MenuItem">
-            <Border x:Name="Bd" Background="Transparent" CornerRadius="6" Padding="10,7">
-              <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" TextBlock.Foreground="{TemplateBinding Foreground}"/>
-            </Border>
+            <Grid>
+              <Border x:Name="Bd" Background="Transparent" CornerRadius="6" Padding="8,7">
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="25"/><ColumnDefinition/><ColumnDefinition Width="21"/></Grid.ColumnDefinitions>
+                  <ContentPresenter x:Name="ItemIcon" ContentSource="Icon" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  <Border x:Name="TickBox" Width="16" Height="16" CornerRadius="4" BorderThickness="1.4" BorderBrush="{DynamicResource SubTextBrush}" Visibility="Collapsed">
+                    <Path x:Name="Tick" Visibility="Collapsed" Stroke="{DynamicResource AccentLightBrush}" StrokeThickness="2.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M1,5 L4,8 L11,1" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                  </Border>
+                  <ContentPresenter Grid.Column="1" Margin="6,0,2,0" ContentSource="Header" RecognizesAccessKey="True" TextBlock.Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center"/>
+                  <Path x:Name="Next" Grid.Column="2" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.6" Data="M0,0 L5,5 0,10" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+                </Grid>
+              </Border>
+              <Popup x:Name="PART_Popup" Placement="Right" IsOpen="{Binding IsSubmenuOpen,RelativeSource={RelativeSource TemplatedParent},Mode=TwoWay}" AllowsTransparency="True" Focusable="False" HorizontalOffset="-3">
+                <Border CornerRadius="9" Padding="5" MinWidth="192" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                  <ScrollViewer MaxHeight="480" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"/></ScrollViewer>
+                </Border>
+              </Popup>
+            </Grid>
             <ControlTemplate.Triggers>
+              <Trigger Property="IsCheckable" Value="True"><Setter TargetName="TickBox" Property="Visibility" Value="Visible"/><Setter TargetName="ItemIcon" Property="Visibility" Value="Collapsed"/></Trigger>
+              <Trigger Property="IsChecked" Value="True"><Setter TargetName="Tick" Property="Visibility" Value="Visible"/><Setter TargetName="TickBox" Property="BorderBrush" Value="{DynamicResource AccentLightBrush}"/><Setter TargetName="TickBox" Property="Background" Value="{DynamicResource SelectedBrush}"/><Setter Property="FontWeight" Value="SemiBold"/></Trigger>
+              <Trigger Property="HasItems" Value="True"><Setter TargetName="Next" Property="Visibility" Value="Visible"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Bd" Property="Opacity" Value="0.6"/></Trigger>
               <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource CardHoverBrush}"/></Trigger>
               <Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="{DynamicResource SubTextBrush}"/></Trigger>
             </ControlTemplate.Triggers>
@@ -112,12 +147,14 @@
       </Setter>
     </Style>
 
+    <Thickness x:Key="SurfacePadding">22,18</Thickness>
+    <Thickness x:Key="SurfaceEdge">1</Thickness>
     <Style x:Key="Card" TargetType="Border">
       <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
       <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
-      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="BorderThickness" Value="{DynamicResource SurfaceEdge}"/>
       <Setter Property="CornerRadius" Value="{DynamicResource CardRadius}"/>
-      <Setter Property="Padding" Value="22,20"/>
+      <Setter Property="Padding" Value="{DynamicResource SurfacePadding}"/>
       <Setter Property="Margin" Value="0,0,16,16"/>
     </Style>
 
@@ -270,8 +307,11 @@
             <Grid>
               <Rectangle x:Name="div" Width="1" Margin="-3,8" HorizontalAlignment="Left" Fill="{DynamicResource BorderBrush}" Visibility="Collapsed"/>
               <Border x:Name="b" Background="Transparent" BorderBrush="Transparent"
-                      BorderThickness="1" CornerRadius="{DynamicResource TabRadius}" Padding="14,6">
-                <ContentPresenter/>
+                      BorderThickness="1" CornerRadius="{DynamicResource TabRadius}" Padding="8,6">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource SectionGlyph}}" FontFamily="{StaticResource IconFont}" FontSize="15" Margin="0,0,6,0" VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}"/>
+                  <ContentPresenter VerticalAlignment="Center"/>
+                </StackPanel>
               </Border>
             </Grid>
             <ControlTemplate.Triggers>
@@ -294,20 +334,20 @@
     <!-- Sidebar navigation -->
     <Style x:Key="NavButton" TargetType="RadioButton">
       <Setter Property="Foreground" Value="{DynamicResource SubTextBrush}"/>
-      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="FontSize" Value="16"/>
       <Setter Property="Margin" Value="8,2"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
             <Grid>
-              <Border x:Name="b" Background="Transparent" CornerRadius="{DynamicResource ButtonRadius}" Padding="14,7">
-                <StackPanel Orientation="Horizontal">
-                  <Border x:Name="plate" Width="28" Height="28" Margin="-4,0,8,0" VerticalAlignment="Center" CornerRadius="{DynamicResource ButtonRadius}">
-                    <TextBlock x:Name="glyph" FontFamily="{StaticResource IconFont}" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"
-                               Text="{Binding (h:Icon.Glyph), RelativeSource={RelativeSource TemplatedParent}}"/>
+              <Border x:Name="b" Background="Transparent" CornerRadius="{DynamicResource ButtonRadius}" Padding="5,6">
+                <StackPanel HorizontalAlignment="Center">
+                  <Border x:Name="plate" Width="84" Height="84" VerticalAlignment="Center" CornerRadius="{DynamicResource ButtonRadius}">
+                    <Grid><TextBlock x:Name="glyph" FontFamily="{StaticResource IconFont}" FontSize="72" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Text="{Binding (h:Icon.Glyph), RelativeSource={RelativeSource TemplatedParent}}"/><Image Name="art" Stretch="Uniform" IsHitTestVisible="False"/></Grid>
                   </Border>
-                  <ContentPresenter VerticalAlignment="Center"/>
+                  <ContentPresenter HorizontalAlignment="Center" Margin="0,3,0,0"/>
                 </StackPanel>
               </Border>
               <Border x:Name="bar" Width="4" CornerRadius="2" Margin="0,8" HorizontalAlignment="Left"
@@ -413,11 +453,11 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
-            <Border x:Name="b" Width="46" Height="36" Background="Transparent" CornerRadius="{DynamicResource ButtonRadius}">
-              <Border x:Name="plate" Width="32" Height="32" HorizontalAlignment="Center" VerticalAlignment="Center" CornerRadius="{DynamicResource ButtonRadius}">
-                <TextBlock x:Name="glyph" FontFamily="{StaticResource IconFont}" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"
-                           Text="{Binding (h:Icon.Glyph), RelativeSource={RelativeSource TemplatedParent}}"/>
-              </Border>
+            <Border x:Name="b" Width="112" Padding="2,5" Background="Transparent" CornerRadius="{DynamicResource ButtonRadius}">
+              <StackPanel><Border x:Name="plate" Width="64" Height="64" HorizontalAlignment="Center" VerticalAlignment="Center" CornerRadius="{DynamicResource ButtonRadius}">
+                <Grid><TextBlock x:Name="glyph" FontFamily="{StaticResource IconFont}" FontSize="54" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Text="{Binding (h:Icon.Glyph), RelativeSource={RelativeSource TemplatedParent}}"/><Image Name="art" Stretch="Uniform" IsHitTestVisible="False"/></Grid>
+              </Border><TextBlock FontSize="13" Text="{TemplateBinding Content}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,4,0,0"/></StackPanel>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
@@ -617,9 +657,9 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="CheckBox">
-            <Grid Background="Transparent">
+            <Grid Background="Transparent" MinWidth="40" MinHeight="24">
               <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-              <Border x:Name="track" Width="38" Height="20" RenderTransformOrigin="0.5,0.5" RenderTransform="{DynamicResource SwitchSkew}" CornerRadius="{DynamicResource SwitchRadius}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+              <Border x:Name="track" Width="38" Height="20" RenderTransformOrigin="0.5,0.5"  CornerRadius="{DynamicResource SwitchRadius}" VerticalAlignment="Center"
                       Background="{DynamicResource InputBrush}" BorderBrush="{DynamicResource ButtonBorderBrush}" BorderThickness="1.5">
                 <Border x:Name="knob" Width="12" Height="12" Margin="3,0" HorizontalAlignment="Left" VerticalAlignment="Center"
                         CornerRadius="{DynamicResource KnobRadius}" Background="{DynamicResource SubTextBrush}"/>

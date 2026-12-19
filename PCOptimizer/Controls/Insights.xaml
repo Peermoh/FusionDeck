@@ -1,0 +1,43 @@
+<UserControl x:Class="PCOptimizer.Controls.Insights" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:h="clr-namespace:PCOptimizer.Helpers" Foreground="{DynamicResource TextBrush}">
+ <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="12,8">
+  <StackPanel>
+   <WrapPanel Name="MainActions">
+    <Button Padding="10,6" Margin="2" x:Name="Slow" Click="Snapshot" Content="Why is my PC slow right now?" Style="{StaticResource Primary}" h:Icon.Glyph="&#xE9D9;" ToolTip="Sample CPU, memory, storage and TCP counters locally for 10 seconds. Temporary TCP counters are released afterwards."/>
+    <Button Padding="9,6" Content="Bag mode &amp; quiet hours" h:Icon.Glyph="&#xE708;" Click="ShowOptions" Margin="2"/>
+    <Button Margin="2" Padding="9,6" Content="Before &amp; after" h:Icon.Glyph="&#xE9D2;" Click="ShowHistory"/>
+    <Button Padding="9,6" Content="Mood ring" Click="Mood" h:Icon.Glyph="&#xE790;" Margin="2"/>
+   </WrapPanel>
+   <StackPanel x:Name="Output" Visibility="Collapsed" Margin="2,10,2,0">
+    <ProgressBar x:Name="Progress" Height="4" Maximum="10"/>
+    <StackPanel Name="SnapshotCards"/>
+    <TextBlock x:Name="Answer" TextWrapping="Wrap" Margin="0,6"/>
+    <Button x:Name="Dismiss" Content="Cancel" HorizontalAlignment="Left" Click="CloseResult"/>
+   </StackPanel>
+   <StackPanel x:Name="Options" Visibility="Collapsed" Margin="2,12,2,4">
+    <TextBlock Style="{StaticResource H2}" Text="Bag mode"/>
+    <TextBlock TextWrapping="Wrap" Text="Request Windows sleep after three consecutive readings at 85 &#176;C or hotter with the lid closed. Checks every 5 seconds while FusionDeck is running and awake. Also applies when docked. Sleep may be refused. Verify shutdown before packing."/>
+    <WrapPanel Margin="0,6"><Button Name="BagButton" Click="Bag"/><TextBlock Name="BagInfo" VerticalAlignment="Center" Margin="8,0" TextWrapping="Wrap"/></WrapPanel>
+    <TextBlock Style="{StaticResource H2}" Text="Quiet hours"/>
+    <TextBlock TextWrapping="Wrap" Text="Local time, 24-hour clock. Request Silent fans, 60 Hz and GPU Eco where supported. Skips conflicting automation, direct fan control, busy GPUs and unsupported settings. Keep FusionDeck running."/>
+    <WrapPanel Margin="0,6">
+     <TextBlock Text="From" VerticalAlignment="Center"/><TextBox Name="FromTime" Width="85" Margin="6,0" MaxLength="5"/>
+     <TextBlock Text="until" VerticalAlignment="Center"/><TextBox Name="ToTime" Width="85" Margin="6,0" MaxLength="5"/>
+     <Button Name="Schedule" Content="Enable schedule" Click="SetSchedule"/>
+     <Button Name="Off" Margin="5,0" Content="Disable &amp; restore" Click="SetSchedule"/>
+    </WrapPanel>
+    <TextBlock Name="QuietInfo" TextWrapping="Wrap"/>
+   </StackPanel>
+   <StackPanel Name="History" Visibility="Collapsed" Margin="2,12,2,4">
+    <TextBlock Style="{StaticResource H2}" Text="Before &amp; after"/>
+    <TextBlock TextWrapping="Wrap" Text="Compare samples around logged changes. Idle readings require CPU usage of 15% or less. Boot time updates after a new recorded boot. Other workloads and overlapping changes can affect results."/>
+    <WrapPanel Margin="0,6"><Button Name="Track" Click="ToggleTracking"/><Button Content="Refresh" Click="Refresh" Margin="6,0"/></WrapPanel>
+    <TextBlock Name="Info" TextWrapping="Wrap" Foreground="{DynamicResource AccentLightBrush}"/>
+    <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto"><TextBlock Name="HistoryText" TextWrapping="Wrap" Margin="0,6"/></ScrollViewer>
+   </StackPanel>
+   <TextBlock Name="Feedback" TextWrapping="Wrap" Foreground="{DynamicResource AccentLightBrush}">
+    <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers></Style></TextBlock.Style>
+   </TextBlock>
+  </StackPanel>
+ </Border>
+</UserControl>

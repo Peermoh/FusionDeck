@@ -4,7 +4,7 @@
              xmlns:h="clr-namespace:PCOptimizer.Helpers"
              xmlns:c="clr-namespace:PCOptimizer.Controls">
   <DockPanel>
-    <Border DockPanel.Dock="Top" Background="{DynamicResource PanelBrush}" CornerRadius="12" Margin="0,0,10,8" Padding="12,7">
+    <Border Name="ClassicReport" Visibility="Collapsed" DockPanel.Dock="Top" Background="{DynamicResource PanelBrush}" CornerRadius="12" Margin="0,0,10,8" Padding="12,7">
       <StackPanel>
         <DockPanel>
           <Button DockPanel.Dock="Right" h:Icon.Glyph="&#xE8B7;" Click="ReviewFiles" Content="Review files"/>
@@ -49,9 +49,11 @@
         </ScrollViewer>
       </StackPanel>
     </Border>
-  <ScrollViewer VerticalScrollBarVisibility="Auto">
+  <ScrollViewer Name="ClassicScroll" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
     <StackPanel>
+      <Button HorizontalAlignment="Left" Content="Return to overview" Click="ReturnHome"/>
       <c:PageHeader x:Name="Header" Glyph="&#xE80F;" Title="Dashboard"/>
+      <c:Insights Margin="0,0,10,10"/>
 
       <Grid Margin="0,0,6,10">
       <c:Shortcuts Items="Gaming=Session reports|Battery history|Traffic=Live app traffic|App bandwidth|RGB=Keyboard effects|Hardware=Manufacturer controls|Driver updates|Large files|Duplicate files"/>
@@ -291,5 +293,6 @@
 
     </StackPanel>
   </ScrollViewer>
+  <ScrollViewer Name="ModernScroll" VerticalScrollBarVisibility="Auto"><ContentControl Name="HomeSlot"/></ScrollViewer>
   </DockPanel>
 </UserControl>

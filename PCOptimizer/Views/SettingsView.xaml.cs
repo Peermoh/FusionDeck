@@ -8,6 +8,8 @@ namespace PCOptimizer.Views;
 
 public partial class SettingsView : UserControl
 {
+    void OpenStudio(object sender,RoutedEventArgs e)=>(Window.GetWindow(this) as MainWindow)?.Navigate("studio");
+
     private AppSettings S => AppSettings.Current;
 
     private void MotionChanged(object sender, SelectionChangedEventArgs e)
@@ -40,7 +42,7 @@ public partial class SettingsView : UserControl
             return;
         }
         S.AutoFileReview=FileStartup.IsChecked==true;S.Save();
-        if(S.AutoFileReview)DiskScans.Startup();else DiskScans.StopAutomatic();
+        if(S.AutoFileReview||S.FileReviewOnAC)DiskScans.Startup();else DiskScans.StopAutomatic();
     }
     public SettingsView()
     {

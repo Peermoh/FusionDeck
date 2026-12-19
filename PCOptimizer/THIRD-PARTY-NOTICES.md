@@ -13,3 +13,7 @@ See Notices for the license and attribution files from the packages used for the
 ## Optional integrations
 
 WinDivert 2.2.2-A (Basil Projects, LGPL v3 option, https://github.com/basil00/WinDivert/releases/tag/v2.2.2) and OpenRGB are downloaded only on request and use their own terms. The saved CPU profile reader can read an existing G-Helper configuration. No voltage control software is included.
+
+## Optional CPU curve trial
+
+The Cezanne MP1 interface follows [G-Helper RyzenSmu.cs](https://github.com/seerge/g-helper/blob/ddece35f5cb3b19b46ad88db1e06d3db036f511f/app/Pawn/RyzenSmu.cs) (seerge and contributors, GPL-3.0). With consent, FusionDeck fetches RyzenSMU.bin from the same revision for the installed PawnIO runtime. See [PawnIO.Modules RyzenSMU source and license](https://github.com/namazso/PawnIO.Modules/blob/master/RyzenSMU.p). Neither the driver nor this module is bundled.

@@ -40,15 +40,20 @@ public partial class WindowsTweaks : UserControl
         Loaded+=Refresh;
         foreach(var (label,target,icon) in new (string,int,string)[]{
             ("Transparency",0,"\uE790"),("Taskbar motion",3,"\uE7F8"),("Game Mode",1,"\uE7FC"),
-            ("Capture buffer",2,"\uE714"),("Recording audio",6,"\uE767"),("Notifications",7,"\uEA8F"),("Startup apps",-1,"\uE768"),("Power mode",-2,"\uE945")})
+            ("Thumbnails",4,"\uE91B"),("Folder tips",5,"\uE8B7"),("Capture buffer",2,"\uE714"),("Recording audio",6,"\uE767"),("Notifications",7,"\uEA8F"),("Startup apps",-1,"\uE768"),("Power mode",-2,"\uE945")})
         {
             var shortcut=new Button{Content=label,Margin=new Thickness(0,2,6,2),ToolTip=target>=0?Options[target].Description:"Open this section in FusionDeck"};
             Helpers.Icon.SetGlyph(shortcut,icon);
             shortcut.Click+=(_,_)=>{
-                if(target>=0){Choice.SelectedIndex=target;Refresh(this,new RoutedEventArgs());Choice.BringIntoView();}
+                if(target>=0){Choice.SelectedIndex=target;Refresh(this,new RoutedEventArgs());}
                 else if(target==-1)Helpers.Jump.To(FeatureIndex.All.First(x=>x.Title=="Startup apps"));
                 else Helpers.Jump.To(new Feature("Power mode","performance",null,"Windows power mode","\uE945"));
             };
+            if(target>=0){
+                void Highlight(){shortcut.FontWeight=Choice.SelectedIndex==target?FontWeights.Bold:FontWeights.Normal;
+                    shortcut.SetResourceReference(ForegroundProperty,Choice.SelectedIndex==target?"AccentLightBrush":"TextBrush");}
+                Choice.SelectionChanged+=(_,_)=>Highlight();Highlight();
+            }
             Quick.Children.Add(shortcut);
         }
         InitAdvanced();
@@ -102,6 +107,14 @@ public partial class WindowsTweaks : UserControl
             Result.Text="Saved for this Windows user. Restart the game or sign out and back in for changes to take effect.";
         }
         catch(Exception ex){Refresh(sender,e);Result.Text=ex.Message;}
+    }
+    internal static IEnumerable<(string Title,Action Undo)> UndoList()
+    {
+        var saved=ReadBackup();
+        foreach(var o in Options)
+            if(saved.ContainsKey(o.Value))yield return (o.Name,()=>RestoreBackup(false,o));
+        foreach(var id in ReadAdvanced().Keys)
+            yield return (Resolve(id).Title+(IsExe(id)?"   "+id:""),()=>UndoEntry(ReadAdvanced(),id));
     }
     internal static void RestoreAll()=>RestoreBackup(true,null);
     private static void RestoreBackup(bool all,object? selected)

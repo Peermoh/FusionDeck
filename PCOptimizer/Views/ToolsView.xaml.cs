@@ -159,7 +159,18 @@ public partial class ToolsView : UserControl
 
     // ---------- large files / duplicates ----------
 
+    private void AutoScanChanged(object sender,RoutedEventArgs e){
+        var settings=AppSettings.Current;
+        bool enabled=ScanOnAC.IsChecked==true;
+        if(SkinDialog.Show(Window.GetWindow(this),enabled?"Scan your user folder for large files and duplicates once per session while plugged in, including while working? Scans pause on battery. Nothing is deleted.":"Turn off connected-power review? The separate weekly idle setting is unchanged.","File review",MessageBoxButton.YesNo,MessageBoxImage.Question)!=MessageBoxResult.Yes){ScanOnAC.IsChecked=settings.FileReviewOnAC;return;}
+        settings.FileReviewOnAC=enabled;settings.Save();
+        if(enabled)DiskScans.StartWhenConnected();
+        else {DiskScans.StopAutomatic();if(settings.AutoFileReview)DiskScans.Startup();}
+        BindScan();
+    }
     private void BindScan(){
+        ScanOnAC.IsChecked=AppSettings.Current.FileReviewOnAC;
+        if(IsLoaded)DiskScans.StartWhenConnected();
         var job=DiskScans.For(IsDup);
         syncing=true;
         _root=job.Root;
@@ -182,7 +193,7 @@ public partial class ToolsView : UserControl
         DriveChoice.IsEnabled=FindBtn.IsEnabled=MinSize.IsEnabled=!job.Running;
         if(job.Files!=null&&!ReferenceEquals(job.Files,_files))PresentFiles(job.Files);
         Status.Text=job.Paused
-            ? "Paused. Resumes on AC after 2 minutes idle."+(job.Status.StartsWith("Looked at")||job.Status.StartsWith("Comparing")?"   /   "+job.Status:"")
+            ? (AppSettings.Current.FileReviewOnAC?"Paused until power is connected.":"Paused. Resumes on AC after 2 minutes idle.")+(job.Status.StartsWith("Looked at")||job.Status.StartsWith("Comparing")?"   /   "+job.Status:"")
             : job.Status+"   /   "+(dup?"Keep at least one copy in each set.":"Top 200 by size.");
     }
     private void SelectDrive(object sender,SelectionChangedEventArgs e){
@@ -219,8 +230,8 @@ public partial class ToolsView : UserControl
         bool Match(FoundFile f)=>f.Path.Contains(query,StringComparison.OrdinalIgnoreCase)||f.GroupText.Contains(query,StringComparison.OrdinalIgnoreCase);
         bool Filter(FoundFile f)=>FileFilter.SelectedIndex switch{0=>f.CanChoose,2=>f.IsSelected,3=>f.IsComponent,_=>true};
         var rows=IsDup?_files.GroupBy(f=>f.Group).Where(g=>g.Any(Filter)&&g.Any(Match))
-                .OrderByDescending(g=>g.First().Size*(g.Count()-1)).SelectMany(g=>g).ToList():
-                _files.Where(f=>Filter(f)&&Match(f)).ToList();
+                .OrderByDescending(g=>g.First().Size).SelectMany(g=>g).ToList():
+                _files.Where(f=>Filter(f)&&Match(f)).OrderByDescending(f=>f.Size).ToList();
         FileList.ItemsSource=rows;
         ResultLine.Text=_files.Count==0?"":rows.Count==0?"No matches. Try All files or clear the search.":
             (IsDup?$"{rows.Select(f=>f.Group).Distinct().Count()} sets including kept copies   /   ":"")+$"{rows.Count} of {_files.Count} files   /   {_files.Count(f=>f.IsComponent)} protected in scan";

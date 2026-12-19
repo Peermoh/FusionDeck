@@ -360,8 +360,8 @@ public partial class PasswordsView : UserControl
     {
         ["chrome"] = ("Chrome", "chrome.exe", "chrome://password-manager/settings",
             "Press \"Download file\" next to Export passwords, confirm with your Windows PIN or password, and save it in Downloads."),
-        ["edge"] = ("Edge", "msedge.exe", "edge://settings/passwords",
-            "Press ⋯ (More actions) next to Saved passwords → Export passwords, confirm with your Windows PIN or password, and save it in Downloads."),
+        ["edge"] = ("Edge", "msedge.exe", "edge://wallet/passwords",
+            "If needed, press Alt+F in Edge and choose Passwords. Use Export passwords and save in Downloads. The CSV is unencrypted."),
         ["brave"] = ("Brave", "brave.exe", "brave://password-manager/settings",
             "Press \"Download file\" next to Export passwords, confirm with your Windows PIN or password, and save it in Downloads."),
         ["firefox"] = ("Firefox", "firefox.exe", "about:logins",
@@ -514,3 +514,4 @@ public partial class PasswordsView : UserControl
         if (VaultService.IsUnlocked) PasswordStore.Activity();
     }
 }
+

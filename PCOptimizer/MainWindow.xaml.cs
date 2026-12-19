@@ -13,7 +13,11 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Title="FusionDeck "+Services.BuildInfo.Version.TrimStart('v');
+        BuildCaption.Text=Services.BuildInfo.Version+"   /   Windows x64";
+        PrepareGroups();
         ApplySkinShell();
+        SetupAurora();
         ApplyVaultMenu();
         App.Instance.VaultMenuToggled += OnVaultToggled;
         Closed += (_, _) => App.Instance.VaultMenuToggled -= OnVaultToggled;
@@ -78,7 +82,7 @@ public partial class MainWindow : Window
     private Panel? _navPanel;
     private IEnumerable<RadioButton> NavButtons => NavPanel.Children.OfType<RadioButton>().Concat(NavFooter.Children.OfType<RadioButton>());
 
-    // ---------- menu pane (open = icons + names, closed = icons only) ----------
+    // ---------- menu pane (open = icons + names, closed = compact sidebar) ----------
 
     private bool _paneOpen;
 
@@ -104,7 +108,7 @@ public partial class MainWindow : Window
         foreach (var rb in NavButtons)
         {
             rb.SetResourceReference(StyleProperty, open ? "NavButton" : "NavRail");
-            rb.ToolTip = open ? null : rb.Content;
+            rb.ToolTip = rb==SettingsNav?"Settings":open ? null : rb.Content;
             Helpers.NavIcons.Apply(rb);
         }
         foreach (var t in NavPanel.Children.OfType<TextBlock>()) t.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
@@ -117,15 +121,16 @@ public partial class MainWindow : Window
             BrandText.Visibility = AdminText.Visibility = SearchArea.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
             SearchIconBtn.Visibility = open ? Visibility.Collapsed : Visibility.Visible;
         }
+        SearchRow.HorizontalAlignment=open?HorizontalAlignment.Stretch:HorizontalAlignment.Center;
         SideTop.Margin = open ? new Thickness(18, 16, 14, 10) : new Thickness(0, 16, 0, 12);
         Brand.HorizontalAlignment = open ? HorizontalAlignment.Left : HorizontalAlignment.Center;
         ((FrameworkElement)Brand.Children[0]).Margin = open ? new Thickness(0, 0, 10, 0) : new Thickness(0);
         PaneBtn.HorizontalAlignment = open ? HorizontalAlignment.Left : HorizontalAlignment.Center;
         PaneBtn.Margin = open ? new Thickness(-6, -6, 0, 8) : new Thickness(0, -6, 0, 8);
-        PaneBtn.ToolTip = open ? "Hide the menu names – icons only (Ctrl+B)" : "Show the menu names (Ctrl+B)";
+        PaneBtn.ToolTip = open ? "Reduce menu size – compact sidebar (Ctrl+B)" : "Expand navigation (Ctrl+B)";
 
-        double to = open ? (rail ? 220 : 240) : 72;
-        if (!animate || SystemParameters.ClientAreaAnimation == false) { SideBar.BeginAnimation(WidthProperty, null); SideBar.Width = to; return; }
+        double to = open ? (rail ? 250 : 264) : 132;
+        if (!animate || !Helpers.Motion.Enabled) { SideBar.BeginAnimation(WidthProperty, null); SideBar.Width = to; return; }
         var a = new System.Windows.Media.Animation.DoubleAnimation(SideBar.ActualWidth > 0 ? SideBar.ActualWidth : SideBar.Width, to, TimeSpan.FromMilliseconds(160))
         { EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut } };
         a.Completed += (_, _) => { SideBar.BeginAnimation(WidthProperty, null); SideBar.Width = to; };
@@ -178,12 +183,12 @@ public partial class MainWindow : Window
         switch (skin.Nav)
         {
             case SkinService.NavKind.Text:
-                SideBar.Width = 230;
+                SideBar.Width = 264;
                 break;
 
             case SkinService.NavKind.Rail:
                 // narrow icon strip on the left; brand name and search move to a slim header bar
-                SideBar.Width = 72;
+                SideBar.Width = 132;
                 SideBar.SetResourceReference(Border.BackgroundProperty, "RailBrush");
                 BrandText.Visibility = Visibility.Collapsed;
                 AdminText.Visibility = Visibility.Collapsed;
@@ -191,6 +196,7 @@ public partial class MainWindow : Window
                 Brand.HorizontalAlignment = HorizontalAlignment.Center;
                 ((FrameworkElement)Brand.Children[0]).Margin = new Thickness(0);
                 Detach(SearchArea);
+                Detach(NavFooter);DockPanel.SetDock(NavFooter,Dock.Right);NavFooter.Margin=new Thickness(6,0,0,0);TopHead.Children.Add(NavFooter);
                 var title = new TextBlock { Text = SkinService.Case("FusionDeck"), FontSize = 16, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center };
                 DockPanel.SetDock(title, Dock.Left);
                 TopHead.Children.Add(title);
@@ -199,7 +205,7 @@ public partial class MainWindow : Window
                 if (skin.Window != null) TopBar.Background = System.Windows.Media.Brushes.Transparent;
                 NavScroll.VerticalScrollBarVisibility = ScrollBarVisibility.Hidden;
                 DragStrip.Visibility = Visibility.Collapsed;
-                PageHost.Margin = new Thickness(30, 18, 20, 12);
+                Workspace.Margin = new Thickness(30, 18, 20, 12);
                 break;
 
             case SkinService.NavKind.Top:
@@ -207,7 +213,7 @@ public partial class MainWindow : Window
                 // no sidebar: brand + search in a header, the page menu runs sideways (top tabs or a floating dock)
                 SideBar.Visibility = Visibility.Collapsed;
                 Grid.SetColumn(TopBar, 0); Grid.SetColumnSpan(TopBar, 2);
-                Grid.SetColumn(PageHost, 0); Grid.SetColumnSpan(PageHost, 2);
+                Grid.SetColumn(Workspace, 0); Grid.SetColumnSpan(Workspace, 2);
                 Grid.SetColumn(DockBar, 0); Grid.SetColumnSpan(DockBar, 2);
                 Detach(Brand); Detach(SearchArea); Detach(NavScroll);
                 DockPanel.SetDock(Brand, Dock.Left);
@@ -242,14 +248,14 @@ public partial class MainWindow : Window
                 {
                     TopNavHost.Content = NavScroll;
                     TopNavHost.Visibility = Visibility.Visible;
-                    PageHost.Margin = new Thickness(32, 20, 20, 12);
+                    Workspace.Margin = new Thickness(32, 20, 20, 12);
                 }
                 else
                 {
                     DockBar.Child = NavScroll;
                     DockBar.Visibility = Visibility.Visible;
                     TopBar.BorderThickness = new Thickness(0);
-                    PageHost.Margin = new Thickness(32, 14, 20, 4);
+                    Workspace.Margin = new Thickness(32, 14, 20, 4);
                 }
                 break;
         }
@@ -277,6 +283,7 @@ public partial class MainWindow : Window
     private void Window_StateChanged(object? sender, EventArgs e)
     {
         if(WindowState==WindowState.Minimized)return;
+        Controls.LightWave.PauseForLayout();
         PageHost.BeginAnimation(OpacityProperty,null);
         PageHost.RenderTransform=System.Windows.Media.Transform.Identity;
         bool max = WindowState == WindowState.Maximized;
@@ -363,6 +370,7 @@ public partial class MainWindow : Window
 
     private void OnVaultToggled()
     {
+        _pages.Remove("protect");if(showing=="protect")Show("protect");
         ApplyVaultMenu();
         if (!AppSettings.Current.VaultMenuVisible && PageHost.Content is VaultView or PasswordsView) Navigate("dashboard");
     }
@@ -383,6 +391,7 @@ public partial class MainWindow : Window
     private void ApplyVaultMenu()=>UpdateGroups();
     private void UpdateGroups(string? reveal=null)
     {
+        if(CompactNavigation())return;
         TextBlock? section=null;
         foreach(var child in NavPanel.Children)
         {
@@ -431,6 +440,7 @@ public partial class MainWindow : Window
 
     public void Navigate(string tag)
     {
+        if(tag=="studio")foreach(var item in NavButtons)item.IsChecked=false;
         var button = NavButtons.FirstOrDefault(b => (string)b.Tag == tag);
         if (button != null && button.IsChecked != true) button.IsChecked = true; // raises Nav_Checked → Show
         else Show(tag);
@@ -447,11 +457,15 @@ public partial class MainWindow : Window
 
     private void Show(string tag)
     {
-        if (HasPane && _paneOpen) UpdateGroups(tag);
+        HideDrawer();UpdateGroups(tag);
+        UpdateBack(tag);
         if (!_pages.TryGetValue(tag, out var page))
         {
             page = tag switch
             {
+                _ when ToolkitView.Pages.ContainsKey(tag) => new ToolkitView(tag),
+                "studio" => new AppearanceView(),
+                _ when Sections.ContainsKey(tag)=>SectionPage(tag),
                 "cleaner" => new CleanerView(),
                 "startup" => new StartupView(),
                 "privacy" => new PrivacyView(),
@@ -472,7 +486,10 @@ public partial class MainWindow : Window
             };
             _pages[tag] = page;
         }
+        Helpers.ToolSelection.Mount(page);
         PageHost.Content = page;
+        if(page is ThermalView thermal)thermal.UpdateMode();
+        if(page is ToolkitView toolkit)toolkit.UpdateMode();
         PCOptimizer.Helpers.Motion.Enter(PageHost);
         if (page is VaultView v) v.Refresh();
         if (page is PasswordsView pv) pv.Refresh();

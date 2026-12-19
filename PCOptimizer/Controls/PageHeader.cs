@@ -70,7 +70,7 @@ public class PageHeader : StackPanel
         {
             _title.Text = Services.SkinService.Case(value);
             _subtitle.Text = Descriptions.TryGetValue(value, out var d) ? d : "";
-            _subtitle.Visibility = _subtitle.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            if(_subtitle.Text.Length>0)_subtitle.SetResourceReference(VisibilityProperty,"AdvancedDetails");else _subtitle.Visibility=Visibility.Collapsed;
         }
     }
 

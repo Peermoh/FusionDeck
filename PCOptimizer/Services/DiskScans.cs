@@ -46,7 +46,7 @@ internal static class DiskScans
     static bool IdleOnAC(){
         var input=new LastInput{Size=8};
         return System.Windows.Forms.SystemInformation.PowerStatus.PowerLineStatus==System.Windows.Forms.PowerLineStatus.Online
-            && GetLastInputInfo(ref input) && unchecked((uint)Environment.TickCount-input.Time)>=120000;
+            && (AppSettings.Current.FileReviewOnAC || (GetLastInputInfo(ref input) && unchecked((uint)Environment.TickCount-input.Time)>=120000));
     }
     internal static void Startup(){
         if(Schedule.IsEnabled)return;
@@ -55,13 +55,13 @@ internal static class DiskScans
     }
     static void CheckSchedule(){
         var settings=AppSettings.Current;
-        if(!settings.AutoFileReview){StopAutomatic();return;}
+        if(!settings.AutoFileReview&&!settings.FileReviewOnAC){StopAutomatic();return;}
         if(Automatic.Count>0){
             SetReady(IdleOnAC());
             return;
         }
         var now=DateTime.UtcNow;
-        if(!Due(now,LaunchUtc,settings.LastFileReviewUtc)||Jobs.Any(j=>j.Running)||!IdleOnAC())return;
+        if((!settings.FileReviewOnAC&&!Due(now,LaunchUtc,settings.LastFileReviewUtc))||Jobs.Any(j=>j.Running)||!IdleOnAC())return;
         // Never overwrite a manual review.
         if(Jobs.Any(j=>j.Files!=null && j.Files!=j.AutomaticResult)){Schedule.Stop();return;}
         Ready.Set();
@@ -76,6 +76,10 @@ internal static class DiskScans
         Schedule.Interval=TimeSpan.FromSeconds(ready?1:15);
         for(int i=0;i<Jobs.Length;i++)
             if(Jobs[i].Token is {} token && Automatic.Contains(token))Changed?.Invoke(i==1);
+    }
+    internal static void StartWhenConnected(){
+        if(!AppSettings.Current.FileReviewOnAC||Jobs.Any(j=>j.Running||j.Files!=null))return;
+        Startup();CheckSchedule();
     }
     internal static void StopAutomatic(){
         Schedule.Stop();

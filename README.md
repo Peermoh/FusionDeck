@@ -2,6 +2,8 @@
 
 # FusionDeck
 
+**Source on main · 1.4.0** — [Everyday, Gaming and Expert dashboards](PCOptimizer/README.md). The installation steps and checksum below refer to the earlier 2.49.1 package. To try 1.4.0, [build from source](#build-from-source).
+
 **Review duplicate files, track battery health and see which apps use your connection on Windows.** FusionDeck brings these tools into one desktop app, with a small monitoring gadget for when you want the main window out of the way.
 
 [Download for Windows x64](https://github.com/Peermoh/FusionDeck/releases/latest) · [Install](#install-on-windows) · [Build from source](#build-from-source) · [Report a bug](https://github.com/Peermoh/FusionDeck/issues/new/choose)

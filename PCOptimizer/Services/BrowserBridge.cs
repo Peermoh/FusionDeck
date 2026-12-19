@@ -491,12 +491,12 @@ public static class BrowserBridge
         _pairing = true;
         try
         {
-            var answer = MessageBox.Show(
+            if(Application.Current==null || Application.Current.Dispatcher.HasShutdownStarted)return Error("denied","App unavailable.");
+            var answer = SkinDialog.Show(
                 $"The FusionDeck extension in {browser} wants to use your saved passwords.\n\n" +
                 $"Code:  {PairCode(key)}\n\n" +
                 "Allow it only if the extension shows exactly the same code and you just pressed Connect.",
-                "Connect browser extension", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No,
-                MessageBoxOptions.DefaultDesktopOnly);
+                "Connect browser extension", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
             if (answer != MessageBoxResult.Yes)
             {
                 if (++_denied >= 3) { _pairBlockedUntil = DateTime.Now.AddMinutes(1); _denied = 0; }

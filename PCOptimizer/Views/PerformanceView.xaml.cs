@@ -90,7 +90,6 @@ public partial class PerformanceView : UserControl
     {
         await LoadPlans();
         LoadPowerMode();
-        await LoadFans();
         await LoadPoints();
         LoadProcs();
         StartProcTimer();
@@ -120,9 +119,29 @@ public partial class PerformanceView : UserControl
             : $"Current: {mode}. Same as Settings → System → Power → Power mode. Works while the Balanced plan is active.";
     }
 
+    bool PlanConsent(string message)=>SkinDialog.Show(Window.GetWindow(this),message,"Power plans",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes;
+    void Preset(object sender,RoutedEventArgs e){
+        bool game=((Button)sender).Tag==null;
+        PlanLabel.Text=game?"Gaming":"Custom";MinAc.Text=game?"20":"5";MaxAc.Text="100";MaxDc.Text="85";
+        DisplayDelay.Text=game?"30":"10";SleepDelay.Text=game?"60":"30";
+    }
+    async void BuildPlan(object sender,RoutedEventArgs e){
+        CreatePlanButton.IsEnabled=false;
+        try{
+            var label=PlanLabel.Text.Trim();
+            int Read(TextBox t)=>int.TryParse(t.Text,out int n)?n:throw new ArgumentException("Enter whole numbers for all limits.");
+            int min=Read(MinAc),max=Read(MaxAc),battery=Read(MaxDc),screen=Read(DisplayDelay),sleep=Read(SleepDelay);
+            PerformanceService.PlanSteps(Guid.Empty,Guid.Empty,label,min,max,battery,screen,sleep);
+            if(!PlanConsent($"Create {label} from Balanced? CPU on AC {min}–{max}%, battery 1–{battery}%. AC display off after {screen} minutes and sleep after {sleep}. This leaves the current plan active and removes an incomplete copy if setup fails."))return;
+            UnlockReport.Text=await PerformanceService.CreatePlan(label,min,max,battery,screen,sleep);
+            await LoadPlans();
+        }catch(Exception ex){UnlockReport.Text=ex.Message;}
+        finally{CreatePlanButton.IsEnabled=true;UnlockReport.Visibility=Visibility.Visible;}
+    }
     private async void Activate_Click(object sender, RoutedEventArgs e)
     {
         if (Plans.SelectedItem is not PowerPlan plan) { Status.Text = "Select a power plan first."; return; }
+        if(!PlanConsent($"Activate {plan.Name}?"))return;
         bool ok = await PerformanceService.SetActiveAsync(plan);
         Status.Text = ok ? $"Power plan set to {plan.Name}." : "Could not change the power plan – see Activity Log for Windows' message.";
         await LoadPlans();
@@ -131,6 +150,7 @@ public partial class PerformanceView : UserControl
 
     private async void Unlock_Click(object sender, RoutedEventArgs e)
     {
+        if(!PlanConsent("Add high and ultimate performance plans where supported? This may add a high performance copy of Balanced."))return;
         UnlockBtn.IsEnabled = false;
         Status.Text = "Asking Windows for High / Ultimate Performance…";
         var (added, report) = await PerformanceService.UnlockHighPerformancePlansAsync();
@@ -162,8 +182,10 @@ public partial class PerformanceView : UserControl
 
     private async void RemovePlan_Click(object sender, RoutedEventArgs e)
     {
-        var plan = (Plans.ItemsSource as IEnumerable<PowerPlan>)?.FirstOrDefault(p => p.Name == PerformanceService.OurPlanName);
+        var plan = Plans.SelectedItem as PowerPlan;
         if (plan == null) { Status.Text = "There is no FusionDeck plan to remove."; return; }
+        if(!PerformanceService.Owned(plan) && plan.Name!=PerformanceService.OurPlanName){Status.Text="Select a FusionDeck plan first.";return;}
+        if(!PlanConsent($"Delete the selected plan {plan.Name}?"))return;
         var (_, msg) = await PerformanceService.RemoveOurPlanAsync(plan);
         Status.Text = msg;
         await LoadPlans();
@@ -177,67 +199,6 @@ public partial class PerformanceView : UserControl
         Status.Text = msg;
         LoadPowerMode();
     }
-
-    // ---------- fans ----------
-
-    private async Task LoadFans()
-    {
-        var (maker, model) = DeviceInfo.Current.Value;
-        AsusModes.Visibility = CurveBox.Visibility = Visibility.Collapsed;
-        if (AsusAcpi.Instance is { } a)
-        {
-            var (mode, cpu, gpu) = await Task.Run(() =>
-            {
-                int m = a.Get(AsusAcpi.PerformanceMode);
-                var s = AppSettings.Current;
-                bool custom = (s.AsusCustomCurves || FanSettings.Method == "direct") && s.AsusCpuCurve.Length == 16 && s.AsusGpuCurve.Length == 16;
-                var c = custom ? FanCurve.MakeSafe(s.AsusCpuCurve).curve : a.ReadCurve(AsusAcpi.CpuFanCurve, Math.Max(0, m));
-                var g = custom ? FanCurve.MakeSafe(s.AsusGpuCurve).curve : a.ReadCurve(AsusAcpi.GpuFanCurve, Math.Max(0, m));
-                return (m, c, g);
-            });
-            AsusModes.Visibility = Visibility.Visible;
-            FanInfo.Text = $"{maker} {model} · fan mode: {(mode >= 0 ? AsusAcpi.ModeName(mode) : "unknown")} · method: {FanSettings.MethodName(FanSettings.Method)}" +
-                           (DirectFan.Running ? " (running)" : "") + ". Turbo = fastest fans and highest power limits; Silent = quietest.";
-            if ((cpu != null || gpu != null) && FanSettings.Method != "modes")
-            {
-                CurveBox.Visibility = Visibility.Visible;
-                CurveSource.Text = AppSettings.Current.AsusCustomCurves || FanSettings.Method == "direct" ? "Showing your custom curves." : $"Showing the BIOS curves for {AsusAcpi.ModeName(Math.Max(0, mode))}.";
-                DrawCurves(cpu, gpu);
-            }
-        }
-        else if (DeviceInfo.IsDell)
-            FanInfo.Text = $"{maker} {model} · Dell thermal mode: {AppSettings.Current.DellThermalMode}. Dell sets fans by mode (no curve editing) – change it on Fans & Thermals.";
-        else
-            FanInfo.Text = $"{(maker.Length > 0 ? maker + " " + model : "This PC")}: no supported fan control found. Temperatures and the overheat warning are on Fans & Thermals.";
-    }
-
-    private void DrawCurves(int[]? cpu, int[]? gpu)
-    {
-        Chart.ShowGpu = gpu != null;
-        if (cpu != null) Chart.Cpu = cpu;
-        if (gpu != null) Chart.Gpu = gpu;
-        Chart.LiveTemp = AsusAcpi.Instance?.CpuTempC();
-    }
-
-    private async void FanMode_Click(object sender, RoutedEventArgs e)
-    {
-        if (AsusAcpi.Instance is not { } a || sender is not Button { Tag: string tag }) return;
-        var s = AppSettings.Current;
-        int requested = int.Parse(tag);
-        if (!a.SetMode(requested))
-        {
-            Status.Text = "Firmware could not confirm this mode. Check Device Control and charger status.";
-            return;
-        }
-        s.AsusFanMode = requested;
-        s.Save();
-        await Task.Run(() => FanSettings.ApplyAsus(a)); // mode + custom curves (the BIOS resets curves on mode change)
-        Status.Text = $"Fan mode set to {AsusAcpi.ModeName(s.AsusFanMode)}." + (s.AsusCustomCurves ? " Custom curves re-applied." : "");
-        await LoadFans();
-    }
-
-    private void OpenThermals_Click(object sender, RoutedEventArgs e) =>
-        (Window.GetWindow(this) as MainWindow)?.Navigate("thermal");
 
     // ---------- restore ----------
 

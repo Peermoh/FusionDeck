@@ -1,5 +1,12 @@
 # Changes
 
+## 1.4.0 · FusionDeck version series
+
+- Choose Everyday, Gaming or Expert. Each dashboard keeps its own widget order and shortcuts. Switching views leaves power and cooling settings unchanged.
+- Gaming adds optional live FPS and frame timing. Expert adds sensor charts and expanded diagnostics.
+- Added icon navigation, appearance controls, Windows power mode fallback, separate CPU and GPU restores, traffic history and two-second live timelines.
+- See [the detailed changelog](PCOptimizer/README.md) for earlier changes in the 1.x series.
+
 ## 2.49.1
 
 - PC Optimizer is now FusionDeck, with a new Windows icon and familiar data locations.

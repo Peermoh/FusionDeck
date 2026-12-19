@@ -42,10 +42,8 @@ public partial class OpenPageDialog : Window
         if (_exe == null) return;
         try
         {
-            Clipboard.SetText(Address.Text);
-            CopyBtn.Content = "✓ Copied";
             UserLaunch.Program(_exe, $"\"{Address.Text}\""); // as the normal user, not as administrator
-            Note.Text = "Opening… the address is copied: click the address bar, press Ctrl+V and Enter.";
+            Note.Text = "If the page did not open, use Copy and paste the address into the browser.";
         }
         catch (Exception ex) { Note.Text = "Couldn't open it: " + ex.Message; }
     }

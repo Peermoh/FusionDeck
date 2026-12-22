@@ -19,6 +19,7 @@ public static class Jump
         if (!mw.IsVisible) { App.Instance.ShowMainWindow(); if (!mw.IsVisible) return; }
         if (mw.WindowState == WindowState.Minimized) mw.WindowState = WindowState.Normal;
         mw.Activate();
+        if(f.Route is {} route){mw.OpenEntry(route.Group,route.Tool);return;}
         mw.Navigate(f.Page);
         var page = mw.PageHost.Content as DependencyObject;
         if (page == null) return;
@@ -31,7 +32,7 @@ public static class Jump
     internal static void Within(DependencyObject page,Feature f){
         if(f.Anchor is {} option && ToolSelection.For(page)?.Select(option)==true)return;
         var mw=page;
-        if (f.Tab != null && FindByText(page, f.Tab) is RadioButton tab) tab.IsChecked = true;
+        if (f.Tab != null && FindTab(page, f.Tab) is RadioButton tab) tab.IsChecked = true;
         if (f.Anchor == null) return;
         // after the tab switch has laid out
         mw.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
@@ -65,7 +66,8 @@ public static class Jump
         while (queue.Count > 0)
         {
             var d = queue.Dequeue();
-            if (!seen.Add(d)||d is PCOptimizer.Controls.Shortcuts or Button {Tag:MainWindow.LaunchItem}) continue;
+            // The page heading is renamed to the opened tool, so it can share a tab's text: never match it.
+            if (!seen.Add(d)||d is PCOptimizer.Controls.Shortcuts or PCOptimizer.Controls.PageHeader or Button {Tag:MainWindow.LaunchItem}) continue;
             if(d is FrameworkElement {Tag:string tag} && tag=="Jump:"+text)return d;
             switch (d)
             {
@@ -73,6 +75,22 @@ public static class Jump
                 case ContentControl cc when cc.Content is string s && string.Equals(s,text,StringComparison.OrdinalIgnoreCase) && d is ButtonBase or HeaderedContentControl: return d;
                 case HeaderedContentControl hc when hc.Header is string h && h == text: return d;
             }
+            foreach (var child in LogicalTreeHelper.GetChildren(d).OfType<DependencyObject>()) queue.Enqueue(child);
+        }
+        return null;
+    }
+
+    /// <summary>The tab (radio button) whose caption is exactly <paramref name="text"/>, ignoring headings and labels with the same words.</summary>
+    internal static RadioButton? FindTab(DependencyObject root, string text)
+    {
+        var queue = new Queue<DependencyObject>();
+        queue.Enqueue(root);
+        var seen = new HashSet<DependencyObject>();
+        while (queue.Count > 0)
+        {
+            var d = queue.Dequeue();
+            if (!seen.Add(d)) continue;
+            if (d is RadioButton { Content: string s } rb && string.Equals(s, text, StringComparison.OrdinalIgnoreCase)) return rb;
             foreach (var child in LogicalTreeHelper.GetChildren(d).OfType<DependencyObject>()) queue.Enqueue(child);
         }
         return null;

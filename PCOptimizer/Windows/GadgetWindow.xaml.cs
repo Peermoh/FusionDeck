@@ -19,13 +19,27 @@ public partial class GadgetWindow : Window
     private long _lastRx, _lastTx;
     private DateTime _lastNet;
     private int _tempTick;
+    private bool _background, _sampling;
+
+    internal void SetBackgroundMode(bool background)
+    {
+        if (_background == background) return;
+        _background = background;
+        if (background)
+        {
+            foreach (var flow in _flows) flow.SetRate(0);
+        }
+        _timer.Interval = TimeSpan.FromSeconds(background || AppSettings.Current.GadgetLite ? 3 : 1);
+        _backdropTimer.Interval = TimeSpan.FromSeconds(background ? 10 : 2.5);
+        _tempTick = 0;
+    }
 
     /// <summary>Everything the gadget can show (Settings → Gadget picks which).</summary>
     public static readonly (string Id, string Label, string Name)[] AllItems =
     {
         ("cpu", "CPU", "CPU usage"), ("ram", "RAM", "Memory usage"), ("temp", "Temp", "CPU temperature"),
         ("net", "Net", "Network speed (down / up)"), ("disk", "Disk", "Drive space (every drive: C:, D:, …)"),
-        ("gpu", "GPU", "GPU temperature (ASUS; never wakes a sleeping GPU)"), ("fans", "Fans", "Fan speeds – CPU and GPU fan (ASUS)"),
+        ("gpu", "GPU", "GPU temperature (ASUS; never wakes a sleeping GPU)"), ("fans", "Fan", "Fan speed (ASUS)"),
         ("battery", "Battery", "Battery level and time left"), ("uptime", "Uptime", "Time since start-up"), ("clock", "Time", "Clock and date"),
         ("fps", "FPS", "Game FPS – frames per second, frame time and 1% low of the game in front"),
     };
@@ -52,7 +66,14 @@ public partial class GadgetWindow : Window
         Frame.LayoutTransform = _st; // the one and only scale (see "size" below)
         _monitor.GetCpuUsage();
         ApplySettings();
-        _timer.Tick += async (_, _) => await Tick();
+        _timer.Tick += async (_, _) => await PCOptimizer.Helpers.SafeTick.Run("Gadget", Tick);
+        var edgeLayout=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(160)};
+        edgeLayout.Tick+=(_,_)=>{edgeLayout.Stop();(Application.Current?.MainWindow as PCOptimizer.MainWindow)?.FitEdgeTab();};
+        void ScheduleLayout(){edgeLayout.Stop();edgeLayout.Start();}
+        IsVisibleChanged+=(_,_)=>ScheduleLayout();
+        LocationChanged+=(_,_)=>ScheduleLayout();
+        SizeChanged+=(_,_)=>ScheduleLayout();
+        Closed+=(_,_)=>{edgeLayout.Stop();(Application.Current?.MainWindow as PCOptimizer.MainWindow)?.FitEdgeTab();};
         IsVisibleChanged += (_, _) => { if (IsVisible) { _timer.Start(); Dispatcher.InvokeAsync(FitWindow); } else { QuickPopup.IsOpen = false; _timer.Stop(); } SyncFps(); };
         Closed += (_, _) => { if (_fpsOn) { _fpsOn = false; FpsMonitor.Release(); } };
         LocationChanged += (_, _) => { if (_sliding || _resizing) return; s.GadgetTop = Top; if (!Collapsed) s.GadgetLeft = Left; };
@@ -684,6 +705,15 @@ public partial class GadgetWindow : Window
         m.Items.Add(Item("Compact strip", "", () => Compact_Click(this, new RoutedEventArgs()), s.GadgetCompact, !Collapsed));
         m.Items.Add(Item("Show every reading", "", () => More_Click(this, new RoutedEventArgs()), s.GadgetExpanded, !Collapsed && !s.GadgetCompact));
         m.Items.Add(Item("Ring gauges", "", () => { s.GadgetGauges = !s.GadgetGauges; Save(); }, s.GadgetGauges, !s.GadgetCompact));
+        m.Items.Add(Item("Spinning fans (a little more power)", "", () => { s.GadgetAnimatedFans = !s.GadgetAnimatedFans; Save(); }, s.GadgetAnimatedFans && !s.GadgetLite, !s.GadgetLite));
+        if (DeviceCaps.GpuFanReading) m.Items.Add(Item("Show GPU fan", "", () => { s.GadgetShowGpuFan = !s.GadgetShowGpuFan; Save(); }, s.GadgetShowGpuFan));
+        m.Items.Add(Item("Lightweight mode", "", () =>
+        {
+            s.GadgetLite = !s.GadgetLite;
+            if (s.GadgetLite) { s.GadgetGlass = false; s.GadgetGauges = false; s.GadgetAnimatedFans = false; s.GadgetCompact = true; }
+            _timer.Interval = TimeSpan.FromSeconds(_background || s.GadgetLite ? 3 : 1);
+            Save();
+        }, s.GadgetLite));
         var tab = new MenuItem { Header = $"Edge tab shows · {s.GadgetTabItems.Count}" };
         foreach (var (id, label) in TabChoices)
         {
@@ -774,7 +804,7 @@ public partial class GadgetWindow : Window
                 value.TextWrapping = TextWrapping.NoWrap;
                 value.TextTrimming = TextTrimming.CharacterEllipsis;
                 var chip = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 3, 9, 3), ToolTip = text };
-                if (id == "fans") { var f = new Controls.FanIcon(15) { Margin = new Thickness(0, 0, 4, 0) }; _fans.Add(f); chip.Children.Add(f); }
+                if (id == "fans") chip.Children.Add(FanPair(14));
                 else chip.Children.Add(icon);
                 chip.Children.Add(value);
                 Chips.Children.Add(chip);
@@ -785,7 +815,7 @@ public partial class GadgetWindow : Window
             var row = new DockPanel { Margin = new Thickness(0, _rows.Count == 0 ? 0 : 6, 0, 0) };
             icon.Width = 22;
             FrameworkElement lead = icon;
-            if (id == "fans") { var f = new Controls.FanIcon(18) { Margin = new Thickness(0, 0, 4, 0) }; _fans.Add(f); lead = f; }
+            if (id == "fans") lead=FanPair(15);
             DockPanel.SetDock(lead, Dock.Left);
             row.Children.Add(lead);
             var label = new TextBlock { Text = text, Width = 52, VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeights.SemiBold };
@@ -830,7 +860,20 @@ public partial class GadgetWindow : Window
         { ("cpu", "CPU"), ("ram", "Memory"), ("temp", "CPU temp"), ("gpu", "GPU temp"), ("fans", "Fans"), ("net", "Network"), ("battery", "Battery"), ("clock", "Time"), ("uptime","Uptime"), ("disk","System drive"), ("upload","Upload"), ("hz","Display Hz"), ("fps","Game FPS") };
 
     private readonly Dictionary<string, TextBlock> _mini = new();
-    private readonly List<Controls.FanIcon> _fans = new();
+    private readonly List<(Controls.FanIcon Cpu,Controls.FanIcon Gpu)> _fans = new();
+    private static bool ShowGpuFan=>AppSettings.Current.GadgetShowGpuFan&&DeviceCaps.GpuFanReading;
+    private StackPanel FanPair(double size)
+    {
+        var pair=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center};
+        var s=AppSettings.Current;
+        bool spin=s.GadgetAnimatedFans&&!s.GadgetLite; // default: a still fan picture, like the CPU / RAM / temperature icons
+        var cpu=new Controls.FanIcon(size){Margin=new Thickness(0,0,2,0),ToolTip="Fan",AlwaysAnimate=spin,Static=!spin};
+        var gpu=new Controls.FanIcon(size){ToolTip="GPU fan",AlwaysAnimate=spin,Static=!spin,
+            Visibility=ShowGpuFan?Visibility.Visible:Visibility.Collapsed};
+        pair.Children.Add(cpu);pair.Children.Add(gpu);
+        _fans.Add((cpu,gpu));
+        return pair;
+    }
     private readonly List<Controls.PacketFlow> _flows = new();
 
     private void BuildMini()
@@ -841,7 +884,7 @@ public partial class GadgetWindow : Window
         {
             if (!TabChoices.Any(c => c.Id == id)) continue;
             var box = new StackPanel { Margin = new Thickness(0, MiniItems.Children.Count == 0 ? 0 : 6, 0, 0), HorizontalAlignment = HorizontalAlignment.Center };
-            if (id == "fans") { var f = new Controls.FanIcon(15) { HorizontalAlignment = HorizontalAlignment.Center }; _fans.Add(f); box.Children.Add(f); }
+            if (id == "fans") box.Children.Add(FanPair(13));
             else
             {
                 var icon = new TextBlock { Text = Glyph(id), FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center, FontFamily = (System.Windows.Media.FontFamily)FindResource("IconFont") };
@@ -890,7 +933,7 @@ public partial class GadgetWindow : Window
             var text = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             var value = new TextBlock { Text = "…", FontSize = 14, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
             value.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
-            var cap = new TextBlock { Text = SkinService.Case(_skin, label), FontSize = 8.5, HorizontalAlignment = HorizontalAlignment.Center };
+            var cap = new TextBlock { Text = SkinService.Case(_skin, label), FontSize = 10, HorizontalAlignment = HorizontalAlignment.Center };
             cap.SetResourceReference(TextBlock.ForegroundProperty, "SubTextBrush");
             text.Children.Add(value); text.Children.Add(cap);
             g.Children.Add(track); g.Children.Add(arc); g.Children.Add(text);
@@ -945,7 +988,15 @@ public partial class GadgetWindow : Window
 
     private async Task Tick()
     {
-        if (_resizing) return;
+        if (_resizing || _sampling || !IsVisible) return;
+        _sampling = true;
+        try { await SampleReadings(); }
+        finally { _sampling = false; }
+    }
+
+    private async Task SampleReadings()
+    {
+        bool sensorsDue = _background || _tempTick++ % 3 == 0;
         var cpu = _monitor.GetCpuUsage();
         Set("cpu", $"{cpu:0}%", cpu);
         SetGauge("cpu", $"{cpu:0}%", cpu);
@@ -963,7 +1014,7 @@ public partial class GadgetWindow : Window
             var upTime=SystemMonitor.Uptime;
             MiniSet("uptime",upTime.TotalDays>=1 ? $"{upTime.Days}d {upTime.Hours}h" : $"{upTime.Hours}h {upTime.Minutes}m");
             if (_mini.ContainsKey("fps")) MiniSet("fps",FpsMonitor.Current is {} fps ? $"{fps.Fps:0}" : "–");
-            if (_tempTick%3==0)
+            if (sensorsDue)
             {
                 if (_mini.ContainsKey("hz")) MiniSet("hz",DisplayRate.Current() is int rate && rate>0 ? $"{rate}Hz" : "–");
                 if (_mini.ContainsKey("disk")) try {
@@ -973,6 +1024,13 @@ public partial class GadgetWindow : Window
             }
         }
 
+        if (Want("net") || Want("upload") || _flows.Count > 0) UpdateTraffic();
+
+        if (sensorsDue) await SampleSensors();
+    }
+
+    private void UpdateTraffic()
+    {
         long rx = 0, tx = 0;
         foreach (var n in NetworkInterface.GetAllNetworkInterfaces())
         {
@@ -987,70 +1045,84 @@ public partial class GadgetWindow : Window
             Set("net", $"↓ {Format.Bytes((long)down)}/s   ↑ {Format.Bytes((long)up)}/s");
             MiniSet("upload","↑"+Short(up));
             MiniSet("net", "↓" + Short(down));
-            foreach (var fl in _flows) fl.SetRate(down + up);
+            foreach (var fl in _flows) fl.SetRate(_background ? 0 : down + up);
         }
         _lastRx = rx; _lastTx = tx; _lastNet = now;
 
-        if (_tempTick++ % 3 == 0) // WMI / ACPI are slow-ish: every 3 s
-        {
-            var t = await Task.Run(TemperatureService.ReadCelsius);
-            _moodTemp=t;
-            if (_rows.TryGetValue("temp", out var tr))
-            {
-                tr.Value.Text = t is { } c ? $"{c:0} °C" : "not available";
-                tr.Value.Foreground = (System.Windows.Media.Brush)FindResource(t is null ? "SubTextBrush" : t > 85 ? "BadBrush" : t > 70 ? "WarnBrush" : "TextBrush");
-            }
-            UpdateHotWarning(t);
-            if (t is { } gt) SetGauge("temp", $"{gt:0}°", (gt - 30) / 70 * 100, gt > 85 ? "BadBrush" : gt > 70 ? "WarnBrush" : "AccentBrush");
-            else SetGauge("temp", "–", 0);
-            MiniSet("temp", t is { } mt ? $"{mt:0}°" : "–");
+    }
 
-            if (Want("gpu") || Want("fans"))
+    private async Task SampleSensors()
+    {
+        // Preserve the three-second temperature warning interval.
+        var t = await Task.Run(TemperatureService.ReadCelsius);
+        _moodTemp=t;
+        if (_rows.TryGetValue("temp", out var tr))
+        {
+            tr.Value.Text = t is { } c ? $"{c:0} °C" : "not available";
+            tr.Value.Foreground = (System.Windows.Media.Brush)FindResource(t is null ? "SubTextBrush" : t > 85 ? "BadBrush" : t > 70 ? "WarnBrush" : "TextBrush");
+        }
+        UpdateHotWarning(t);
+        if (t is { } gt) SetGauge("temp", $"{gt:0}°", (gt - 30) / 70 * 100, gt > 85 ? "BadBrush" : gt > 70 ? "WarnBrush" : "AccentBrush");
+        else SetGauge("temp", "–", 0);
+        MiniSet("temp", t is { } mt ? $"{mt:0}°" : "–");
+
+        if (Want("gpu") || Want("fans"))
+        {
+            // ASUS ACPI only: reading it never wakes the NVIDIA GPU (nvidia-smi would)
+            var (gpu, f1, f2, asus) = await Task.Run(() =>
             {
-                // ASUS ACPI only: reading it never wakes the NVIDIA GPU (nvidia-smi would)
-                var (gpu, f1, f2, asus) = await Task.Run(() =>
-                {
-                    var a = AsusAcpi.Instance;
-                    return a == null ? ((int?)null, (int?)null, (int?)null, false) : (a.GpuTempC(), a.FanRpm(AsusAcpi.CpuFan), a.FanRpm(AsusAcpi.GpuFan), true);
-                });
-                Set("gpu", !asus ? "n/a on this PC" : gpu is { } g ? $"{g} °C" : "asleep (cool)");
-                Set("fans", !asus ? "n/a on this PC" : $"CPU {f1?.ToString() ?? "–"} · GPU {f2?.ToString() ?? "–"} rpm");
-                MiniSet("gpu", !asus ? "n/a" : gpu is { } mg ? $"{mg}°" : "zz");
-                int maxRpm = Math.Max(f1 ?? 0, f2 ?? 0);
-                MiniSet("fans", !asus || (f1==null && f2==null) ? "N/A" : maxRpm >= 1000 ? $"{maxRpm / 1000.0:0.0}k" : $"{maxRpm}");
-                foreach (var f in _fans) f.SetRpm(maxRpm); // the drawn fan turns with the real speed
-                if (_rows.TryGetValue("fans", out var fr))
-                    fr.Value.ToolTip = "Fan speeds in rotations per minute: the CPU fan, then the GPU fan. Higher = more cooling (and more noise). About 2000–3500 rpm is normal under load; 0 is a reported stop. A dash means the sensor did not respond.";
-            }
-            if (Want("battery"))
+                var a = AsusAcpi.Instance;
+                return a == null ? ((int?)null, (int?)null, (int?)null, false) : (a.GpuTempC(), a.FanRpm(AsusAcpi.CpuFan), a.FanRpm(AsusAcpi.GpuFan), true);
+            });
+            Set("gpu", !asus ? "n/a on this PC" : gpu is { } g ? $"{g} °C" : "asleep (cool)");
+            bool showGpu = ShowGpuFan && f2 != null;
+            Set("fans", !asus ? "n/a on this PC" : showGpu ? $"CPU {f1?.ToString() ?? "–"} · GPU {f2} rpm" : $"{f1?.ToString() ?? "–"} rpm");
+            MiniSet("gpu", !asus ? "n/a" : gpu is { } mg ? $"{mg}°" : "off");
+            static string CompactRpm(int? speed)=>speed switch{
+                null=>"-", >=1000=>$"{speed.Value/1000.0:0.0}k", _=>speed.Value.ToString()
+            };
+            MiniSet("fans",showGpu?$"C {CompactRpm(f1)}\nG {CompactRpm(f2)}":CompactRpm(f1));
+            if(_mini.TryGetValue("fans",out var fanText))
+                fanText.ToolTip=showGpu?$"CPU {f1?.ToString()??"unavailable"}   /   GPU {f2?.ToString()??"unavailable"}   RPM":$"Fan {f1?.ToString()??"unavailable"} RPM";
+            foreach (var (cpuFan,gpuFan) in _fans)
             {
-                var ps = System.Windows.Forms.SystemInformation.PowerStatus;
-                if (ps.BatteryChargeStatus.HasFlag(System.Windows.Forms.BatteryChargeStatus.NoSystemBattery)) { Set("battery", "no battery", 0); MiniSet("battery","n/a"); }
-                else
-                {
-                    double pct = Math.Round(ps.BatteryLifePercent * 100);
-                    string state = ps.PowerLineStatus == System.Windows.Forms.PowerLineStatus.Online
-                        ? (ps.BatteryChargeStatus.HasFlag(System.Windows.Forms.BatteryChargeStatus.Charging) ? " ⚡" : " 🔌")
-                        : ps.BatteryLifeRemaining > 0 ? $" · {(int)TimeSpan.FromSeconds(ps.BatteryLifeRemaining).TotalHours}h{TimeSpan.FromSeconds(ps.BatteryLifeRemaining).Minutes:00}m" : "";
-                    Set("battery", $"{pct:0}%{state}", pct);
-                    MiniSet("battery", $"{pct:0}%");
-                }
+                cpuFan.SetRpm(cpuFan.IsVisible?f1:null);
+                gpuFan.Visibility = showGpu ? Visibility.Visible : Visibility.Collapsed;
+                gpuFan.SetRpm(gpuFan.IsVisible?f2:null);
+                cpuFan.ToolTip=f1 is int cpuRpm?$"{(showGpu?"CPU fan":"Fan")} · {cpuRpm} RPM":"Fan · unavailable";
+                gpuFan.ToolTip=f2 is int gpuRpm?$"GPU fan · {gpuRpm} RPM":"GPU fan · unavailable";
             }
-            foreach (var key in _rows.Keys.Where(k => k.StartsWith("disk:")).ToList())
+            if (_rows.TryGetValue("fans", out var fr))
+                fr.Value.ToolTip = showGpu?"Fan speeds in rotations per minute: the CPU fan, then the GPU fan. Higher = more cooling (and more noise). About 2000–3500 rpm is normal under load; 0 is a reported stop. A dash means the sensor did not respond.":"Fan speed in rotations per minute. Higher = more cooling (and more noise). About 2000–3500 rpm is normal under load; 0 is a reported stop. A dash means the sensor did not respond.";
+        }
+        if (Want("battery"))
+        {
+            var ps = System.Windows.Forms.SystemInformation.PowerStatus;
+            if (ps.BatteryChargeStatus.HasFlag(System.Windows.Forms.BatteryChargeStatus.NoSystemBattery)) { Set("battery", "no battery", 0); MiniSet("battery","n/a"); }
+            else
             {
-                try
-                {
-                    var d = new DriveInfo(key[5..]);
-                    if (!d.IsReady || d.TotalSize == 0) { Set(key, "–"); continue; }
-                    double used = 100.0 * (d.TotalSize - d.TotalFreeSpace) / d.TotalSize;
-                    Set(key, $"{used:0}%", used);
-                    var tip = $"{d.Name} {d.VolumeLabel}: {Format.Bytes(d.TotalFreeSpace)} free of {Format.Bytes(d.TotalSize)}";
-                    _rows[key].Value.ToolTip = tip;
-                    if (_rows[key].Bar is { } db) db.ToolTip = tip;
-                    _rows[key].Value.Foreground = (System.Windows.Media.Brush)FindResource(used > 90 ? "BadBrush" : used > 80 ? "WarnBrush" : "TextBrush");
-                }
-                catch { Set(key, "–"); }
+                double pct = Math.Round(ps.BatteryLifePercent * 100);
+                string state = ps.PowerLineStatus == System.Windows.Forms.PowerLineStatus.Online
+                    ? (ps.BatteryChargeStatus.HasFlag(System.Windows.Forms.BatteryChargeStatus.Charging) ? " ⚡" : " 🔌")
+                    : ps.BatteryLifeRemaining > 0 ? $" · {(int)TimeSpan.FromSeconds(ps.BatteryLifeRemaining).TotalHours}h{TimeSpan.FromSeconds(ps.BatteryLifeRemaining).Minutes:00}m" : "";
+                Set("battery", $"{pct:0}%{state}", pct);
+                MiniSet("battery", $"{pct:0}%");
             }
+        }
+        foreach (var key in _rows.Keys.Where(k => k.StartsWith("disk:")).ToList())
+        {
+            try
+            {
+                var d = new DriveInfo(key[5..]);
+                if (!d.IsReady || d.TotalSize == 0) { Set(key, "–"); continue; }
+                double used = 100.0 * (d.TotalSize - d.TotalFreeSpace) / d.TotalSize;
+                Set(key, $"{used:0}%", used);
+                var tip = $"{d.Name} {d.VolumeLabel}: {Format.Bytes(d.TotalFreeSpace)} free of {Format.Bytes(d.TotalSize)}";
+                _rows[key].Value.ToolTip = tip;
+                if (_rows[key].Bar is { } db) db.ToolTip = tip;
+                _rows[key].Value.Foreground = (System.Windows.Media.Brush)FindResource(used > 90 ? "BadBrush" : used > 80 ? "WarnBrush" : "TextBrush");
+            }
+            catch { Set(key, "–"); }
         }
     }
 
@@ -1123,14 +1195,14 @@ public partial class GadgetWindow : Window
             var tint=new System.Windows.Media.SolidColorBrush(color);
             MoodTint.Background=tint;
             MoodTint.Opacity=.035+.135*level;
-            if(Aurora.Level>=2)tint.BeginAnimation(System.Windows.Media.SolidColorBrush.ColorProperty,new System.Windows.Media.Animation.ColorAnimation(previous,color,TimeSpan.FromMilliseconds(650)));
+            if(!_background && Aurora.Level>=2)tint.BeginAnimation(System.Windows.Media.SolidColorBrush.ColorProperty,new System.Windows.Media.Animation.ColorAnimation(previous,color,TimeSpan.FromMilliseconds(650)));
         }
         if(!edge){Frame.SetResourceReference(Border.BorderBrushProperty,"BorderBrush");return;}
         MoodShadow.Color=color;
         var old=(Frame.BorderBrush as System.Windows.Media.SolidColorBrush)?.Color??color;
         var brush=new System.Windows.Media.SolidColorBrush(color);
         Frame.BorderBrush=brush;
-        if(Aurora.Level>=2)
+        if(!_background && Aurora.Level>=2)
             brush.BeginAnimation(System.Windows.Media.SolidColorBrush.ColorProperty,new System.Windows.Media.Animation.ColorAnimation(old,color,TimeSpan.FromMilliseconds(650)));
     }
     private bool _hot;
@@ -1185,11 +1257,15 @@ public partial class GadgetWindow : Window
         // quick clean = the low-risk categories only
         var scan = await JunkReport.Get();
         if (JunkReport.Busy || JunkReport.Error.Length>0) { ShowStatus("Scan unavailable. Try again later."); return; }
-        var cats = scan.Where(c =>
+        var quick = scan.Where(c =>
             c.Name is "User temporary files" or "Windows temporary files" or "Error reports" or "DirectX / GPU shader cache").ToList();
-        long size = cats.Sum(c => c.SizeBytes);
-        if (size == 0) { ShowStatus("Nothing to clean."); return; }
-        if (SkinDialog.Show($"Quick clean will delete {Format.Bytes(size)} of temporary files and caches.\nContinue?", "Quick clean",
+        // the Junk cleaner's ticks count here too: only chosen files go, and a category with nothing chosen is left alone
+        var cats = quick.Where(c => c.IsSelected && c.ChosenBytes > 0).ToList();
+        var leftOut = quick.Where(c => c.SizeBytes > 0 && !cats.Contains(c)).Select(c => c.Name).ToList();
+        long size = cats.Sum(c => c.ChosenBytes);
+        if (size == 0) { ShowStatus(leftOut.Count > 0 ? "Nothing chosen to clean. Pick files in the Junk cleaner." : "Nothing to clean."); return; }
+        var note = leftOut.Count > 0 ? $"\n\nLeft alone (nothing chosen in the Junk cleaner): {string.Join(", ", leftOut)}." : "";
+        if (SkinDialog.Show($"Quick clean will delete {Format.Bytes(size)} of temporary files and caches you chose.{note}\nContinue?", "Quick clean",
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) { ShowStatus("Cancelled."); return; }
         var result=await JunkReport.Clean(cats);
         if(result==null){ShowStatus("Report changed. Try again.");return;}

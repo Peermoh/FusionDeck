@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Width="420" SizeToContent="Height" WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
-        WindowStyle="ToolWindow" Background="{DynamicResource BgBrush}" FontFamily="Segoe UI" FontSize="13">
+        WindowStyle="ToolWindow" Background="{DynamicResource BgBrush}" Foreground="{DynamicResource TextBrush}" FontFamily="Segoe UI" FontSize="13">
   <StackPanel Margin="20">
     <TextBlock x:Name="Prompt" TextWrapping="Wrap" Margin="0,0,0,10"/>
     <PasswordBox x:Name="Pw" Padding="6,4" Margin="0,0,0,6" Background="{DynamicResource InputBrush}" Foreground="{DynamicResource TextBrush}" BorderBrush="{DynamicResource BorderBrush}"/>

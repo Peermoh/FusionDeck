@@ -162,11 +162,13 @@ public partial class App
             {
                 var cats = JunkCleaner.BuildCategories().Where(c =>
                     c.Name is "User temporary files" or "Windows temporary files" or "Error reports" or "DirectX / GPU shader cache").ToList();
-                await Task.Run(() => cats.ForEach(JunkCleaner.Scan));
+                await Task.Run(() => cats.ForEach(c => JunkCleaner.Scan(c, true))); // with a file list: only these files can be deleted
                 long size = cats.Sum(c => c.SizeBytes);
                 if (size == 0) { Notify("Quick clean", "Nothing to clean."); return; }
                 if (Ask($"Quick clean will delete {Format.Bytes(size)} of temporary files and caches.\nContinue?", "Quick clean – FusionDeck") != MessageBoxResult.Yes) return;
-                var freed = (await Task.Run(() => cats.Select(JunkCleaner.Clean).ToList())).Sum(r => r.BytesFreed);
+                // exactly the files counted above; files that appeared after the question are left alone
+                var plan = cats.Select(c => (c, only: (IReadOnlyList<ScanEntry>)(c.Preview ?? new()).ToList())).ToList();
+                var freed = (await Task.Run(() => plan.Select(x => JunkCleaner.Clean(x.c, x.only)).ToList())).Sum(r => r.BytesFreed);
                 ActivityLog.Add("Context menu", $"Quick clean freed {Format.Bytes(freed)}");
                 Notify("Quick clean", $"Freed {Format.Bytes(freed)}.");
                 break;

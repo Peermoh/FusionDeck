@@ -5,10 +5,13 @@
              xmlns:c="clr-namespace:PCOptimizer.Controls">
   <ScrollViewer VerticalScrollBarVisibility="Auto">
     <StackPanel>
-      <c:PageHeader Glyph="&#xE705;" Title="Tor &amp; VPN" Reset="torvpn"/>
+      <c:PageHeader x:Name="ToolPageHeading" Tag="Tor &amp; VPN" Glyph="&#xE705;" Title="Tor &amp; VPN" Reset="torvpn"/>
       <Border Style="{StaticResource Card}">
         <StackPanel>
-          <TextBlock x:Name="NowState" TextWrapping="Wrap" FontWeight="SemiBold"/>
+          <DockPanel>
+            <ContentControl x:Name="StatePill" DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,12,0"/>
+            <TextBlock x:Name="NowState" TextWrapping="Wrap" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center"/>
+          </DockPanel>
           <TextBlock x:Name="ExitCountry" TextWrapping="Wrap" FontSize="15" Margin="0,6,0,0" Visibility="Collapsed"
                      ToolTip="Where websites see you coming from (checked through your VPN / proxy with Cloudflare's public trace page)."/>
           <WrapPanel Margin="0,8,0,0">
@@ -21,7 +24,7 @@
         </StackPanel>
       </Border>
 
-      <Border Style="{StaticResource TabBar}" Margin="0,4,0,10"><WrapPanel>
+      <Border x:Name="FeatureTabs" Style="{StaticResource TabBar}" Margin="0,4,0,10"><WrapPanel>
         <RadioButton x:Name="TTor" Style="{StaticResource Tab}" GroupName="vtab" Content="Tor network" IsChecked="True" Checked="Tab_Changed"/>
         <RadioButton x:Name="TWg" Style="{StaticResource Tab}" GroupName="vtab" Content="WireGuard VPN" Checked="Tab_Changed"/>
         <RadioButton x:Name="TPsi" Style="{StaticResource Tab}" GroupName="vtab" Content="Psiphon" Checked="Tab_Changed"/>
@@ -32,15 +35,16 @@
       <StackPanel x:Name="PTor">
         <Border Style="{StaticResource Card}">
           <StackPanel>
-            <TextBlock Text="Connect to Tor" Style="{StaticResource H2}"/>
-            <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,10"
-                       Text="Runs the real Tor client (tor.exe, from the Tor Project) inside FusionDeck and sends your traffic through three volunteer relays, so sites see a Tor exit address instead of yours and your provider can't see which sites you visit."/>
+            <DockPanel Margin="0,0,0,10">
+              <ContentControl x:Name="TorPill" DockPanel.Dock="Right" VerticalAlignment="Center"/>
+              <StackPanel Orientation="Horizontal"><TextBlock Text="Connect to Tor" Style="{StaticResource H2}" Margin="0"/><c:HelpTip Margin="8,0,0,0" Text="Runs the real Tor client (tor.exe, from the Tor Project) inside FusionDeck and sends your traffic through three volunteer relays, so sites see a Tor exit address instead of yours and your provider can't see which sites you visit."/></StackPanel>
+            </DockPanel>
 
             <Grid Margin="0,0,0,10">
               <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
               <StackPanel>
                 <TextBlock x:Name="EngineState" FontWeight="SemiBold"/>
-                <TextBlock x:Name="TunState" Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap"/>
+                <StackPanel Orientation="Horizontal"><TextBlock x:Name="TunState" Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap"/><c:HelpTip x:Name="TunTip" Text=""/></StackPanel>
               </StackPanel>
               <WrapPanel Grid.Column="1" VerticalAlignment="Center">
                 <Button x:Name="GetTorBtn" Content="Download Tor" h:Icon.Glyph="&#xE896;" Click="GetTor_Click"/>
@@ -48,17 +52,29 @@
               </WrapPanel>
             </Grid>
 
-            <TextBlock Text="What goes through Tor" FontWeight="SemiBold" Margin="0,4,0,4"/>
-            <RadioButton x:Name="ModeProxy" GroupName="tmode" Margin="0,2" Checked="Option_Changed">
-              <TextBlock TextWrapping="Wrap"><Run FontWeight="SemiBold" Text="Browsers &amp; apps"/><Run Text="  (recommended) – Edge, Chrome, Firefox and every app that follows Windows' proxy setting. Website names are looked up through Tor too."/></TextBlock>
-            </RadioButton>
-            <RadioButton x:Name="ModePc" GroupName="tmode" Margin="0,2" Checked="Option_Changed">
-              <TextBlock TextWrapping="Wrap"><Run FontWeight="SemiBold" Text="Whole PC"/><Run Text="  (like a VPN) – a virtual network adapter sends every app's connections into Tor, and Windows' DNS goes to Tor. Anything Tor can't carry (UDP: games, voice calls, QUIC) is blocked, not leaked."/></TextBlock>
-            </RadioButton>
+            <TextBlock Text="What goes through Tor" FontWeight="SemiBold" FontSize="14" Margin="0,4,0,6"/>
+            <UniformGrid Columns="2">
+              <Border x:Name="ModeProxyCard" CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" Padding="12,9" Margin="0,0,8,0">
+                <RadioButton x:Name="ModeProxy" GroupName="tmode" Checked="Option_Changed" VerticalContentAlignment="Center">
+                  <StackPanel>
+                    <StackPanel Orientation="Horizontal"><TextBlock FontWeight="SemiBold" FontSize="13.5" Text="Browsers &amp; apps"/><c:HelpTip Text="Edge, Chrome, Firefox and every app that follows Windows' proxy setting go through Tor. Website names are looked up through Tor too. Apps that ignore the proxy setting use your normal connection."/></StackPanel>
+                    <TextBlock Style="{StaticResource Sub}" Text="Recommended · apps that use Windows' proxy"/>
+                  </StackPanel>
+                </RadioButton>
+              </Border>
+              <Border x:Name="ModePcCard" CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" Padding="12,9">
+                <RadioButton x:Name="ModePc" GroupName="tmode" Checked="Option_Changed" VerticalContentAlignment="Center">
+                  <StackPanel>
+                    <StackPanel Orientation="Horizontal"><TextBlock FontWeight="SemiBold" FontSize="13.5" Text="Whole PC"/><c:HelpTip Text="Like a VPN: a virtual network adapter sends every app's connections into Tor, and Windows' DNS goes to Tor. Anything Tor can't carry (UDP: games, voice calls, QUIC) is blocked, not leaked."/></StackPanel>
+                    <TextBlock Style="{StaticResource Sub}" Text="Like a VPN · every app"/>
+                  </StackPanel>
+                </RadioButton>
+              </Border>
+            </UniformGrid>
 
             <Grid Margin="0,10,0,0">
               <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="220"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="160"/></Grid.ColumnDefinitions>
-              <TextBlock Text="Bridges" VerticalAlignment="Center" Margin="0,0,10,0"/>
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0"><TextBlock Text="Bridges" FontWeight="SemiBold" VerticalAlignment="Center"/><c:HelpTip Text="Which to pick: try None first. If it stays at 0–10 % for a minute, your network blocks Tor – try obfs4, then Snowflake, then meek (or your own bridges). Picking an exit country makes you easier to tell apart; leave it on Any unless a site needs it."/></StackPanel>
               <ComboBox x:Name="BridgeBox" Grid.Column="1" SelectionChanged="Option_Changed">
                 <ComboBoxItem Tag="none" Content="None (direct)"/>
                 <ComboBoxItem Tag="obfs4" Content="obfs4 (built-in)"/>
@@ -66,17 +82,15 @@
                 <ComboBoxItem Tag="meek" Content="meek (built-in, slow)"/>
                 <ComboBoxItem Tag="custom" Content="My own bridges…"/>
               </ComboBox>
-              <TextBlock Grid.Column="2" Text="Exit country" VerticalAlignment="Center" Margin="20,0,10,0"/>
+              <TextBlock Grid.Column="2" Text="Exit country" FontWeight="SemiBold" VerticalAlignment="Center" Margin="20,0,10,0"/>
               <ComboBox x:Name="CountryBox" Grid.Column="3" SelectionChanged="Option_Changed"/>
             </Grid>
             <Border Background="{DynamicResource InputBrush}" CornerRadius="6" Padding="10,8" Margin="0,6,0,0">
-              <StackPanel>
-                <TextBlock x:Name="BridgeHelpTitle" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                <TextBlock x:Name="BridgeHelp" Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+              <StackPanel Orientation="Horizontal">
+                <TextBlock x:Name="BridgeHelpTitle" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                <c:HelpTip x:Name="BridgeHelp"/>
               </StackPanel>
             </Border>
-            <TextBlock Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"
-                       Text="Which to pick: try None first. If it stays at 0–10 % for a minute, your network blocks Tor – try obfs4, then Snowflake, then meek (or your own bridges). Picking an exit country makes you easier to tell apart; leave it on Any unless a site needs it."/>
             <StackPanel x:Name="CustomPanel" Visibility="Collapsed" Margin="0,8,0,0">
               <TextBlock Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap"
                          Text="Paste bridge lines from bridges.torproject.org (or the Telegram bot @GetBridgesBot), one per line:"/>
@@ -120,16 +134,11 @@
       <StackPanel x:Name="PWg" Visibility="Collapsed">
         <Border Style="{StaticResource Card}">
           <StackPanel>
-            <TextBlock Text="WireGuard VPN" Style="{StaticResource H2}"/>
-            <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
-                       Text="A real, fast VPN for the whole PC (games and calls work too). You need a WireGuard config file (.conf) from a VPN provider – Proton VPN's free plan gives one, Mullvad, IVPN and others do too – or from your own server. FusionDeck imports it and connects it with the official WireGuard service."/>
-            <Expander Header="Why use a WireGuard server in your own country?" Margin="0,0,0,8">
-              <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="4,6,0,0"
-                         Text="A VPN isn't only for appearing in another country. A server in your own country:&#x0a;• hides which sites and apps you use from your internet provider and from public Wi-Fi (hotel, café, airport) – they only see encrypted traffic to the VPN;&#x0a;• keeps local sites, banks, streaming and payment apps working normally, because you still appear in your country (no captchas or &quot;not available in your region&quot;);&#x0a;• is the fastest choice – short distance means low ping, so games, calls and downloads barely slow down;&#x0a;• can get around blocks or throttling done by your provider or network (not blocks done by the website itself).&#x0a;What it doesn't do: it doesn't make you anonymous (the VPN company can see where your traffic goes – pick a no-logs provider), and sites you log in to still know it's you. For anonymity use Tor; to appear in another country, connect a config from that country."/>
-            </Expander>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Text="WireGuard VPN" Style="{StaticResource H2}" Margin="0"/><c:HelpTip Margin="8,0,0,0" Text="A real, fast VPN for the whole PC (games and calls work too). You need a WireGuard config file (.conf) from a VPN provider – Proton VPN's free plan gives one, Mullvad, IVPN and others do too – or from your own server. FusionDeck imports it and connects it with the official WireGuard service."/></StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,8"><TextBlock Style="{StaticResource Sub}" Text="Why use a server in your own country?"/><c:HelpTip Text="A VPN isn't only for appearing in another country. A server in your own country:&#x0a;• hides which sites and apps you use from your internet provider and from public Wi-Fi (hotel, café, airport) – they only see encrypted traffic to the VPN;&#x0a;• keeps local sites, banks, streaming and payment apps working normally, because you still appear in your country (no captchas or &quot;not available in your region&quot;);&#x0a;• is the fastest choice – short distance means low ping, so games, calls and downloads barely slow down;&#x0a;• can get around blocks or throttling done by your provider or network (not blocks done by the website itself).&#x0a;What it doesn't do: it doesn't make you anonymous (the VPN company can see where your traffic goes – pick a no-logs provider), and sites you log in to still know it's you. For anonymity use Tor; to appear in another country, connect a config from that country."/></StackPanel>
             <TextBlock x:Name="WgState" FontWeight="SemiBold" Margin="0,0,0,8" TextWrapping="Wrap"/>
             <ListBox x:Name="WgList" DisplayMemberPath="Text" MinHeight="40" MaxHeight="160" Margin="0,0,0,4"/>
-            <TextBlock Text="Connect by country" FontWeight="SemiBold" Margin="0,8,0,4"/>
+            <StackPanel Orientation="Horizontal" Margin="0,8,0,4"><TextBlock Text="Connect by country" FontWeight="SemiBold" FontSize="14"/><c:HelpTip Text="Each WireGuard config is one server, so the country comes from the config: import one per country (several files or a .zip at once is fine) and pick the country here. The free Cloudflare WARP config can't choose a country – it uses the Cloudflare location nearest you."/></StackPanel>
             <WrapPanel>
               <ComboBox x:Name="WgCountryBox" Width="260" VerticalAlignment="Center" Margin="0,0,6,6" DisplayMemberPath="Text"
                         ToolTip="Countries of the configs you've imported. Import more configs to add countries."/>
@@ -138,10 +147,6 @@
               <Button Content="Add more countries…" h:Icon.Glyph="&#xE897;" Click="WgCountryHelp_Click"
                       ToolTip="How to get a config for a particular country from Proton VPN, Mullvad or IVPN."/>
             </WrapPanel>
-            <Expander Header="How countries work" Margin="0,0,0,8">
-              <TextBlock Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap" Margin="4,6,0,0"
-                         Text="Each WireGuard config is one server, so the country comes from the config: import one per country (several files or a .zip at once is fine) and pick the country here. The free Cloudflare WARP config can't choose a country – it uses the Cloudflare location nearest you."/>
-            </Expander>
             <WrapPanel>
               <Button x:Name="WgInstallBtn" Content="Install WireGuard" h:Icon.Glyph="&#xE896;" Style="{StaticResource Primary}" Click="WgInstall_Click"/>
               <Button Content="Import .conf file…" h:Icon.Glyph="&#xE8B5;" Click="WgImport_Click"/>
@@ -151,18 +156,15 @@
               <Button x:Name="WgOpenBtn" Content="Open WireGuard" h:Icon.Glyph="&#xE8A7;" Click="WgOpen_Click"/>
             </WrapPanel>
             <TextBlock x:Name="WgNote" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,6,0,0"/>
-            <TextBlock Text="No config file? Make one here" FontWeight="SemiBold" Margin="0,14,0,4"/>
-            <TextBlock Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,6"
-                       Text="A WireGuard config is only useful together with a server at the other end, so FusionDeck can make one of two kinds, with recommended settings (all traffic through the tunnel, DNS through the tunnel, MTU 1280, keep-alive 25 s):"/>
+            <StackPanel Orientation="Horizontal" Margin="0,14,0,4"><TextBlock Text="No config file? Make one here" FontWeight="SemiBold" FontSize="14"/><c:HelpTip Text="A WireGuard config is only useful together with a server at the other end, so FusionDeck can make one of two kinds, with recommended settings (all traffic through the tunnel, DNS through the tunnel, MTU 1280, keep-alive 25 s):"/></StackPanel>
             <WrapPanel>
               <Button x:Name="WgWarpBtn" Content="Free config – Cloudflare WARP" h:Icon.Glyph="&#xE753;" Style="{StaticResource Primary}" Click="WgWarp_Click"
                       ToolTip="Registers a free, anonymous WARP device with Cloudflare (no account, no email) and makes a ready-to-use config."/>
               <Button Content="For my own server…" h:Icon.Glyph="&#xE968;" Click="WgOwn_Click"
                       ToolTip="Makes matching keys and configs for this PC and for a WireGuard server you run (home router, VPS, NAS)."/>
+              <c:HelpTip VerticalAlignment="Center" Margin="2,0,0,6" Text="WARP = encrypted, fast, free – your provider can't see what you do, and sites see a Cloudflare address in your own country. It is not for anonymity or changing country (use Tor or a VPN provider for that)."/>
             </WrapPanel>
-            <TextBlock Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"
-                       Text="WARP = encrypted, fast, free – your provider can't see what you do, and sites see a Cloudflare address in your own country. It is not for anonymity or changing country (use Tor or a VPN provider for that)."/>
-            <TextBlock Text="Or get a config from a VPN provider" FontWeight="SemiBold" Margin="0,12,0,4"/>
+            <StackPanel Orientation="Horizontal" Margin="0,12,0,4"><TextBlock Text="Or get a config from a VPN provider" FontWeight="SemiBold" FontSize="14"/><c:HelpTip Text="The download pages only open when you're signed in – that's why they showed the home page before. Only Proton has a free plan.&#x0a;&#x0a;In Proton: sign in → Downloads → WireGuard configuration → platform Windows → pick a free server → Create → Download. Then use Import here."/></StackPanel>
             <WrapPanel>
               <Button Content="Proton VPN – free (sign up)" Style="{StaticResource Primary}" Click="Link_Click" Tag="https://account.protonvpn.com/signup"
                       ToolTip="Free plan: no card, unlimited data, 1 device, free servers in a few countries. After signing up: Downloads → WireGuard configuration."/>
@@ -171,12 +173,6 @@
               <Button Content="IVPN – paid" Click="Link_Click" Tag="https://www.ivpn.net/en/pricing/"
                       ToolTip="Paid only (check the current price on their site). After paying: Account → WireGuard configuration."/>
             </WrapPanel>
-            <TextBlock Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"
-                       Text="The download pages only open when you're signed in – that's why they showed the home page before. Only Proton has a free plan."/>
-            <WrapPanel>
-            </WrapPanel>
-            <TextBlock Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"
-                       Text="In Proton: sign in → Downloads → WireGuard configuration → platform Windows → pick a free server → Create → Download. Then use Import here."/>
           </StackPanel>
         </Border>
       </StackPanel>
@@ -186,9 +182,7 @@
       <StackPanel x:Name="PPsi" Visibility="Collapsed">
         <Border Style="{StaticResource Card}">
           <StackPanel>
-            <TextBlock Text="Psiphon" Style="{StaticResource H2}"/>
-            <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
-                       Text="A free tool for getting around blocked or censored internet, made by Psiphon Inc. (Canada). It hides your traffic inside disguised connections, so it works on networks where normal VPNs and Tor are blocked. It's a single program – FusionDeck downloads the official one, checks its digital signature and starts it."/>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Text="Psiphon" Style="{StaticResource H2}" Margin="0"/><c:HelpTip Margin="8,0,0,0" Text="A free tool for getting around blocked or censored internet, made by Psiphon Inc. (Canada). It hides your traffic inside disguised connections, so it works on networks where normal VPNs and Tor are blocked. It's a single program – FusionDeck downloads the official one, checks its digital signature and starts it."/></StackPanel>
             <TextBlock x:Name="PsiState" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8"/>
             <WrapPanel>
               <Button x:Name="PsiGetBtn" Content="Download Psiphon" h:Icon.Glyph="&#xE896;" Style="{StaticResource Primary}" Click="PsiGet_Click"/>
@@ -199,8 +193,7 @@
             <TextBlock x:Name="PsiNote" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,6,0,0"/>
             <Expander Header="All apps through Psiphon (L2TP/IPSec mode) doesn't connect?" Margin="0,8,0,0">
               <StackPanel>
-                <TextBlock Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,6"
-                           Text="Psiphon's Settings → Transport Mode → &quot;Use L2TP/IPSec mode&quot; sends every app through Psiphon using Windows' built-in VPN. On most home PCs it fails because Windows blocks L2TP/IPsec from behind a router by default, or because services it needs are switched off. The fix below changes only those two things (a restart is needed). If it still fails afterwards, your network blocks IPsec – then use proxy mode (browsers) or a WireGuard VPN (all apps)."/>
+                <StackPanel Orientation="Horizontal" Margin="0,4,0,6"><TextBlock Style="{StaticResource Sub}" Text="What the fix changes"/><c:HelpTip Text="Psiphon's Settings → Transport Mode → &quot;Use L2TP/IPSec mode&quot; sends every app through Psiphon using Windows' built-in VPN. On most home PCs it fails because Windows blocks L2TP/IPsec from behind a router by default, or because services it needs are switched off. The fix below changes only those two things (a restart is needed). If it still fails afterwards, your network blocks IPsec – then use proxy mode (browsers) or a WireGuard VPN (all apps)."/></StackPanel>
                 <WrapPanel>
                   <Button Content="Check" h:Icon.Glyph="&#xE721;" Click="L2tpCheck_Click"/>
                   <Button x:Name="L2tpFixBtn" Content="Fix L2TP/IPSec mode" h:Icon.Glyph="&#xE90F;" Style="{StaticResource Primary}" Click="L2tpFix_Click"/>
@@ -210,8 +203,7 @@
               </StackPanel>
             </Expander>
             <Expander Header="Good to know about Psiphon" Margin="0,8,0,0">
-              <TextBlock Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap"
-                         Text="• Country: open Psiphon's Settings → Region and pick a country (or &quot;Best performance&quot;). The country you actually appear in is shown at the top of this page.&#x0a;• All apps: Psiphon's Settings → Transport Mode → &quot;Use L2TP/IPSec mode&quot;. Without it, only apps that use Windows' proxy settings (browsers) go through Psiphon. Leave &quot;Split Tunnel&quot; off, or sites in your own country skip Psiphon.&#x0a;• Free with ads (it opens a sponsor page when it connects); speed is limited on the free version.&#x0a;• It's for getting around blocks and hiding what you do from your network – it is not anonymity like Tor: Psiphon's servers can see your traffic's destination.&#x0a;• Use one at a time: don't run Psiphon together with Tor whole-PC mode or a WireGuard tunnel.&#x0a;• If psiphon.ca is blocked, send any e-mail to get@psiphon3.com to get download links."/>
+              <TextBlock Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" Text="• Country: open Psiphon's Settings → Region and pick a country (or &quot;Best performance&quot;). The country you actually appear in is shown at the top of this page.&#x0a;• All apps: Psiphon's Settings → Transport Mode → &quot;Use L2TP/IPSec mode&quot;. Without it, only apps that use Windows' proxy settings (browsers) go through Psiphon. Leave &quot;Split Tunnel&quot; off, or sites in your own country skip Psiphon.&#x0a;• Free with ads (it opens a sponsor page when it connects); speed is limited on the free version.&#x0a;• It's for getting around blocks and hiding what you do from your network – it is not anonymity like Tor: Psiphon's servers can see your traffic's destination.&#x0a;• Use one at a time: don't run Psiphon together with Tor whole-PC mode or a WireGuard tunnel.&#x0a;• If psiphon.ca is blocked, send any e-mail to get@psiphon3.com to get download links."/>
             </Expander>
           </StackPanel>
         </Border>
@@ -220,9 +212,7 @@
       <StackPanel x:Name="PWin" Visibility="Collapsed">
         <Border Style="{StaticResource Card}">
           <StackPanel>
-            <TextBlock Text="VPNs saved in Windows" Style="{StaticResource H2}"/>
-            <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
-                       Text="Work or school VPNs (IKEv2, L2TP, SSTP, PPTP) added in Windows' settings. Connect uses the sign-in saved in Windows."/>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Text="VPNs saved in Windows" Style="{StaticResource H2}" Margin="0"/><c:HelpTip Margin="8,0,0,0" Text="Work or school VPNs (IKEv2, L2TP, SSTP, PPTP) added in Windows' settings. Connect uses the sign-in saved in Windows."/></StackPanel>
             <ListBox x:Name="VpnList" DisplayMemberPath="Text" MinHeight="40" MaxHeight="150" Margin="0,0,0,8"/>
             <WrapPanel>
               <Button Content="Connect" h:Icon.Glyph="&#xE703;" Style="{StaticResource Primary}" Click="VpnConnect_Click"/>
@@ -238,11 +228,10 @@
       <!-- ============ SPEED TEST (all tabs) ============ -->
       <Expander Header="Internet speed test">
         <StackPanel>
-          <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
-                     Text="Measures ping, download and upload with Cloudflare's speed test servers. &quot;My connection&quot; goes the way all your apps go – through WireGuard / a Windows VPN / whole-PC Tor when one is on. &quot;Through Tor&quot; measures Tor itself (Browsers &amp; apps mode)."/>
           <WrapPanel>
             <Button x:Name="SpeedBtn" Content="Test my connection" h:Icon.Glyph="&#xEC4A;" Style="{StaticResource Primary}" Click="Speed_Click"/>
             <Button x:Name="SpeedTorBtn" Content="Test through Tor" h:Icon.Glyph="&#xE705;" Click="SpeedTor_Click"/>
+            <c:HelpTip VerticalAlignment="Center" Margin="2,0,0,6" Text="Measures ping, download and upload with Cloudflare's speed test servers. &quot;My connection&quot; goes the way all your apps go – through WireGuard / a Windows VPN / whole-PC Tor when one is on. &quot;Through Tor&quot; measures Tor itself (Browsers &amp; apps mode)."/>
           </WrapPanel>
           <UniformGrid Columns="4" Margin="0,10,0,4">
             <StackPanel><TextBlock Text="PING" Style="{StaticResource Label}"/><TextBlock x:Name="SpPing" FontSize="22" FontWeight="SemiBold" Text="–"/></StackPanel>

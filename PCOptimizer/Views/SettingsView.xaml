@@ -5,13 +5,13 @@
              xmlns:c="clr-namespace:PCOptimizer.Controls">
   <ScrollViewer VerticalScrollBarVisibility="Auto">
     <StackPanel>
-      <c:PageHeader Glyph="&#xE713;" Title="Settings" Reset="settings"/>
+      <c:PageHeader x:Name="ToolPageHeading" Tag="Settings" Glyph="&#xE713;" Title="Settings" Reset="settings"/>
       <TextBlock x:Name="Status" Style="{StaticResource Sub}" Margin="0,0,0,14" Text=" "/>
 
       <Border Style="{StaticResource Card}"><StackPanel>
         <TextBlock Style="{StaticResource H2}" Text="About FusionDeck"/>
         <TextBlock Name="BuildLabel" Foreground="{DynamicResource AccentLightBrush}" FontSize="16" FontWeight="SemiBold"/>
-        <TextBlock Text="Source code is licensed under GNU GPL version 3 or later. See LICENSE and THIRD-PARTY-NOTICES in the app ZIP." Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,5"/>
+        <Expander Header="Licensing" Margin="0,3,0,7"><TextBlock Text="Source code is licensed under GNU GPL version 3 or later. See LICENSE and THIRD-PARTY-NOTICES in the app ZIP." Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,5"/></Expander>
         <Button Content="Create desktop shortcut" Click="MakeShortcut" h:Icon.Glyph="&#xE8A7;" HorizontalAlignment="Left" Margin="0,6"/>
         <TextBlock Name="BuildPath" TextWrapping="Wrap" Style="{StaticResource Sub}" Margin="0,5,0,0"/>
       </StackPanel></Border>
@@ -21,31 +21,38 @@
           <Border Style="{StaticResource Card}">
             <StackPanel>
               <TextBlock Text="General" Style="{StaticResource H2}"/>
-              <TextBlock Text="Page transitions and live gauges" Style="{StaticResource Sub}"/>
-              <Button Content="Open appearance studio" HorizontalAlignment="Left" Click="OpenStudio"/>
-              <ComboBox x:Name="MotionBox" Margin="0,4,0,10" SelectionChanged="MotionChanged">
-                <ComboBoxItem Content="Off"/><ComboBoxItem Content="Balanced"/><ComboBoxItem Content="Cinematic"/><ComboBoxItem Content="Minimal"/><ComboBoxItem Content="Adaptive"/>
-              </ComboBox>
-              <CheckBox Name="FileStartup" Content="Review my user folder weekly when idle" Click="FileStartupChanged"/>
-              <TextBlock Style="{StaticResource Sub}" Margin="0,4,0,10" TextWrapping="Wrap" Text="Large files and duplicates run on AC power after 10 minutes open and 2 minutes idle. Activity or battery power pauses scanning. It resumes when idle on AC while the app stays open. Results stay in memory. Nothing is removed."/>
-              <CheckBox x:Name="AutoStartBox" Content="Start with Windows (in the tray)" Margin="0,0,0,8" Click="AutoStart_Click"/>
-              <CheckBox x:Name="BackgroundBox" Content="Keep running in the tray when I close the window" Margin="0,0,0,8" Click="Background_Click"/>
-              <CheckBox x:Name="GadgetBox" Content="Show the always-on-top gadget" Margin="0,0,0,8" Click="Gadget_Click"/>
-              <CheckBox x:Name="ClickThroughBox" Content="Gadget click-through (clicks go to the window behind it)" Margin="0,0,0,8" Click="ClickThrough_Click"/>
-              <CheckBox x:Name="ShortTextBox" Content="Short help text (long explanations show 2 lines – click them for the rest)" Margin="0,0,0,8" Click="ShortText_Click"/>
-              <CheckBox x:Name="HomeGaugesBox" Content="Dashboard with three big gauges (CPU, health, temperature) – off shows the health card and tiles" Margin="0,0,0,8" Click="HomeGauges_Click"/>
-              <DockPanel Margin="0,4,0,0" ToolTip="Makes all text and icons in this window bigger or smaller. Shortcuts: Ctrl + plus / minus, Ctrl + 0 for 100 %, or Ctrl + mouse wheel.">
+              <TextBlock Text="LOOK" Style="{StaticResource Label}" Margin="0,6,0,6"/>
+              <Button Content="Open appearance studio" HorizontalAlignment="Left" Click="OpenStudio" Margin="0,0,0,8"/>
+              <DockPanel Margin="0,0,0,8" ToolTip="How pages slide and fade in. Off is the lightest.">
+                <TextBlock Text="Page animation" VerticalAlignment="Center" Width="130"/>
+                <ComboBox x:Name="MotionBox" SelectionChanged="MotionChanged" AutomationProperties.Name="Page animation">
+                  <ComboBoxItem Content="Off"/><ComboBoxItem Content="Balanced"/><ComboBoxItem Content="Cinematic"/><ComboBoxItem Content="Minimal"/><ComboBoxItem Content="Adaptive"/>
+                </ComboBox>
+              </DockPanel>
+              <DockPanel Margin="0,0,0,8" ToolTip="Makes all text and icons in this window bigger or smaller. Shortcuts: Ctrl + plus / minus, Ctrl + 0 for 100 %, or Ctrl + mouse wheel.">
                 <TextBlock Text="TEXT &amp; ICON SIZE" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="0,0,10,0"/>
                 <Button DockPanel.Dock="Right" Content="100 %" Click="ZoomReset_Click" Margin="8,0,0,0"/>
                 <TextBlock x:Name="ZoomText" DockPanel.Dock="Right" Width="48" TextAlignment="Right" VerticalAlignment="Center" FontWeight="SemiBold"/>
                 <Slider x:Name="ZoomSlider" Minimum="90" Maximum="150" TickFrequency="10" IsSnapToTickEnabled="True" VerticalAlignment="Center" ValueChanged="Zoom_Changed"/>
               </DockPanel>
+              <CheckBox x:Name="ShortTextBox" Content="Short help text (long explanations show 2 lines – click them for the rest)" Margin="0,0,0,8" Click="ShortText_Click"/>
+              <CheckBox x:Name="HomeGaugesBox" Content="Dashboard with three big gauges (CPU, health, temperature) – off shows the health card and tiles" Margin="0,0,0,8" Click="HomeGauges_Click"/>
+              <TextBlock Text="START &amp; TRAY" Style="{StaticResource Label}" Margin="0,12,0,6"/>
+              <CheckBox x:Name="AutoStartBox" Content="Start with Windows (in the tray)" Margin="0,0,0,8" Click="AutoStart_Click"/>
+              <CheckBox x:Name="BackgroundBox" Content="Keep running in the tray when I close the window" Margin="0,0,0,8" Click="Background_Click"/>
+              <TextBlock Text="GADGET" Style="{StaticResource Label}" Margin="0,12,0,6"/>
+              <CheckBox x:Name="GadgetBox" Content="Show the always-on-top gadget" Margin="0,0,0,8" Click="Gadget_Click"/>
+              <CheckBox x:Name="ClickThroughBox" Content="Gadget click-through (clicks go to the window behind it)" Margin="0,0,0,8" Click="ClickThrough_Click"/>
+              <TextBlock Text="FEATURES" Style="{StaticResource Label}" Margin="0,12,0,6"/>
+              <CheckBox x:Name="HideUnsupportedBox" Content="Hide features this laptop doesn't support (instead of greying them out)" Margin="0,0,0,8" Click="HideUnsupported_Click"/>
+              <CheckBox Name="FileStartup" Content="Review my user folder weekly when idle" Click="FileStartupChanged"/>
+              <TextBlock Style="{StaticResource Sub}" Margin="0,4,0,10" TextWrapping="Wrap" Text="Large files and duplicates run on AC power after 10 minutes open and 2 minutes idle. Activity or battery power pauses scanning. It resumes when idle on AC while the app stays open. Results stay in memory. Nothing is removed."/>
             </StackPanel>
           </Border>
           <Border Style="{StaticResource Card}">
             <StackPanel>
               <TextBlock Text="Skin" Style="{StaticResource H2}"/>
-              <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,8" Text="A skin changes the whole look: where the menu is (sidebar, icon rail, top tabs, bottom dock or text menu), fonts, corner shapes, switches and colours. Pages keep the same sections, so nothing moves out of reach."/>
+              <Expander Header="What a skin changes" Margin="0,3,0,7"><TextBlock Style="{StaticResource Sub}" Margin="0,0,0,8" Text="A skin changes the whole look: where the menu is (sidebar, icon rail, top tabs, bottom dock or text menu), fonts, corner shapes, switches and colours. Pages keep the same sections, so nothing moves out of reach."/></Expander>
               <WrapPanel x:Name="SkinChoices" Margin="0,0,0,6"/>
               <WrapPanel>
                 <Button Content="Apply skin (restarts FusionDeck)" h:Icon.Glyph="&#xE790;" Style="{StaticResource Primary}" Click="ApplySkin_Click"/>
@@ -57,10 +64,12 @@
                 <StackPanel>
                   <TextBlock Text="Design check" FontWeight="SemiBold"/>
                   <TextBlock Style="{StaticResource Sub}" Tag="compact" Margin="0,2,0,8"
-                             Text="Opens every page, takes a picture of each and checks for text that's hard to read or cut off. Saves one zip on your Desktop to share for feedback. Vault and Passwords are skipped; pictures can still show file paths and your email – look before sharing."/>
+                             Text="Opens every page, takes a picture of each and checks for text that's hard to read or cut off. “Capture every screen” also opens every tab and folded section pictures each page top to bottom, then scrolls down one screen at a time and pictures each stop. Saves one zip on your Desktop to share for feedback. Vault and Passwords are skipped; pictures can still show file paths and your email – look before sharing."/>
                   <WrapPanel>
                     <Button x:Name="CheckBtn" Content="Check this skin" h:Icon.Glyph="&#xE722;" Click="DesignCheck_Click" Tag="one"/>
                     <Button Content="Check all skins (colours)" h:Icon.Glyph="&#xE790;" Click="DesignCheck_Click" Tag="all"/>
+                    <Button Content="Capture every screen" h:Icon.Glyph="&#xE7F4;" Click="DesignCheck_Click" Tag="every"
+                            ToolTip="Every page and every tab, with all folded sections opened, pictured top to bottom (not just what fits in the window). Takes a few minutes; nothing is changed."/>
                   </WrapPanel>
                 </StackPanel>
               </Border>
@@ -135,8 +144,8 @@
             <TextBox x:Name="Email" Margin="0,2,0,8"/>
             <CheckBox x:Name="UseSmtp" Content="Also set up SMTP (app password) – used when Google isn't signed in or fails" Margin="0,0,0,6" Click="UseSmtp_Click"/>
             <StackPanel x:Name="SmtpPanel">
-            <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" FontSize="12" Margin="0,0,0,6"
-                       Text="For Gmail: turn on 2-Step Verification, create an App Password at myaccount.google.com/apppasswords and paste it below."/>
+            <Expander Header="Gmail setup" Margin="0,3,0,7"><TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" FontSize="12" Margin="0,0,0,6"
+                       Text="For Gmail: turn on 2-Step Verification, create an App Password at myaccount.google.com/apppasswords and paste it below."/></Expander>
             <Grid>
               <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
               <StackPanel Margin="0,0,8,0">
@@ -169,7 +178,7 @@
           <StackPanel>
             <TextBlock Text="App lock (optional)" Style="{StaticResource H2}"/>
             <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
-                       Text="Ask for a password before FusionDeck's window opens – at start and when you open it from the tray. The gadget, the firewall and the temperature guard keep working while it's locked. It's a privacy lock against other people at this PC, not encryption; the vault keeps its own password. If you forget it, delete the file settings.json in %LocalAppData%\PCOptimizer (this resets the app's settings but never the vault)."/>
+                       Text="Ask for a password before FusionDeck's window opens – at start and when you open it from the tray. The gadget, the firewall and the temperature guard keep working while it's locked. It's a privacy lock against other people at this PC, not encryption; the vault keeps its own password. If you forget it, delete settings.json in FusionDeck's settings folder (Reports › Activity log › Open log folder). This resets the app's settings but never the vault."/>
             <TextBlock x:Name="LockState" FontWeight="SemiBold" Margin="0,0,0,8"/>
             <WrapPanel>
               <Button x:Name="LockSetBtn" Content="Set password…" h:Icon.Glyph="&#xE72E;" Style="{StaticResource Primary}" Click="LockSet_Click"/>
@@ -182,8 +191,8 @@
       <Border Style="{StaticResource Card}">
         <StackPanel>
           <TextBlock Text="Updates for Tor, WireGuard, Psiphon…" Style="{StaticResource H2}"/>
-          <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
-                     Text="Checks the official sites (torproject.org, wireguard.com, psiphon.ca, db-ip.com) for newer versions of the parts FusionDeck downloaded, and updates them with the same safety checks as the first download. Only installed parts are checked."/>
+          <Expander Header="Where updates come from" Margin="0,3,0,7"><TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
+                     Text="Checks the official sites (torproject.org, wireguard.com, psiphon.ca, db-ip.com) for newer versions of the parts FusionDeck downloaded, and updates them with the same safety checks as the first download. Only installed parts are checked."/></Expander>
           <WrapPanel>
             <Button x:Name="UpdCheckBtn" Content="Check for updates now" h:Icon.Glyph="&#xE895;" Style="{StaticResource Primary}" Click="UpdCheck_Click"/>
             <CheckBox x:Name="UpdAuto" Content="Check once a week and tell me (tray message)" VerticalAlignment="Center" Margin="4,0,10,6" Click="UpdAuto_Click"/>

@@ -36,11 +36,17 @@ public static class ResetService
     public static readonly ResetSection Fans = new("thermal", "Fans & Thermals",
         () => DeviceInfo.IsDell
             ? new[] { "Dell thermal mode → Optimized (the BIOS default)", "Overheat guard → off, threshold → 85 °C", "CPU speed limit and turbo → the power plan's own values", "GPU clock limit → none" }
-            : new[] { "Stop any FusionDeck curve trial and request zero offset", "CPU speed limit and turbo → the power plan's own values", "ASUS page: CPU power limits → the fan mode's own, Optimized GPU and auto refresh rate → off (GPU mode itself is not changed)", "GPU temperature target, dynamic boost and clock limit → laptop defaults", "ASUS fan mode → Balanced", "Direct fan control → stopped, fans back on automatic (BIOS)", "Fan control method → this model's default; custom curves cleared (the BIOS curves are used again)", "Overheat guard → off, threshold → 85 °C", "Not changed: \"Keep this ASUS driver\" (turn it off on the page if you want)" },
+            : new[] { "Stop any FusionDeck curve trial and request zero offset", "Kept CPU undervolt → off and forgotten (not re-applied at start)", "Restore any AMD CPU temperature target set this session", "CPU speed limit and turbo → the power plan's own values", "ASUS page: CPU power limits → the fan mode's own, Optimized GPU and auto refresh rate → off (GPU mode itself is not changed)", "GPU temperature target, dynamic boost and clock limit → laptop defaults", "ASUS fan mode → Balanced", "Direct fan control → stopped, fans back on automatic (BIOS)", "Fan control method → this model's default; custom curves cleared (the BIOS curves are used again)", "Overheat guard → off, threshold → 85 °C", "Not changed: \"Keep this ASUS driver\" (turn it off on the page if you want)" },
         async () =>
         {
             var r = new List<string>();
             if(CurveTrial.Pending)await CurveTrial.Restore();
+            if(S.CurveKeptOffset!=0)
+            {
+                try{await Task.Run(()=>CurveTrial.RevertKept(forget:true));r.Add("Undervolt turned off and forgotten");}
+                catch(Exception ex){r.Add("Undervolt reset unconfirmed: "+ex.Message);}
+            }
+            await CurveTrial.TargetAsync(CurveTrial.TargetAction.Restore);
             S.ThermalGuardEnabled = false; S.ThermalThreshold = 85;
             S.AsusSpl = S.AsusSppt = S.AsusFppt = 0; S.AsusGpuAuto = false; S.AsusRefreshAuto = false; // the mode reset below reloads the firmware's power limits
             if (S.CpuMaxMhz > 0 || S.CpuBoostOff || S.CpuLimitOriginal != "") r.Add(await CpuLimits.UndoAsync());
@@ -69,7 +75,7 @@ public static class ResetService
         () => new[] { "DNS servers → automatic (from your router / provider) on every active adapter" },
         async () => new List<string> { "DNS: " + (await NetworkService.ResetDnsToAutomaticAsync()).Trim() });
 
-    public static readonly ResetSection Firewall = new("firewall", "App Firewall",
+    public static readonly ResetSection Firewall = new("firewall", "App firewall",
         () => new[]
         {
             $"Remove every block rule FusionDeck added ({S.NetApps.Count(a => !a.Allowed)} app(s) blocked now, {S.RecommendedBlocked.Count} 'recommended to block' item(s)) – they can use the internet again",
@@ -97,7 +103,7 @@ public static class ResetService
             return new List<string> { $"Removed {removed} block rule(s)", $"Removed {rec} 'recommended to block' rule(s)", "All app answers forgotten", "Firewall settings back to default" };
         });
 
-    public static readonly ResetSection Startup = new("startup", "Startup Apps",
+    public static readonly ResetSection Startup = new("startup", "Startup apps",
         () => new[]
         {
             $"Turn back on the {S.StartupDisabledByUs.Count} startup app(s) / scheduled task(s) FusionDeck turned off",

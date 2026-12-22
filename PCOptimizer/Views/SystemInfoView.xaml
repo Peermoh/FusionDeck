@@ -5,17 +5,21 @@
              xmlns:c="clr-namespace:PCOptimizer.Controls">
   <DockPanel>
     <StackPanel DockPanel.Dock="Top">
-      <c:PageHeader Glyph="&#xE7F8;" Title="System Info"/>
-      <Border Style="{StaticResource TabBar}" Margin="0,4,0,10"><WrapPanel>
+      <c:PageHeader x:Name="ToolPageHeading" Tag="System info" Glyph="&#xE7F8;" Title="System info"/>
+      <Border x:Name="FeatureTabs" Style="{StaticResource TabBar}" Margin="0,4,0,10"><WrapPanel>
         <RadioButton x:Name="TReport" Style="{StaticResource Tab}" GroupName="stab" Content="Full report" IsChecked="True" Checked="Tab_Changed"/>
         <RadioButton x:Name="TBattery" Style="{StaticResource Tab}" GroupName="stab" Content="Battery health" Checked="Tab_Changed"/>
+        <RadioButton x:Name="TCharge" Style="{StaticResource Tab}" GroupName="stab" Content="Battery controls" Checked="Tab_Changed"/>
         <RadioButton x:Name="TDrivers" Style="{StaticResource Tab}" GroupName="stab" Content="Driver updates" Checked="Tab_Changed"/>
       </WrapPanel></Border>
-      <TextBlock x:Name="Status" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+      <DockPanel HorizontalAlignment="Left" Margin="0,0,0,8">
+        <c:HelpTip x:Name="StatusTip" DockPanel.Dock="Right" VerticalAlignment="Top" Margin="6,1,0,0"/>
+        <TextBlock x:Name="Status" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
+      </DockPanel>
     </StackPanel>
 
     <Grid>
-      <!-- report -->
+      <!-- report: one glass-icon card per part of the PC (processor, graphics, memory, storage, battery, Windows …) -->
       <DockPanel x:Name="PReport">
         <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
           <Button x:Name="CollectBtn" Content="Refresh" h:Icon.Glyph="&#xE72C;" Click="Collect_Click"/>
@@ -23,49 +27,44 @@
           <Button Content="Save report (web page)…" h:Icon.Glyph="&#xE74E;" Style="{StaticResource Primary}" Click="SaveHtml_Click"/>
           <Button Content="Save as text…" h:Icon.Glyph="&#xE8A5;" Click="SaveTxt_Click"/>
         </WrapPanel>
-        <Border Style="{StaticResource Card}" Padding="12">
-          <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <ItemsControl x:Name="Sections">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                  <StackPanel Margin="0,0,0,14">
-                    <TextBlock Text="{Binding Title}" Style="{StaticResource H2}" Margin="0,0,0,4"/>
-                    <ItemsControl ItemsSource="{Binding Items}">
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                          <Grid Margin="0,2">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="240"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                            <TextBlock Text="{Binding Key}" Foreground="{DynamicResource SubTextBrush}" TextWrapping="Wrap"/>
-                            <TextBox Grid.Column="1" Text="{Binding Value, Mode=OneWay}" IsReadOnly="True" BorderThickness="0" Background="Transparent" Padding="0" TextWrapping="Wrap"/>
-                          </Grid>
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                  </StackPanel>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </ScrollViewer>
-        </Border>
+        <WrapPanel x:Name="ReportSummary" DockPanel.Dock="Top" Margin="0,0,0,6"/>
+        <ScrollViewer x:Name="ReportScroll" VerticalScrollBarVisibility="Auto" SizeChanged="ReportScroll_SizeChanged">
+          <Grid x:Name="SpecGrid"/>
+        </ScrollViewer>
       </DockPanel>
 
       <!-- battery -->
       <ScrollViewer x:Name="PBattery" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
         <StackPanel>
-          <Border Style="{StaticResource Card}">
+          <Border Name="HealthOnly" Style="{StaticResource Card}">
             <StackPanel>
-              <TextBlock Text="Battery health" Style="{StaticResource H2}"/>
-              <TextBlock x:Name="BatBig" FontSize="34" FontWeight="SemiBold"/>
-              <ProgressBar x:Name="BatBar" Maximum="100" Height="8" Margin="0,4,0,8"/>
-              <TextBlock x:Name="BatVerdict" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,10"/>
+              <DockPanel Margin="0,0,0,6">
+                <Image x:Name="BatIcon" Width="44" Height="44" Margin="-4,-4,10,-4" VerticalAlignment="Center"/>
+                <TextBlock Text="Battery health" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
+              </DockPanel>
+              <WrapPanel Margin="0,4,0,0">
+                <TextBlock x:Name="BatBig" FontSize="34" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                <Grid VerticalAlignment="Center">
+                  <Border x:Name="BatVerdictWash" CornerRadius="9" Background="{DynamicResource SubTextBrush}" Opacity="0.16"/>
+                  <TextBlock x:Name="BatVerdict" TextWrapping="Wrap" FontWeight="SemiBold" Margin="10,3,10,4" MaxWidth="560"/>
+                </Grid>
+              </WrapPanel>
+              <ProgressBar x:Name="BatBar" Maximum="100" Height="8" Margin="0,8,0,12"/>
+              <Grid Margin="0,4,0,4">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="240"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <TextBlock Text="READING" Style="{StaticResource Sub}" FontSize="11.5" FontWeight="SemiBold"/>
+                <TextBlock Grid.Column="1" Text="VALUE" Style="{StaticResource Sub}" FontSize="11.5" FontWeight="SemiBold"/>
+              </Grid>
               <ItemsControl x:Name="BatRows">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
-                    <Grid Margin="0,2">
-                      <Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                      <TextBlock Text="{Binding Key}" Foreground="{DynamicResource SubTextBrush}"/>
-                      <TextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap"/>
-                    </Grid>
+                    <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,8">
+                      <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="240"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding Key}" Foreground="{DynamicResource SubTextBrush}" TextWrapping="Wrap" Margin="0,0,12,0"/>
+                        <TextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                      </Grid>
+                    </Border>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
@@ -75,11 +74,15 @@
               </WrapPanel>
             </StackPanel>
           </Border>
-          <Border Style="{StaticResource Card}">
+          <Border Name="ChargeOnly" Style="{StaticResource Card}">
             <StackPanel>
-              <TextBlock Text="Charge limit" Style="{StaticResource H2}"/>
+              <DockPanel Margin="0,0,0,8">
+                <Image x:Name="ChargeIcon" Width="44" Height="44" Margin="-4,-4,10,-4" VerticalAlignment="Center"/>
+                <TextBlock Text="Charge limit" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                <c:HelpTip VerticalAlignment="Center" Margin="8,0,0,0" Text="If the laptop is mostly plugged in, a 60–80% limit makes the battery last years longer.&#x0a;&#x0a;Some ASUS laptops forget the limit after a restart or sleep; FusionDeck sets it again when it starts and when the PC wakes. MyASUS's &quot;Battery Health Charging&quot; changes the same setting – whichever was set last wins. If the battery is already above the limit it won't charge, and it may slowly drain to the limit while plugged in – that's normal."/>
+              </DockPanel>
               <TextBlock x:Name="LimitInfo" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
-                         Text="Stop charging at a set level. If the laptop is mostly plugged in, 60–80% makes the battery last years longer."/>
+                         Text="Stop charging at a set level."/>
               <StackPanel x:Name="LimitPanel">
                 <DockPanel Margin="0,0,0,6">
                   <TextBlock x:Name="LimitValue" DockPanel.Dock="Right" Width="60" TextAlignment="Right" FontSize="20" FontWeight="SemiBold" Text="80%"/>
@@ -93,15 +96,17 @@
                   <Button x:Name="LimitApply" Content="Apply" h:Icon.Glyph="&#xE73E;" Style="{StaticResource Primary}" Click="LimitApply_Click"/>
                 </WrapPanel>
                 <TextBlock x:Name="LimitState" TextWrapping="Wrap" Margin="0,8,0,0" FontWeight="SemiBold"/>
-                <TextBlock Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"
-                           Text="Some ASUS laptops forget the limit after a restart or sleep; FusionDeck sets it again when it starts and when the PC wakes. MyASUS's &quot;Battery Health Charging&quot; changes the same setting – whichever was set last wins. If the battery is already above the limit it won't charge, and it may slowly drain to the limit while plugged in – that's normal."/>
+
               </StackPanel>
             </StackPanel>
           </Border>
-          <Expander Header="Keeping the battery healthy">
+          <Expander Name="Monthly" Header="Monthly capacity" Margin="0,6">
+            <StackPanel><c:Trend x:Name="MonthlyChart" Height="84"/><ContentControl Name="MonthlyTable" HorizontalContentAlignment="Stretch"/></StackPanel>
+          </Expander>
+          <Expander Name="HealthAdvice" Header="Keeping the battery healthy">
             <StackPanel>
               <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" xml:space="preserve">• Health = how much charge the battery can hold now compared with new. 80–100% is normal; batteries lose a few % a year.
-• If the laptop is mostly plugged in, limit charging to 60–80% (Charge limit above). This is the biggest thing you can do.
+• If the laptop is mostly plugged in, limit charging to 60–80% (Battery Controls). This is the biggest thing you can do.
 • Heat wears batteries fastest – gaming while charging on a soft surface is the worst case.
 • Calibration or "battery saver" apps don't restore lost capacity; nothing in software can.</TextBlock>
             </StackPanel>
@@ -112,20 +117,28 @@
       <!-- drivers -->
       <DockPanel x:Name="PDrivers" Visibility="Collapsed">
         <StackPanel DockPanel.Dock="Top">
-          <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
-                     Text="Checks Windows Update and applicable ASUS and NVIDIA catalogs. Interactive allows installer prompts when available. Silent requests unattended installation. Both require your confirmation."/>
+          <ContentControl Name="DriverSummary" HorizontalContentAlignment="Stretch" Margin="0,0,0,6"/>
           <WrapPanel>
             <Button x:Name="DrvScanBtn" Content="Check my drivers" h:Icon.Glyph="&#xE721;" Style="{StaticResource Primary}" Click="DrvScan_Click"/>
             <Button Content="App updates" h:Icon.Glyph="&#xE8ED;" Click="OpenUpdates"/>
             <Button x:Name="DrvInstallBtn" Content="Install selected" h:Icon.Glyph="&#xE896;" IsEnabled="False" Click="DrvInstall_Click"/>
             <CheckBox x:Name="DrvAll" Content="Show all devices" VerticalAlignment="Center" Margin="6,0,10,6" Click="DrvAll_Click"
                       ToolTip="Off: only installable packages and device problems. On: every device in the PC."/>
-            <ComboBox x:Name="InstallMode" SelectedIndex="0" Width="160" Margin="4,0,8,6"><ComboBoxItem Content="Interactive"/><ComboBoxItem Content="Silent"/></ComboBox>
+            <ComboBox x:Name="InstallMode" SelectedIndex="0" Width="160" Margin="4,0,0,6"><ComboBoxItem Content="Interactive"/><ComboBoxItem Content="Silent"/></ComboBox>
+            <c:HelpTip Margin="6,0,10,6" Text="Checks Windows Update and, where they apply, your PC maker's (ASUS) and NVIDIA's driver catalogs. Interactive lets an installer show its own prompts. Silent asks for an unattended install. Both ask you first."/>
             <Button Content="Device Manager" Click="DevMgr_Click"/>
           </WrapPanel>
         </StackPanel>
-        <Border Style="{StaticResource Card}" Padding="8" Margin="0,8,0,0">
-          <ListBox ScrollViewer.CanContentScroll="True" VirtualizingPanel.ScrollUnit="Pixel" VirtualizingPanel.IsVirtualizingWhenGrouping="True" x:Name="DrvList">
+        <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,8,0,0">
+          <DockPanel>
+          <Grid DockPanel.Dock="Top" Margin="6,0,24,4">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="58"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="1" Text="DEVICE AND DRIVER" Style="{StaticResource Sub}" FontSize="11.5" FontWeight="SemiBold"/>
+            <TextBlock Grid.Column="2" Text="STATUS" Style="{StaticResource Sub}" FontSize="11.5" FontWeight="SemiBold"/>
+          </Grid>
+          <Grid>
+          <ContentControl x:Name="DrvEmpty" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center" Panel.ZIndex="1" Margin="0,10"/>
+          <ListBox ScrollViewer.CanContentScroll="True" VirtualizingPanel.ScrollUnit="Pixel" VirtualizingPanel.IsVirtualizingWhenGrouping="True" x:Name="DrvList" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
             <ListBox.GroupStyle>
               <GroupStyle>
                 <GroupStyle.HeaderTemplate>
@@ -179,6 +192,8 @@
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
+          </Grid>
+          </DockPanel>
         </Border>
       </DockPanel>
     </Grid>

@@ -19,6 +19,8 @@ public partial class SystemInfoView : UserControl
     public SystemInfoView()
     {
         InitializeComponent();
+        PaintIcons();
+        StatusTip.Text = "Save the report as a web page to keep or share it. It contains your serial number and network addresses – remove them before posting it publicly. Values can be selected and copied.";
         Loaded += async (_, _) => { if (!_collected) { _collected = true; await Collect(); } };
     }
 
@@ -26,11 +28,17 @@ public partial class SystemInfoView : UserControl
     {
         if (PReport == null) return;
         PReport.Visibility = TReport.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        PBattery.Visibility = TBattery.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        Status.Text="";
+        StatusTip.Text = TReport.IsChecked == true ? "Save the report as a web page to keep or share it. It contains your serial number and network addresses – remove them before posting it publicly. Values can be selected and copied." : "";
+        HealthOnly.Visibility=HealthAdvice.Visibility=Monthly.Visibility=TBattery.IsChecked==true?Visibility.Visible:Visibility.Collapsed;
+        ChargeOnly.Visibility=TCharge.IsChecked==true?Visibility.Visible:Visibility.Collapsed;
+        PBattery.ScrollToTop();
+        PBattery.Visibility = TBattery.IsChecked == true || TCharge.IsChecked==true ? Visibility.Visible : Visibility.Collapsed;
         PDrivers.Visibility = TDrivers.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        if (TBattery.IsChecked == true) { ShowBattery(); _ = ShowLimit(); }
-        if (TDrivers.IsChecked == true && _rows.Count == 0) Status.Text = "Press \"Check my drivers\" – it reads your hardware and asks Windows Update, NVIDIA and your PC maker (takes a minute or two).";
-        else if (TReport.IsChecked == true) Status.Text = _report.Count > 0 ? $"Report collected {DateTime.Now:t}. Values can be selected and copied." : "";
+        if(TBattery.IsChecked==true)ShowBattery();
+        if(TCharge.IsChecked==true)_=ShowLimit();
+        if (TDrivers.IsChecked == true) { if (_rows.Count == 0 && _drvCheckedAt == null) Status.Text = "Checks Windows Update, NVIDIA and your PC maker for newer drivers."; ShowDriverEmpty(); }
+        else if (TReport.IsChecked == true) Status.Text = _report.Count > 0 ? $"Report collected {DateTime.Now:t}. Values can be selected and copied." : "Reading your hardware – this takes a few seconds…";
     }
 
     // ---------- report ----------
@@ -38,11 +46,12 @@ public partial class SystemInfoView : UserControl
     private async Task Collect()
     {
         CollectBtn.IsEnabled = false;
+        if (TReport.IsChecked == true) Status.Text = "Reading your hardware – this takes a few seconds…";
         try
         {
             _report = await SystemInfoService.CollectAsync(new Progress<string>(m => {if(TReport.IsChecked==true)Status.Text = "Reading: " + m;}));
-            Sections.ItemsSource = _report;
-            if(TReport.IsChecked==true)Status.Text = $"Report collected {DateTime.Now:t} – {_report.Sum(x => x.Items.Count)} items. Save it as a web page to keep or share it (it contains your serial number and network addresses – remove them before posting it publicly).";
+            BuildCards();
+            if(TReport.IsChecked==true)Status.Text = $"Report collected {DateTime.Now:t} – {_report.Sum(x => x.Items.Count)} items.";
         }
         catch (Exception ex) { Status.Text = "Couldn't read everything: " + ex.Message; }
         CollectBtn.IsEnabled = true;
@@ -82,7 +91,10 @@ public partial class SystemInfoView : UserControl
         BatBig.Text = b.HealthPercent is { } h ? $"{h:0}% health" : "Health not reported";
         BatBar.Value = b.HealthPercent ?? 0;
         BatVerdict.Text = b.Verdict;
-        BatVerdict.Foreground = (System.Windows.Media.Brush)FindResource(b.HealthPercent is null ? "TextBrush" : b.HealthPercent >= 80 ? "GoodBrush" : b.HealthPercent >= 60 ? "WarnBrush" : "BadBrush");
+        var verdictKey = b.HealthPercent is null ? "TextBrush" : b.HealthPercent >= 80 ? "GoodBrush" : b.HealthPercent >= 60 ? "WarnBrush" : "BadBrush";
+        BatVerdict.SetResourceReference(TextBlock.ForegroundProperty, verdictKey);
+        BatVerdictWash.SetResourceReference(Border.BackgroundProperty, b.HealthPercent is null ? "SubTextBrush" : verdictKey);
+        BatBar.SetResourceReference(ProgressBar.ForegroundProperty, b.HealthPercent is null ? "AccentBrush" : verdictKey);
         var rows = new List<InfoItem>
         {
             new("Battery", $"{b.Name} {b.Maker}".Trim()),
@@ -97,6 +109,12 @@ public partial class SystemInfoView : UserControl
         if (b.VoltageV is { } v) rows.Add(new("Voltage", $"{v:0.00} V"));
         if (b.DischargeRateMW > 0 && !b.OnAc) rows.Add(new("Time left at this rate", $"{b.RemainingMWh / (double)b.DischargeRateMW:0.0} h"));
         BatRows.ItemsSource = rows;
+        var months=Observations.Load<Reports.Point>("MonthlyCapacity").Concat(Reports.History()).Where(x=>x.Capacity>0)
+            .GroupBy(x=>x.At.ToString("yyyy-MM")).OrderBy(x=>x.Key).TakeLast(24).Select(x=>x.MaxBy(p=>p.At)!).ToArray();
+        MonthlyChart.Update(months.Select(x=>(double?)(x.Capacity/1000d)),[]);
+        MonthlyTable.Content=ToolkitView.ReportTable(["Month","Capacity","Design capacity %"],[34,33,33],
+            months.Reverse().Select(x=>new[]{$"{x.At:MMM yyyy}",$"{x.Capacity/1000d:0.00} Wh",$"{x.Health:0.#}%"}));
+        if(TBattery.IsChecked!=true)return;
         Status.Text = "Read from the battery's own chip (same numbers as Windows' battery report).";
     }
 
@@ -114,16 +132,19 @@ public partial class SystemInfoView : UserControl
 
     private async void DrvScan_Click(object s, RoutedEventArgs e)
     {
+        if (_drvChecking) return;
         DrvScanBtn.IsEnabled = DrvInstallBtn.IsEnabled = false;
-        _rows.Clear();DrvList.ItemsSource=null;
+        _rows.Clear();DrvList.ItemsSource=null;DriverSummary.Content=null;
+        _drvChecking = true; _drvFailed = null; _drvCheckedAt = null; ShowDriverEmpty();
         var progress = new Progress<string>(m => Status.Text = m);
         List<string> notes;
         try { (_rows, notes) = await DriverCheck.RunAsync(progress); }
-        catch (Exception ex) { Status.Text = "Couldn't check drivers: " + ex.Message; DrvScanBtn.IsEnabled = true; return; }
+        catch (Exception ex) { Status.Text = "Couldn't check drivers: " + ex.Message; DrvScanBtn.IsEnabled = true; _drvChecking = false; _drvCheckedAt = null; _drvFailed = ex.Message; ShowDriverEmpty(); return; }
+        _drvChecking = false; _drvNotes = notes; _drvCheckedAt = DateTime.Now;
         ShowRows();
-        int extras = _rows.Count(r=>r.CanInstall && r.IsAddOn);
-        Status.Text = $"{_rows.Count(r=>r.Hw!=null)} devices checked · {_rows.Count(r=>r.CanInstall && !r.IsAddOn)} driver packages · {extras} optional add-ons · {_rows.Count(r=>r.HasProblem)} device problems. " +
-            (notes.Count>0?"Incomplete check. "+string.Join(" ",notes):"Up to date means no newer applicable driver was offered by the catalogs checked.");
+        ShowDriverTiles();
+        Status.Text=notes.Count>0?"Incomplete check. "+string.Join(" ",notes):
+            _rows.Any(r=>r.NeedsAttention)?"Review available packages and device issues below.":"No newer driver offered by the catalogs checked.";
         DrvScanBtn.IsEnabled = true;
         DrvInstallBtn.IsEnabled = _rows.Any(r => r.CanInstall);
     }
@@ -134,6 +155,7 @@ public partial class SystemInfoView : UserControl
         var view = new System.Windows.Data.ListCollectionView(rows);
         view.GroupDescriptions.Add(new System.Windows.Data.PropertyGroupDescription(nameof(DriverRow.Group)));
         DrvList.ItemsSource = view;
+        ShowDriverEmpty();
     }
 
     private void DrvAll_Click(object s, RoutedEventArgs e) => ShowRows();
@@ -172,9 +194,10 @@ public partial class SystemInfoView : UserControl
             results.Add(r);
             reboot |= r.Contains("Restart", StringComparison.OrdinalIgnoreCase);
         }
-        Status.Text = string.Join("  ", results) + (reboot ? "  Restart Windows to finish." : "") + "  Press \"Check my drivers\" again to see the new versions.";
+        DriverSummary.Content=ToolkitView.ReportTable(["#","Install result"],[1,5],results.Select((result,i)=>new[]{(i+1).ToString(),result}));
+        Status.Text=(reboot?"Restart Windows to finish. ":"")+"Check drivers again to refresh the list.";
         DrvScanBtn.IsEnabled = true;
-        DrvList.ItemsSource=null; _rows.Clear();
+        DrvList.ItemsSource=null; _rows.Clear(); _drvCheckedAt = null; ShowDriverEmpty();
         if (reboot) SkinDialog.Show(Window.GetWindow(this), string.Join("\n", results) + "\n\nRestart Windows to finish installing.", "Install drivers", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 

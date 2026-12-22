@@ -45,6 +45,11 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        Helpers.AccessibleNames.Register();
+        Helpers.ListUi.UseTooltipsAsHints();
+        Helpers.Motion.Install(); // button press, smooth section opening (follows the Animation choice)
+        // WPF animates at 60 frames a second by default; 30 looks the same for gauges and fans at half the work.
+        try { System.Windows.Media.Animation.Timeline.DesiredFrameRateProperty.OverrideMetadata(typeof(System.Windows.Media.Animation.Timeline), new FrameworkPropertyMetadata { DefaultValue = 30 }); } catch { }
         // Fan watchdog: a tiny second process that gives the fans back to the BIOS if FusionDeck is killed.
         if (e.Args.Length == 2 && e.Args[0] == "--fan-watchdog" && int.TryParse(e.Args[1], out int parent))
         {
@@ -116,15 +121,29 @@ public partial class App : Application
         Helpers.CompactText.Install();
         Helpers.TabDividers.Install(); // thin dividers between tabs
         base.OnStartup(e);
+        // Calm when in the background: no moving background or spinning drawings while another app is in front.
+        Activated += (_, _) => PCOptimizer.Helpers.Motion.AppActive = true;
+        Deactivated += (_, _) => PCOptimizer.Helpers.Motion.AppActive = false;
         ActivityLog.Add("App", "FusionDeck started");
+        // A curve trial that never reset (FusionDeck or Windows stopped mid-test): warn once and remember the offset.
+        Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(()=>{
+            if(CurveTrial.CheckUnfinished() is string unfinished)
+                SkinDialog.Show(unfinished,"FusionDeck",MessageBoxButton.OK,MessageBoxImage.Warning);
+            // Re-apply a kept CPU offset (or explain why not) after the window is up.
+            _=Task.Run(CurveTrial.StartKept).ContinueWith(t=>{
+                if(t.Result is string note)Dispatcher.Invoke(()=>SkinDialog.Show(note,"FusionDeck",MessageBoxButton.OK,MessageBoxImage.Information));
+            });
+        }));
 
-        if (AppSettings.Current.ScanOnOpen) _ = JunkReport.Get();
+        // Dashboard starts the scan on first open, including after a tray launch.
         _ = Controls.TrafficPanel.RemoveUploadCaps(); // Only the primary instance reaches this point.
         Reports.Start();
         Observations.Start(name=>_tray?.ShowBalloonTip(6000,"FusionDeck access watch",name,Forms.ToolTipIcon.Info));
         Impact.Start();
         Comfort.Start(msg=>_tray?.ShowBalloonTip(8000,"FusionDeck - Bag mode",msg,Forms.ToolTipIcon.Warning));
         if(AppSettings.Current.AutoFileReview||AppSettings.Current.FileReviewOnAC) DiskScans.Startup();
+        try { Services.IdleFileReview.Start(); } catch { }
+        try { Views.ToolkitView.RestoreExpired(); } catch { }
         DeviceTools.ConfigureIdle();
         LaunchProfiles.Start();
         CreateTray();
@@ -155,11 +174,19 @@ public partial class App : Application
                 $"{string.Join(", ", names)} added itself to start with Windows. Click here to review it in Startup Apps.", Forms.ToolTipIcon.Info);
         };
         StartupWatch.Start();
+        InsightEngine.Start();
+        InsightWatch.Start();
+        FanWake.Start();
 
         // Tor: put back anything a crash / power cut left behind, and warn loudly if Tor drops while in use
         _ = TorService.RecoverAsync();
         TorService.Lost += msg => Dispatcher.Invoke(() => _tray?.ShowBalloonTip(10000, "FusionDeck – Tor stopped", msg, Forms.ToolTipIcon.Warning));
-        SessionEnding += (_, _) => TorService.StopForExit();
+        SessionEnding += (_, _) =>
+        {
+            TorService.StopForExit();
+            // Windows is shutting down: don't leave the CPU slowed by the temperature guard.
+            try { Task.Run(() => ThermalGuard.StopForExit()).Wait(TimeSpan.FromSeconds(5)); } catch { }
+        };
 
         // Vault: delete lock / hidden attribute on its files, and automatic backups (they never need the password)
         VaultLock.Install();
@@ -189,17 +216,47 @@ public partial class App : Application
 
         bool startHidden = tray || ctxAction != null;
         if (!startHidden) ShowMainWindow();
+        if (AppSettings.LoadWarning is { } settingsWarning)
+        {
+            ActivityLog.Add("Settings", settingsWarning.Replace("\n", " "));
+            SkinDialog.Show(settingsWarning, "FusionDeck – settings", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
         if (ctxAction != null) Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => HandleCtx(ctxAction, ctxPath));
     }
 
     // ---------- windows ----------
 
-    public void ShowMainWindow()
+    Windows.SimpleWindow? _simple;
+    /// <summary>The small settings panel (simple mode): no pages, no dashboard.</summary>
+    public void ShowSimpleWindow()
     {
+        if ((_simple == null || !_simple.IsVisible) && !AppLock.Unlock()) return;
+        _main?.Hide();
+        if (_simple == null)
+        {
+            _simple = new Windows.SimpleWindow();
+            _simple.Closed += (_, _) =>
+            {
+                _simple = null;
+                // Same rule as the full window: without "keep running in the tray", closing the last window exits.
+                if (!_exiting && !AppSettings.Current.RunInBackground && _main is not { IsVisible: true }) ExitApp();
+            };
+        }
+        _simple.Show();
+        if (_simple.WindowState == WindowState.Minimized) _simple.WindowState = WindowState.Normal;
+        _simple.Activate();
+    }
+
+    public void ShowMainWindow() => ShowMainWindow(false);
+    public void ShowMainWindow(bool force)
+    {
+        if (!force && AppSettings.Current.SimpleStart) { ShowSimpleWindow(); return; }
         if ((_main == null || !_main.IsVisible) && !AppLock.Unlock()) return;
         if (_main == null)
         {
             _main = new MainWindow();
+            _main.IsVisibleChanged += (_, _) => SyncGadgetRate();
+            _main.StateChanged += (_, _) => SyncGadgetRate();
             _main.Closing += (_, ev) =>
             {
                 if (_exiting || !AppSettings.Current.RunInBackground) return;
@@ -221,11 +278,15 @@ public partial class App : Application
         _main.Activate();
     }
 
+    private void SyncGadgetRate() => _gadget?.SetBackgroundMode(
+        _main is not { IsVisible: true, WindowState: not WindowState.Minimized });
+
     public void SetGadgetVisible(bool visible)
     {
         if (visible)
         {
             _gadget ??= new GadgetWindow();
+            SyncGadgetRate();
             _gadget.Show();
             _gadget.SetClickThrough(AppSettings.Current.GadgetClickThrough);
         }
@@ -307,7 +368,7 @@ public partial class App : Application
         s.Save();
         if (!s.VaultMenuVisible) VaultService.Lock(); // hiding always locks
         VaultMenuToggled?.Invoke();
-        if (s.VaultMenuVisible) { ShowMainWindow(); _main?.Navigate("vault"); }
+        if (s.VaultMenuVisible) { ShowMainWindow(force: true); _main?.Navigate("vault"); }
     }
 
     // ---------- network popups (one at a time) ----------
@@ -338,13 +399,14 @@ public partial class App : Application
     private void CreateTray()
     {
         var menu = new Forms.ContextMenuStrip();
-        menu.Items.Add("Open FusionDeck", null, (_, _) => ShowMainWindow());
+        menu.Items.Add("Open FusionDeck", null, (_, _) => ShowMainWindow(force: true));
+        menu.Items.Add("Simple panel", null, (_, _) => ShowSimpleWindow());
         menu.Items.Add("Bring gadget back from edge", null, (_, _) => { SetGadgetVisible(true); SetGadgetClickThrough(false); _gadget?.Expand(); });
         menu.Items.Add("Show / hide gadget", null, (_, _) => SetGadgetVisible(!GadgetVisible));
         _clickThroughItem = new Forms.ToolStripMenuItem("Gadget click-through") { Checked = AppSettings.Current.GadgetClickThrough };
         _clickThroughItem.Click += (_, _) => SetGadgetClickThrough(!AppSettings.Current.GadgetClickThrough);
         menu.Items.Add(_clickThroughItem);
-        menu.Items.Add("Flush DNS", null, async (_, _) => { await NetworkService.FlushDnsAsync(); _tray?.ShowBalloonTip(2000, "FusionDeck", "DNS cache flushed.", Forms.ToolTipIcon.None); });
+        menu.Items.Add("Clear website address cache (DNS)", null, async (_, _) => { await NetworkService.FlushDnsAsync(); _tray?.ShowBalloonTip(2000, "FusionDeck", "DNS cache flushed.", Forms.ToolTipIcon.None); });
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Exit", null, (_, _) => ExitApp());
 
@@ -360,7 +422,7 @@ public partial class App : Application
         _tray.MouseClick += (_, ev) => { if (ev.Button == Forms.MouseButtons.Left) ShowMainWindow(); };
         _tray.BalloonTipClicked += (_, _) =>
         {
-            ShowMainWindow();
+            ShowMainWindow(force: true);
             if (_balloonPage != null) _main?.Navigate(_balloonPage);
             _balloonPage = null;
         };
@@ -393,8 +455,16 @@ public partial class App : Application
             ActivityLog.Add("Curve reset",ex.Message);
             SkinDialog.Show("Curve reset unconfirmed. Restart Windows before any further CPU tuning.","FusionDeck",MessageBoxButton.OK,MessageBoxImage.Warning);
         }
+        try { await CurveTrial.TargetAsync(CurveTrial.TargetAction.Restore,exit:true).WaitAsync(TimeSpan.FromSeconds(6)); }
+        catch(Exception ex)
+        {
+            ActivityLog.Add("AMD temperature",ex.Message);
+            if(CurveTrial.HasTarget) SkinDialog.Show("AMD target restoration unconfirmed. Restart Windows and recheck the target.","FusionDeck",MessageBoxButton.OK,MessageBoxImage.Warning);
+        }
         DiskScans.StopAll();
+        try { Services.IdleFileReview.Stop(); } catch { }
         Observations.Stop();
+        InsightWatch.Stop();
         LaunchProfiles.Stop();
         try{await Comfort.Stop().WaitAsync(TimeSpan.FromSeconds(12));}
         catch(Exception ex){ActivityLog.Add("Quiet hours","Exit restore incomplete. "+ex.Message);}
@@ -407,7 +477,12 @@ public partial class App : Application
             if (FocusSession.Running) ActivityLog.Add("App focus", "Exit cleanup incomplete. " + FocusSession.Status);
         }
         catch (Exception ex) { ActivityLog.Add("App focus", "Exit cleanup failed. " + ex.Message); }
+        try{await Task.Run(()=>CurveTrial.RevertKept(forget:false)).WaitAsync(TimeSpan.FromSeconds(4));}
+        catch(Exception ex){ActivityLog.Add("CPU offset","Reset to 0 on exit unconfirmed. "+ex.Message);}
+        try{await ThermalGuard.StopForExit().WaitAsync(TimeSpan.FromSeconds(6));}
+        catch(Exception ex){ActivityLog.Add("Temperature guard","CPU limits not restored on exit. "+ex.Message);}
         DirectFan.Stop("FusionDeck closed");
+        HardwareSensors.Stop();
         TorService.StopForExit();
         Reports.Stop();
         FpsMonitor.StopForExit();
@@ -421,10 +496,19 @@ public partial class App : Application
         Shutdown();
     }
 
+    static string? _lastError;
+    static DateTime _lastErrorAt;
+    static bool _errorShowing;
     private static void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
-        ActivityLog.Add("Error", e.Exception.Message);
-        SkinDialog.Show(e.Exception.Message, "FusionDeck – unexpected error", MessageBoxButton.OK, MessageBoxImage.Warning);
         e.Handled = true; // keep the app alive
+        var msg = e.Exception.Message;
+        ActivityLog.Add("Error", $"{e.Exception.GetType().Name}: {msg} @ {e.Exception.TargetSite?.DeclaringType?.Name}.{e.Exception.TargetSite?.Name}");
+        // A failure inside a repeating timer would otherwise stack a new pop-up every few seconds:
+        // show each message once per 10 minutes, and never while one is already open.
+        if (_errorShowing || (msg == _lastError && DateTime.Now - _lastErrorAt < TimeSpan.FromMinutes(10))) return;
+        _lastError = msg; _lastErrorAt = DateTime.Now; _errorShowing = true;
+        try { SkinDialog.Show(msg + "\n\nFusionDeck kept running. Details are in Reports → Activity log.", "FusionDeck – unexpected error", MessageBoxButton.OK, MessageBoxImage.Warning); }
+        finally { _errorShowing = false; }
     }
 }

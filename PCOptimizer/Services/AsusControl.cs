@@ -88,20 +88,36 @@ public static class AsusControl
 
     public static string SetPowerLimits(int spl, int sppt, int fppt)
     {
+        if (A is not { } a || !HasPowerLimits) return "Unsupported - ASUS power controls unavailable.";
+        if (CurveTrial.Pending || StressTest.Running) return "Stop the CPU test before changing limits.";
         var s = AppSettings.Current;
-        s.AsusSpl = spl; s.AsusSppt = sppt; s.AsusFppt = fppt; s.Save();
-        if (A is not { } a) return "Not an ASUS laptop.";
-        if (spl <= 0)
+        if (spl == 0 && sppt == 0 && fppt == 0)
         {
-            // re-selecting the fan mode makes the firmware load that mode's own limits
-            a.SetMode(s.AsusFanMode >= 0 ? s.AsusFanMode : Math.Max(0, a.Get(AsusAcpi.PerformanceMode)));
+            int mode = s.AsusFanMode >= 0 ? s.AsusFanMode : a.Get(AsusAcpi.PerformanceMode);
+            if (mode is <0 or >2 || (mode==AsusAcpi.ModeTurbo && !OnCharger) ||
+                a.Set(AsusAcpi.PerformanceMode,mode)!=1 || a.Get(AsusAcpi.PerformanceMode)!=mode)
+                return "Reset unconfirmed. Saved limits retained. Check the fan profile and AC power.";
+            s.AsusSpl = s.AsusSppt = s.AsusFppt = 0;
+            s.Save();
             FanSettings.ApplyAsus(a);
-            Log("CPU power limits → the fan mode's defaults");
-            return "CPU power limits are back to the fan mode's own values.";
+            Log("CPU power limits reset to the fan profile");
+            return "Reset requested - fan profile confirmed. Default wattage is unverified.";
         }
-        ApplyPowerLimits(a);
-        Log($"CPU power limits → sustained {spl} W, slow boost {sppt} W, fast boost {fppt} W");
-        return $"CPU power limits set: sustained {spl} W, slow boost {sppt} W, fast boost {fppt} W. They are re-applied after every fan-mode change.";
+        if (spl is <10 or >80 || sppt<spl || sppt>80 || fppt<sppt || fppt>100)
+            return "Invalid power limits. No changes sent.";
+        var requests = new[]{(PptSpl,spl),(PptSppt,sppt),(PptFppt,fppt)}.Where(x=>Has(x.Item1)).ToArray();
+        if(requests.Length==0)return "Unsupported - no power limits found.";
+        foreach(var (device,watts) in requests)
+        {
+            if(a.Set(device,watts)==1)continue;
+            if(s.AsusSpl>0)ApplyPowerLimits(a);
+            return "Unconfirmed - firmware rejected a request. Some limits may have changed. New values were not saved. Restore defaults before testing.";
+        }
+        s.AsusSpl = spl; s.AsusSppt = sppt; s.AsusFppt = fppt; s.Save();
+        bool verified=requests.All(x=>a.Get(x.Item1)==x.Item2);
+        string status=verified?"Verified - firmware settings match.":"Applied - firmware accepted the request. Readback unavailable or different.";
+        Log($"CPU power requests {spl}/{sppt}/{fppt} W. "+status);
+        return status+" Saved supported limits. Actual usage varies with load.";
     }
 
     // ------------------------------------------------------------------ screen, keyboard, boot sound
@@ -112,6 +128,8 @@ public static class AsusControl
 
     public static bool HasKeyboard => Has(KbdBacklight);
     public static int KeyboardLevel => (int)(Raw(KbdBacklight) & 0x7F) is var v and <= 3 ? v : 0;
+    /// <summary>Keyboard light level 0–3, or null when the firmware read failed or gave an out-of-range value.</summary>
+    public static int? KeyboardLevelRead { get { try { return A == null ? null : (int)(Raw(KbdBacklight) & 0x7F) is var v and >= 0 and <= 3 ? v : null; } catch { return null; } } }
     public static void SetKeyboard(int level)
     {
         level = Math.Clamp(level, 0, 3);

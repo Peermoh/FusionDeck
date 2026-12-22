@@ -53,6 +53,7 @@ public class AppSettings
     public bool FileReviewOnAC {get;set;}
     public bool AutoFileReview {get;set;}
     public DateTime LastFileReviewUtc {get;set;}
+    public List<string> KnownGamePaths {get;set;}=new();
     public bool LaunchProfilesEnabled {get;set;}=true;
     public bool RunInBackground { get; set; } = true;
     public bool AutoStart { get; set; }
@@ -103,6 +104,16 @@ public class AppSettings
     public bool GadgetExpanded { get; set; }
     /// <summary>Ring gauges (CPU, memory, temperature) at the top of the full gadget.</summary>
     public bool GadgetGauges { get; set; } = true;
+    /// <summary>Gadget fan drawings keep spinning while other apps are in front (costs a little power and heat).</summary>
+    public bool GadgetAnimatedFans { get; set; }
+    /// <summary>Show the second (GPU) fan in the gadget; it's also hidden by itself when the laptop reports none.</summary>
+    /// <summary>Second fan in the gadget. Off by default (new name, so older "on" settings don't bring it back);
+    /// it only shows when the laptop reports a GPU fan at all.</summary>
+    public bool GadgetShowGpuFan { get; set; }
+    /// <summary>Lightweight gadget: plain background, no gauges or spinning, updates every 3 s.</summary>
+    public bool GadgetLite { get; set; }
+    /// <summary>Simple mode: the tray icon, hotkey and app start open the small settings panel instead of the full app.</summary>
+    public bool SimpleStart { get; set; }
     /// <summary>Size of the slid-away edge tab, 0.8–2.2.</summary>
     public double GadgetTabScale { get; set; } = 1.0;
     /// <summary>What the slid-away edge tab shows (cpu, ram, temp, gpu, fans, net, battery, clock).</summary>
@@ -113,6 +124,14 @@ public class AppSettings
     public double UiScale { get; set; } = 1.0;
     /// <summary>Menu pane open (labels) or closed (icons only), per skin; missing = the skin's default.</summary>
     public Dictionary<string, bool> NavPaneOpen { get; set; } = new();
+    /// <summary>Insights: rules switched off with "Never" or in the rules list.</summary>
+    public List<string> InsightsOff { get; set; } = new();
+    /// <summary>Insights: a note dismissed with "Not now" stays hidden until this time.</summary>
+    public Dictionary<string, DateTime> InsightsSnoozed { get; set; } = new();
+    /// <summary>Home "Reviewed – hide until something changes": key → signature of what was shown; it shows again when the signature changes.</summary>
+    public Dictionary<string, string> InsightsReviewed { get; set; } = new();
+    /// <summary>After sleep, check whether the fan stopped while the CPU is warm and re-apply your own fan mode (off until you turn it on).</summary>
+    public bool FanWakeCheck { get; set; }
     /// <summary>App lock: salted PBKDF2 hash of the optional window password (empty = no lock).</summary>
     public string AppLockHash { get; set; } = "";
     public string AppLockSalt { get; set; } = "";
@@ -166,6 +185,10 @@ public class AppSettings
     /// <summary>"modes" (Silent/Balanced/Turbo only), "bios" (write the curve to the BIOS), "direct" (app drives the fans); "" = pick per model.</summary>
     public string AsusFanMethod { get; set; } = "";
     public bool AsusCustomCurves { get; set; }
+    /// <summary>CPU curve offset kept while FusionDeck runs (0 = stock). Set only after a passed light-load check.</summary>
+    public int CurveKeptOffset { get; set; }
+    /// <summary>CPU boost during the last undervolt test / check: 1 on, 0 off, -1 not recorded (older tests).</summary>
+    public int CurveTestBoost { get; set; } = -1;
     public int[] AsusCpuCurve { get; set; } = Array.Empty<int>();
     public int[] AsusGpuCurve { get; set; } = Array.Empty<int>();
     public string DellThermalMode { get; set; } = "Optimized";
@@ -175,6 +198,8 @@ public class AppSettings
     public Guid CpuLimitPlan {get;set;}
     public bool CpuStateAssist {get;set;}
     public int CpuMaxMhz { get; set; }
+    /// <summary>Highest CPU clock Windows has reported with turbo on (0 = not seen yet); hides speed choices the CPU can't reach.</summary>
+    public int CpuPeakMhz { get; set; }
     public bool CpuBoostOff { get; set; }
     /// <summary>The plan's own PROCFREQMAX/PROCFREQMAX1/PERFBOOSTMODE values (AC,DC each) before we changed them.</summary>
     public string CpuLimitOriginal { get; set; } = "";
@@ -212,6 +237,7 @@ public class AppSettings
     public bool GpuTempAlwaysOn { get; set; }
     /// <summary>Run the (read-only) Smart Scan automatically when the app window opens.</summary>
     public bool ScanOnOpen { get; set; } = true;
+    public bool HideUnsupported { get; set; } = true; // hide controls this PC's firmware doesn't offer instead of greying them out
     public bool ShortExplanations { get; set; } = true; // long help text shows 2 lines; click it for the rest
     /// <summary>Tell me when a program adds itself to startup.</summary>
     public bool WatchStartup { get; set; } = true;
@@ -297,14 +323,32 @@ public class AppSettings
         }
     }
 
+    /// <summary>Set when settings.json couldn't be read at start; shown to the user once the app is up.</summary>
+    public static string? LoadWarning { get; private set; }
+
     public static AppSettings Load()
     {
-        try
+        var backup = FilePath + ".bak";
+        if (!File.Exists(FilePath)) return new AppSettings(); // deleted on purpose (e.g. a forgotten app lock): start fresh
+        var loaded = TryRead(FilePath);
+        if (loaded != null)
         {
-            if (File.Exists(FilePath))
-                return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath)) ?? new AppSettings();
+            try { File.Copy(FilePath, backup, overwrite: true); } catch { } // last copy that was known to read fine
+            return loaded;
         }
-        catch { }
-        return new AppSettings();
+        // Damaged file: never overwrite it silently. Keep it, then fall back to the last good copy.
+        string kept = FilePath + ".damaged-" + DateTime.Now.ToString("yyyyMMdd-HHmmss");
+        try { File.Copy(FilePath, kept, overwrite: true); } catch { kept = "(could not be copied)"; }
+        var fromBackup = TryRead(backup);
+        LoadWarning = fromBackup != null
+            ? $"FusionDeck's settings file was damaged, so the last good copy was used. The damaged file was kept as:\n{kept}"
+            : $"FusionDeck's settings file was damaged and no good copy was found, so default settings are used for now. The damaged file was kept as:\n{kept}\n\nYour vault files themselves are not touched.";
+        return fromBackup ?? new AppSettings();
+    }
+
+    static AppSettings? TryRead(string path)
+    {
+        try { return File.Exists(path) ? JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path)) : null; }
+        catch { return null; }
     }
 }

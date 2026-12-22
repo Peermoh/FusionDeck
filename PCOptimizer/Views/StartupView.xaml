@@ -2,11 +2,68 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:h="clr-namespace:PCOptimizer.Helpers"
+             xmlns:v="clr-namespace:PCOptimizer.Views"
              xmlns:c="clr-namespace:PCOptimizer.Controls">
+  <UserControl.Resources>
+    <v:LetterIconConverter x:Key="LetterIcon"/>
+    <v:WherePillConverter x:Key="WherePill"/>
+    <v:ShortCommandConverter x:Key="ShortCommand"/>
+    <v:AdvicePillConverter x:Key="AdvicePill"/>
+    <v:StartsWithWindowsConverter x:Key="StartsWithWindows"/>
+    <v:LockedVisibilityConverter x:Key="LockedVisible"/>
+
+    <!-- small segmented filter buttons inside a list card (All / On / Off …) -->
+    <Style x:Key="Seg" TargetType="RadioButton">
+      <Setter Property="Foreground" Value="{DynamicResource SubTextBrush}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="b" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="9" Padding="12,5" Margin="1,0">
+              <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="b" Property="Background" Value="{DynamicResource CardHoverBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource AccentLightBrush}"/>
+              </Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="b" Property="Background" Value="{DynamicResource AccentBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="SegBar" TargetType="Border">
+      <Setter Property="Background" Value="{DynamicResource InputBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="11"/>
+      <Setter Property="Padding" Value="3"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="ListCard" TargetType="Border" BasedOn="{StaticResource Card}">
+      <Setter Property="Padding" Value="14,14,14,8"/>
+      <Setter Property="Margin" Value="0"/>
+    </Style>
+    <Style x:Key="SideCard" TargetType="Border" BasedOn="{StaticResource Card}">
+      <Setter Property="Padding" Value="18,16"/>
+      <Setter Property="Margin" Value="0,0,0,14"/>
+      <Setter Property="VerticalAlignment" Value="Top"/>
+    </Style>
+  </UserControl.Resources>
+
   <DockPanel>
     <StackPanel DockPanel.Dock="Top">
-      <c:PageHeader Glyph="&#xE7E8;" Title="Startup Apps" Reset="startup"/>
-      <Border Style="{StaticResource TabBar}" Margin="0,4,0,10"><WrapPanel>
+      <c:PageHeader x:Name="ToolPageHeading" Tag="Startup apps" Glyph="&#xE7E8;" Title="Startup apps" Reset="startup"/>
+      <Border x:Name="FeatureTabs" Style="{StaticResource TabBar}" Margin="0,4,0,10"><WrapPanel>
         <RadioButton x:Name="TApps" Style="{StaticResource Tab}" GroupName="sutab" Content="Apps" IsChecked="True" Checked="Tab_Changed"/>
         <RadioButton x:Name="TServices" Style="{StaticResource Tab}" GroupName="sutab" Content="Services that start automatically" Checked="Tab_Changed"/>
       </WrapPanel></Border>
@@ -14,131 +71,206 @@
     </StackPanel>
 
     <Grid>
-      <!-- apps -->
+      <!-- ============================== apps ============================== -->
       <DockPanel x:Name="PApps">
-        <StackPanel DockPanel.Dock="Top">
-          <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,10" TextWrapping="Wrap"
-                     Text="Fewer apps at startup means a faster boot. Entries are grouped by maker: switch a whole group off at once, or single apps inside it. Run entries and Startup-folder items work exactly like Task Manager's Startup tab; scheduled tasks that run at sign-in or boot (used by apps that need admin rights, like hardware monitors and fan tools – Task Manager doesn't show these) are switched off in Task Scheduler. Nothing is deleted, and you can turn it back on any time."/>
-          <WrapPanel>
-            <Button Content="Refresh" h:Icon.Glyph="&#xE72C;" Click="Refresh_Click"/>
-            <CheckBox x:Name="WatchBox" Content="Tell me when an app adds itself to startup" VerticalAlignment="Center" Margin="12,0,0,6"
-                      Checked="Watch_Changed" Unchecked="Watch_Changed"/>
-          </WrapPanel>
-        </StackPanel>
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
-          <ItemsControl x:Name="Groups">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,10">
-                  <StackPanel>
-                    <!-- group header: maker, count and one switch for all of its entries -->
-                    <Grid Margin="16,12,16,10">
-                      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                      <Border Width="38" Height="38" CornerRadius="10" Background="{DynamicResource SelectedBrush}" Margin="0,0,12,0">
-                        <Grid>
-                          <TextBlock x:Name="Ini" Text="{Binding Initial}" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource AccentLightBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                          <Image Source="{Binding Icon}" Width="24" Height="24"/>
-                        </Grid>
-                      </Border>
-                      <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold"/>
-                        <TextBlock Text="{Binding Summary}" Style="{StaticResource Sub}" FontSize="12"/>
-                      </StackPanel>
-                      <CheckBox Grid.Column="2" IsChecked="{Binding AllState, Mode=OneWay}" Tag="{Binding}" Click="GroupToggle_Click" VerticalAlignment="Center"
-                                ToolTip="Turn every startup entry from this maker on or off"/>
-                    </Grid>
-                    <!-- its entries -->
-                    <ItemsControl ItemsSource="{Binding Items}" Margin="8,0,8,8">
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                          <Border CornerRadius="8" Background="{DynamicResource PanelBrush}" Padding="12,8" Margin="0,0,0,4">
-                            <Grid>
-                              <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                              <StackPanel>
-                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
-                                <TextBlock Text="{Binding Command}" Style="{StaticResource Sub}" FontSize="12" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" ToolTip="{Binding Command}"/>
-                              </StackPanel>
-                              <Border Grid.Column="1" CornerRadius="8" Padding="8,2" Margin="10,0" VerticalAlignment="Center" Background="{DynamicResource InputBrush}">
-                                <TextBlock Text="{Binding Location}" FontSize="11" Foreground="{DynamicResource SubTextBrush}"/>
-                              </Border>
-                              <CheckBox Grid.Column="2" IsChecked="{Binding IsEnabled, Mode=OneWay}" Click="Toggle_Click" Tag="{Binding}" VerticalAlignment="Center"/>
-                            </Grid>
-                          </Border>
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+        <TextBlock DockPanel.Dock="Top" Style="{StaticResource Sub}" Margin="0,0,0,10" TextWrapping="Wrap"
+                   Text="Fewer apps at startup means a faster boot. Switch a whole maker off at once, or single apps inside it. Nothing is deleted – turn it back on any time."
+                   ToolTip="Run entries and Startup-folder items work exactly like Task Manager's Startup tab. Scheduled tasks that run at sign-in or boot (used by apps that need admin rights, like hardware monitors and fan tools – Task Manager doesn't show these) are switched off in Task Scheduler."/>
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" MinWidth="420"/>
+            <ColumnDefinition Width="14"/>
+            <ColumnDefinition Width="290"/>
+          </Grid.ColumnDefinitions>
+
+          <Border Style="{StaticResource ListCard}">
+            <DockPanel>
+              <!-- search + On/Off filter + refresh -->
+              <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <TextBox x:Name="AppSearch" h:ListUi.Hint="Search apps" VerticalAlignment="Center" Margin="0,0,8,0"
+                         TextChanged="AppFilter_Changed" ToolTip="Search by app name, maker or file"/>
+                <Border Grid.Column="1" Style="{StaticResource SegBar}" Margin="0,0,8,0">
+                  <StackPanel Orientation="Horizontal">
+                    <RadioButton x:Name="AppAll" Style="{StaticResource Seg}" GroupName="appseg" Content="All" IsChecked="True" Checked="AppFilter_Changed"/>
+                    <RadioButton x:Name="AppOn" Style="{StaticResource Seg}" GroupName="appseg" Content="On" Checked="AppFilter_Changed" ToolTip="Only apps that start with Windows"/>
+                    <RadioButton x:Name="AppOff" Style="{StaticResource Seg}" GroupName="appseg" Content="Off" Checked="AppFilter_Changed" ToolTip="Only apps you (or something else) switched off"/>
                   </StackPanel>
                 </Border>
-                <DataTemplate.Triggers>
-                  <DataTrigger Binding="{Binding HasIcon}" Value="True"><Setter TargetName="Ini" Property="Visibility" Value="Collapsed"/></DataTrigger>
-                </DataTemplate.Triggers>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </ScrollViewer>
+                <Button Grid.Column="2" Content="Refresh" h:Icon.Glyph="&#xE72C;" Click="Refresh_Click" Margin="0" VerticalAlignment="Center"/>
+              </Grid>
+              <Grid DockPanel.Dock="Top" Margin="2,0,0,6">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <CheckBox x:Name="WatchBox" Content="Tell me when an app adds itself to startup" VerticalAlignment="Center"
+                          Checked="Watch_Changed" Unchecked="Watch_Changed"/>
+                <TextBlock x:Name="AppCount" Grid.Column="1" Style="{StaticResource Sub}" FontSize="12" VerticalAlignment="Center"/>
+              </Grid>
+              <!-- column titles (filled in code so they use the shared list look) -->
+              <Grid x:Name="AppCols" DockPanel.Dock="Top" Margin="12,6,20,4"/>
+              <Border DockPanel.Dock="Top" Height="1" Background="{DynamicResource BorderBrush}" Margin="0,0,0,2"/>
+
+              <ListBox h:RowClick.Off="True" x:Name="Groups" SelectionChanged="AppSelection_Changed"
+                       VirtualizingPanel.IsVirtualizingWhenGrouping="True" VirtualizingPanel.ScrollUnit="Pixel"
+                       AutomationProperties.Name="Startup apps">
+                <ListBox.GroupStyle>
+                  <GroupStyle>
+                    <GroupStyle.HeaderTemplate>
+                      <!-- one maker: icon, name, count and one switch for all of its entries (Name is the StartupGroup) -->
+                      <DataTemplate>
+                        <Grid Margin="12,14,12,4">
+                          <Grid.ColumnDefinitions><ColumnDefinition Width="44"/><ColumnDefinition Width="*"/><ColumnDefinition Width="56"/></Grid.ColumnDefinitions>
+                          <Border Width="30" Height="30" CornerRadius="8" Background="{DynamicResource SelectedBrush}" HorizontalAlignment="Left">
+                            <Grid>
+                              <TextBlock x:Name="Ini" Text="{Binding Name.Initial}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource AccentLightBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                              <Image Source="{Binding Name.Icon}" Width="20" Height="20"/>
+                            </Grid>
+                          </Border>
+                          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Name.Name}" FontWeight="SemiBold" Foreground="{DynamicResource AccentLightBrush}" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding Name.Summary}" Style="{StaticResource Sub}" FontSize="11.5"/>
+                          </StackPanel>
+                          <CheckBox Grid.Column="2" IsChecked="{Binding Name.AllState, Mode=OneWay}" Tag="{Binding Name}" Click="GroupToggle_Click" VerticalAlignment="Center"
+                                    ToolTip="Turn every startup entry from this maker on or off"
+                                    AutomationProperties.Name="{Binding Name.Name, StringFormat='All startup entries from {0}'}"/>
+                        </Grid>
+                        <DataTemplate.Triggers>
+                          <DataTrigger Binding="{Binding Name.HasIcon}" Value="True"><Setter TargetName="Ini" Property="Visibility" Value="Collapsed"/></DataTrigger>
+                        </DataTemplate.Triggers>
+                      </DataTemplate>
+                    </GroupStyle.HeaderTemplate>
+                  </GroupStyle>
+                </ListBox.GroupStyle>
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <Grid AutomationProperties.Name="{Binding Name}">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="44"/><ColumnDefinition Width="*"/><ColumnDefinition Width="190"/><ColumnDefinition Width="56"/>
+                      </Grid.ColumnDefinitions>
+                      <ContentControl Content="{Binding Name, Converter={StaticResource LetterIcon}}" Focusable="False" IsTabStop="False" HorizontalAlignment="Left"/>
+                      <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,10,0">
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{Binding Command, Converter={StaticResource ShortCommand}}" Style="{StaticResource Sub}" FontSize="12"
+                                   TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" ToolTip="{Binding Command}"/>
+                      </StackPanel>
+                      <ContentControl Grid.Column="2" Content="{Binding Location, Converter={StaticResource WherePill}}" Focusable="False" IsTabStop="False"
+                                      HorizontalAlignment="Left" ToolTip="{Binding Location}"/>
+                      <CheckBox Grid.Column="3" IsChecked="{Binding IsEnabled, Mode=OneWay}" Click="Toggle_Click" Tag="{Binding}" VerticalAlignment="Center"
+                                AutomationProperties.Name="{Binding Name}" ToolTip="On: starts with Windows. Off: doesn't (nothing is deleted)."/>
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </DockPanel>
+          </Border>
+
+          <!-- selected app -->
+          <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+            <Border Style="{StaticResource SideCard}">
+              <StackPanel x:Name="AppDetails"/>
+            </Border>
+          </ScrollViewer>
+        </Grid>
       </DockPanel>
 
-      <!-- services -->
+      <!-- ============================== services ============================== -->
       <DockPanel x:Name="PServices" Visibility="Collapsed">
-        <StackPanel DockPanel.Dock="Top">
-          <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,10" TextWrapping="Wrap"
-                     Text="Services set to start on their own, grouped by what they do. Other makers' services can be set to Manual (starts only when something needs it), Disabled, or stopped – every change asks first and Reset puts it back. Windows' own services are shown for information only: changing them is how PCs get broken."/>
-          <WrapPanel>
-            <Button x:Name="SvcRefresh" Content="Refresh" h:Icon.Glyph="&#xE72C;" Click="SvcRefresh_Click"/>
-            <TextBox x:Name="SvcSearch" Width="180" Margin="0,0,6,6" VerticalAlignment="Center" TextChanged="SvcFilter_Changed" ToolTip="Search by name, maker or description"/>
-            <ComboBox x:Name="SvcGroup" Width="220" Margin="0,0,6,6" VerticalAlignment="Center" SelectionChanged="SvcFilter_Changed"/>
-            <CheckBox x:Name="SvcRunning" Content="Running only" VerticalAlignment="Center" Margin="6,0,6,6" Click="SvcFilter_Changed"/>
-            <CheckBox x:Name="SvcWindows" Content="Include Windows' own" IsChecked="True" VerticalAlignment="Center" Margin="6,0,6,6" Click="SvcFilter_Changed"/>
-            <Button Content="Open Services" Click="ServicesMsc_Click" ToolTip="Windows' Services console (services.msc)"/>
-          </WrapPanel>
-        </StackPanel>
-        <Border Style="{StaticResource Card}" Padding="8">
-          <ListBox x:Name="SvcList" VirtualizingPanel.IsVirtualizingWhenGrouping="True">
-            <ListBox.GroupStyle>
-              <GroupStyle>
-                <GroupStyle.HeaderTemplate>
-                  <DataTemplate>
-                    <TextBlock Margin="2,10,0,4" FontWeight="SemiBold" Foreground="{DynamicResource AccentLightBrush}">
-                      <Run Text="{Binding Name, Mode=OneWay}"/><Run Text="  ·  "/><Run Text="{Binding ItemCount, Mode=OneWay}"/>
-                    </TextBlock>
-                  </DataTemplate>
-                </GroupStyle.HeaderTemplate>
-              </GroupStyle>
-            </ListBox.GroupStyle>
-            <ListBox.ItemTemplate>
-              <DataTemplate>
-                <Grid>
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                  </Grid.ColumnDefinitions>
-                  <StackPanel>
-                    <TextBlock FontWeight="SemiBold" TextWrapping="Wrap">
-                      <Run Text="{Binding DisplayName, Mode=OneWay}"/><Run x:Name="Dot" Text="  ●" Foreground="{DynamicResource SubTextBrush}"/>
-                    </TextBlock>
-                    <TextBlock Text="{Binding Summary}" Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap"/>
-                    <TextBlock Text="{Binding Sub}" Style="{StaticResource Sub}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+        <TextBlock DockPanel.Dock="Top" Style="{StaticResource Sub}" Margin="0,0,0,10" TextWrapping="Wrap"
+                   Text="Services set to start on their own, grouped by what they do. Other makers' services can be set to Manual (starts only when something needs it), Disabled, or stopped – every change asks first and Reset puts it back. Windows' own services are shown for information only: changing them is how PCs get broken."/>
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" MinWidth="480"/>
+            <ColumnDefinition Width="14"/>
+            <ColumnDefinition Width="290"/>
+          </Grid.ColumnDefinitions>
+
+          <Border Style="{StaticResource ListCard}">
+            <DockPanel>
+              <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <TextBox x:Name="SvcSearch" h:ListUi.Hint="Search services" VerticalAlignment="Center" Margin="0,0,8,0"
+                         TextChanged="SvcFilter_Changed" ToolTip="Search by name, maker or description"/>
+                <Border Grid.Column="1" Style="{StaticResource SegBar}">
+                  <StackPanel Orientation="Horizontal">
+                    <RadioButton x:Name="SvcAll" Style="{StaticResource Seg}" GroupName="svcseg" Content="All" IsChecked="True" Checked="SvcFilter_Changed"/>
+                    <RadioButton x:Name="SvcRunning" Style="{StaticResource Seg}" GroupName="svcseg" Content="Running" Checked="SvcFilter_Changed" ToolTip="Only services running right now"/>
+                    <RadioButton x:Name="SvcOthers" Style="{StaticResource Seg}" GroupName="svcseg" Content="Other makers" Checked="SvcFilter_Changed" ToolTip="Hide Windows' own services – show only the ones you can change"/>
+                    <RadioButton x:Name="SvcChanged" Style="{StaticResource Seg}" GroupName="svcseg" Content="Changed by me" Checked="SvcFilter_Changed" ToolTip="Services whose start type you changed here (Reset puts them back)"/>
                   </StackPanel>
-                  <WrapPanel x:Name="Acts" Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="Collapsed">
-                    <Button Content="Manual" Tag="demand" Click="SvcMode_Click" Margin="0,0,4,4" ToolTip="Start only when an app or Windows needs it"/>
-                    <Button Content="Disable" Tag="disabled" Click="SvcMode_Click" Margin="0,0,4,4" ToolTip="Never start"/>
-                    <Button Content="Automatic" Tag="auto" Click="SvcMode_Click" Margin="0,0,4,4" ToolTip="Start with Windows (the usual setting)"/>
-                    <Button x:Name="StopBtn" Content="Stop" Click="SvcStop_Click" Margin="0,0,4,4"/>
-                    <Button x:Name="StartBtn" Content="Start" Click="SvcStart_Click" Margin="0,0,4,4" Visibility="Collapsed"/>
-                  </WrapPanel>
-                </Grid>
-                <DataTemplate.Triggers>
-                  <DataTrigger Binding="{Binding CanChange}" Value="True"><Setter TargetName="Acts" Property="Visibility" Value="Visible"/></DataTrigger>
-                  <DataTrigger Binding="{Binding IsRunning}" Value="True"><Setter TargetName="Dot" Property="Foreground" Value="{DynamicResource GoodBrush}"/></DataTrigger>
-                  <DataTrigger Binding="{Binding IsRunning}" Value="False">
-                    <Setter TargetName="StopBtn" Property="Visibility" Value="Collapsed"/>
-                    <Setter TargetName="StartBtn" Property="Visibility" Value="Visible"/>
-                  </DataTrigger>
-                </DataTemplate.Triggers>
-              </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
-        </Border>
+                </Border>
+              </Grid>
+              <Grid DockPanel.Dock="Top" Margin="0,0,0,6">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <ComboBox x:Name="SvcGroup" Width="220" VerticalAlignment="Center" SelectionChanged="SvcFilter_Changed" AutomationProperties.Name="Group"/>
+                <TextBlock x:Name="SvcCount" Grid.Column="1" Style="{StaticResource Sub}" FontSize="12" VerticalAlignment="Center" Margin="10,0"/>
+                <Button x:Name="SvcRefresh" Grid.Column="2" Content="Refresh" h:Icon.Glyph="&#xE72C;" Click="SvcRefresh_Click" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                <Button Grid.Column="3" Content="Open Services" Click="ServicesMsc_Click" ToolTip="Windows' Services console (services.msc)" Margin="0" VerticalAlignment="Center"/>
+              </Grid>
+              <Grid x:Name="SvcCols" DockPanel.Dock="Top" Margin="12,6,20,4"/>
+              <Border DockPanel.Dock="Top" Height="1" Background="{DynamicResource BorderBrush}" Margin="0,0,0,2"/>
+
+              <ListBox h:RowClick.Off="True" x:Name="SvcList" SelectionChanged="SvcSelection_Changed"
+                       VirtualizingPanel.IsVirtualizingWhenGrouping="True" VirtualizingPanel.ScrollUnit="Pixel"
+                       AutomationProperties.Name="Services that start automatically">
+                <ListBox.GroupStyle>
+                  <GroupStyle>
+                    <GroupStyle.HeaderTemplate>
+                      <DataTemplate>
+                        <TextBlock Margin="12,12,0,4" FontWeight="SemiBold" Foreground="{DynamicResource AccentLightBrush}">
+                          <Run Text="{Binding Name, Mode=OneWay}"/><Run Text="  ·  "/><Run Text="{Binding ItemCount, Mode=OneWay}"/>
+                        </TextBlock>
+                      </DataTemplate>
+                    </GroupStyle.HeaderTemplate>
+                  </GroupStyle>
+                </ListBox.GroupStyle>
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <Grid AutomationProperties.Name="{Binding DisplayName}">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2*"/><ColumnDefinition Width="3*"/><ColumnDefinition Width="104"/><ColumnDefinition Width="168"/><ColumnDefinition Width="64"/>
+                      </Grid.ColumnDefinitions>
+                      <TextBlock FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,10,0" ToolTip="{Binding DisplayName}">
+                        <Run x:Name="Dot" Text="● " FontSize="10" Foreground="{DynamicResource SubTextBrush}"/><Run Text="{Binding DisplayName, Mode=OneWay}"/>
+                      </TextBlock>
+                      <TextBlock Grid.Column="1" Text="{Binding Summary}" Style="{StaticResource RowDetail}" FontSize="12" VerticalAlignment="Center" Margin="0,0,10,0"
+                                 ToolTip="{Binding Description}"/>
+                      <TextBlock Grid.Column="2" Text="{Binding StartMode}" FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding StartMode}"/>
+                      <ContentControl Grid.Column="3" Focusable="False" IsTabStop="False" HorizontalAlignment="Left" Margin="0,0,6,0">
+                        <ContentControl.Content>
+                          <MultiBinding Converter="{StaticResource AdvicePill}">
+                            <Binding/><Binding Path="StartMode"/><Binding Path="State"/>
+                          </MultiBinding>
+                        </ContentControl.Content>
+                      </ContentControl>
+                      <StackPanel Grid.Column="4" Orientation="Horizontal" HorizontalAlignment="Left">
+                        <TextBlock Text="&#xE72E;" FontFamily="{StaticResource IconFont}" FontSize="12" Width="16" Foreground="{DynamicResource SubTextBrush}"
+                                   VerticalAlignment="Center" Visibility="{Binding IsMicrosoft, Converter={StaticResource LockedVisible}}"
+                                   ToolTip="Windows' own service – locked here" AutomationProperties.Name="Locked"/>
+                        <CheckBox IsChecked="{Binding StartMode, Converter={StaticResource StartsWithWindows}, Mode=OneWay}" IsEnabled="{Binding CanChange}"
+                                  Click="SvcSwitch_Click" Tag="{Binding}" VerticalAlignment="Center"
+                                  ToolTipService.ShowOnDisabled="True" ToolTip="On: starts with Windows (Automatic). Off: Manual – starts only when something needs it."
+                                  AutomationProperties.Name="{Binding DisplayName, StringFormat='{}{0} starts with Windows'}"/>
+                      </StackPanel>
+                    </Grid>
+                    <DataTemplate.Triggers>
+                      <DataTrigger Binding="{Binding IsRunning}" Value="True"><Setter TargetName="Dot" Property="Foreground" Value="{DynamicResource GoodBrush}"/></DataTrigger>
+                    </DataTemplate.Triggers>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </DockPanel>
+          </Border>
+
+          <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+              <Border Style="{StaticResource SideCard}">
+                <StackPanel x:Name="SvcSafety"/>
+              </Border>
+              <Border Style="{StaticResource SideCard}">
+                <StackPanel x:Name="SvcDetails"/>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
       </DockPanel>
     </Grid>
   </DockPanel>

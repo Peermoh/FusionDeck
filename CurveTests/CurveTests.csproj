@@ -7,6 +7,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../PCOptimizer/Services/ElectricalReading.cs" Link="ElectricalReading.cs"/>
     <Compile Include="../PCOptimizer/Services/CurveTrial.cs" Link="CurveTrial.cs"/>
   </ItemGroup>
 </Project>

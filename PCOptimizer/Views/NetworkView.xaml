@@ -5,7 +5,7 @@
              xmlns:c="clr-namespace:PCOptimizer.Controls">
   <DockPanel>
     <StackPanel DockPanel.Dock="Top">
-      <c:PageHeader Glyph="&#xE774;" Title="Network" Reset="network"/>
+      <c:PageHeader x:Name="ToolPageHeading" Tag="Network" Glyph="&#xE774;" Title="Network" Reset="network"/>
       <c:Shortcuts Items="App focus=Automatic app profiles|Live app traffic|App bandwidth|Downloads=Download with a speed limit"/>
     </StackPanel>
   <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -27,9 +27,9 @@
               <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,8"
                          Text="Try these in order when websites won't load or the connection is flaky."/>
               <WrapPanel>
-                <Button Content="Flush DNS cache" Click="Flush_Click"/>
-                <Button Content="Renew IP address" Click="Renew_Click"/>
-                <Button Content="Reset TCP/IP" Click="TcpReset_Click"/>
+                <Button Content="Clear website address cache" Click="Flush_Click" ToolTip="Flush DNS cache (ipconfig /flushdns) – fixes 'site can't be reached' after a website or DNS change."/>
+                <Button Content="Get a new network address" Click="Renew_Click" ToolTip="Release and renew the IP address (ipconfig /release + /renew). The connection drops for a few seconds."/>
+                <Button Content="Repair network settings" Click="TcpReset_Click" ToolTip="Reset the TCP/IP stack (netsh int ip reset). Needs a restart to finish."/>
                 <Button Content="Full network reset" Style="{StaticResource Danger}" Click="FullReset_Click"/>
               </WrapPanel>
             </StackPanel>
@@ -37,22 +37,24 @@
 
           <Border Style="{StaticResource Card}">
             <StackPanel>
-              <TextBlock Text="Connection quality" Style="{StaticResource H2}"/>
+              <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Text="Connection quality" Style="{StaticResource H2}" Margin="0"/>
+                <c:HelpTip Margin="8,0,0,0" Text="Sends 20 ping probes to the address you type. Latency is the round-trip time, jitter is how much it varies (high jitter makes calls and games stutter) and packet loss is the share of probes that never came back. Some servers block ping; try another address if nothing returns."/></StackPanel>
               <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                 <TextBox x:Name="PingTarget" Text="1.1.1.1" Width="180" Margin="0,0,8,8" VerticalContentAlignment="Center"/>
                 <Button x:Name="PingBtn" Content="Test ping, jitter &amp; loss" Style="{StaticResource Primary}" Click="Ping_Click"/>
               </StackPanel>
-              <TextBlock x:Name="PingResult" Style="{StaticResource Sub}" Text="20 pings · lower is better · gaming wants &lt; 50 ms ping and &lt; 10 ms jitter"/>
+              <TextBlock x:Name="PingResult" TextWrapping="Wrap" Style="{StaticResource Sub}" Text="Send 20 probes to compare latency, jitter and packet loss."/>
+              <ContentControl Name="QualityMetrics" HorizontalContentAlignment="Stretch"/>
             </StackPanel>
           </Border>
         </StackPanel>
 
         <Border Grid.Column="1" Style="{StaticResource Card}">
           <StackPanel>
-            <TextBlock Text="DNS benchmark &amp; switcher" Style="{StaticResource H2}"/>
-            <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,8"
-                       Text="A faster DNS server makes websites start loading sooner. Benchmark, pick the fastest, then apply."/>
-            <ListBox x:Name="DnsList" Style="{StaticResource ChoiceList}" Height="190" Margin="0,0,0,8">
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Text="DNS benchmark &amp; switcher" Style="{StaticResource H2}" Margin="0"/>
+              <c:HelpTip Margin="8,0,0,0" Text="DNS turns website names into addresses. A faster DNS server makes websites start loading sooner. Run the benchmark, pick the fastest, then press Use selected DNS. Back to automatic uses your router's DNS again."/></StackPanel>
+            <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,8" Text="Benchmark, pick the fastest, then apply."/>
+<DockPanel Margin="10,4,14,8"><TextBlock DockPanel.Dock="Right" Text="Response time" Style="{StaticResource Sub}"/><TextBlock Text="DNS provider and servers" Style="{StaticResource Sub}"/></DockPanel>            <ListBox x:Name="DnsList" Style="{StaticResource ChoiceList}" Height="235" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled" Margin="0,0,0,8">
               <ListBox.ItemTemplate>
                 <DataTemplate>
                   <Grid>
@@ -62,9 +64,9 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel>
                       <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
-                      <TextBlock Text="{Binding Servers}" Style="{StaticResource Sub}" FontSize="12"/>
+                      <TextBlock Text="{Binding Servers}" Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap"/>
                     </StackPanel>
-                    <TextBlock Grid.Column="1" Text="{Binding Display}" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" Text="{Binding Display}" Foreground="{DynamicResource AccentLightBrush}" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center"/>
                   </Grid>
                 </DataTemplate>
               </ListBox.ItemTemplate>
@@ -80,9 +82,26 @@
 
       <Border Style="{StaticResource Card}">
         <StackPanel>
-          <TextBlock Text="Output" Style="{StaticResource H2}"/>
-          <TextBox x:Name="Output" IsReadOnly="True" Height="160" FontFamily="Consolas" TextWrapping="Wrap"
-                   VerticalScrollBarVisibility="Auto"/>
+<TextBlock Text="Results" Style="{StaticResource H2}"/>
+<ContentControl x:Name="NetResults" HorizontalContentAlignment="Stretch"/>
+<Expander Header="Full output and copy" Margin="0,8">
+          <Grid>
+            <TextBox x:Name="Output" TextChanged="FormatOutput" IsReadOnly="True" Height="160" FontFamily="Consolas" TextWrapping="Wrap"
+                     VerticalScrollBarVisibility="Auto"/>
+            <TextBlock Text="Results appear here after you run a fix, test or benchmark above." IsHitTestVisible="False"
+                       Margin="14,12,0,0" FontSize="12" Foreground="{DynamicResource SubTextBrush}">
+              <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                  <Setter Property="Visibility" Value="Collapsed"/>
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding Text, ElementName=Output}" Value="">
+                      <Setter Property="Visibility" Value="Visible"/>
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </TextBlock.Style>
+            </TextBlock>
+          </Grid></Expander>
         </StackPanel>
       </Border>
     </StackPanel>

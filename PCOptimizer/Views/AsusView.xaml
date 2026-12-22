@@ -6,18 +6,39 @@
   <Grid>
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
     <StackPanel>
-      <c:PageHeader Glyph="&#xE7FC;" Title="Device Control"/>
+      <c:PageHeader x:Name="ToolPageHeading" Tag="Device Control" Glyph="&#xE7FC;" Title="Device Control"/>
       <TextBlock x:Name="ModelText" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
       <TextBlock x:Name="Status" Style="{StaticResource Sub}" Margin="0,4,0,14" TextWrapping="Wrap" Text=" "/>
     </StackPanel>
 
     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
       <StackPanel>
-        <DockPanel Margin="0,0,0,6">
-          <Button DockPanel.Dock="Right" Content="Recheck device" Click="Recheck"/>
-          <TextBlock x:Name="Detection" TextWrapping="Wrap" VerticalAlignment="Center"/>
-        </DockPanel>
+        <Border x:Name="StatusCard" CornerRadius="12" BorderThickness="1" Padding="16,12" Margin="0,0,0,10" BorderBrush="{DynamicResource BorderBrush}">
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Content="Recheck device" Click="Recheck" VerticalAlignment="Center" h:Icon.Glyph="&#xE72C;"/>
+            <TextBlock x:Name="StatusIcon" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,12,0"/>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock x:Name="Detection" TextWrapping="Wrap" FontWeight="SemiBold" FontSize="14"/>
+              <TextBlock x:Name="DetectionHint" TextWrapping="Wrap" Style="{StaticResource Sub}" Visibility="Collapsed"/>
+            <ContentControl Name="CapabilityReport" HorizontalContentAlignment="Stretch" Margin="0,10,0,0"/>
+</StackPanel>
+          </DockPanel>
+        </Border>
         <TextBlock x:Name="Conflict" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,6" Visibility="Collapsed"/>
+        <Border x:Name="QuietCard" Style="{StaticResource Card}">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+              <Button x:Name="QuietOn" Content="Make it quiet" Style="{StaticResource Primary}" Click="Quiet_Click" Margin="0,0,8,0" h:Icon.Glyph="&#xE708;"/>
+              <Button x:Name="QuietOff" Content="Undo" Click="QuietUndo_Click" h:Icon.Glyph="&#xE7A7;"/>
+            </StackPanel>
+            <StackPanel>
+              <TextBlock Text="One-click quiet" Style="{StaticResource H2}"/>
+              <TextBlock x:Name="QuietText" Style="{StaticResource Sub}" TextWrapping="Wrap"
+                         Text="Switches to Silent and stops the ASUS services that fight over fans and modes (Fn keys keep working). Undo goes back to Balanced and starts the services again."/>
+            </StackPanel>
+          </DockPanel>
+        </Border>
+        <c:AsusServicesPanel x:Name="AsusServices" Changed="ServicesChanged"/>
         <c:Shortcuts Items="Keyboard effects|Manufacturer controls|Driver updates"/>
         <c:HardwarePanel/>
         <Border x:Name="ScreenCard" Style="{StaticResource Card}">
@@ -37,9 +58,9 @@
         <Border x:Name="ModeCard" Style="{StaticResource Card}">
           <StackPanel>
             <TextBlock Text="Performance mode" Style="{StaticResource H2}"/>
-            <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
-                       Text="Silent: coolest and quietest, lower CPU/GPU power. Balanced: the everyday mode. Turbo: most power and fan noise, for games. (The same as Fn+F5 / Armoury Crate. Fan curves and the temperature guard are on Fans &amp; Thermals.)"/>
-            <Border Style="{StaticResource TabBar}" Margin="0"><WrapPanel>
+            <Expander Header="Compare performance modes" Margin="0,3,0,7"><TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
+                       Text="Silent: coolest and quietest, lower CPU/GPU power. Balanced: the everyday mode. Turbo: most power and fan noise, for games. (The same as Fn+F5 / Armoury Crate. Fan curves and the temperature guard are on Fans &amp; Thermals.)"/></Expander>
+            <Border Name="ProfileOptions" Style="{StaticResource TabBar}" Margin="0"><WrapPanel>
               <RadioButton x:Name="ModeSilent" Tag="2" Style="{StaticResource Tab}" GroupName="mode" Content="Silent" Click="Mode_Click"/>
               <RadioButton x:Name="ModeBalanced" Tag="0" Style="{StaticResource Tab}" GroupName="mode" Content="Balanced" Click="Mode_Click"/>
               <RadioButton x:Name="ModeTurbo" Tag="1" Style="{StaticResource Tab}" GroupName="mode" Content="Turbo" Click="Mode_Click"/>
@@ -51,8 +72,8 @@
         <Border x:Name="GpuCard" Style="{StaticResource Card}" Visibility="Collapsed">
           <StackPanel>
             <TextBlock Text="GPU mode" Style="{StaticResource H2}"/>
-            <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
-                       Text="Eco: the NVIDIA GPU is switched off completely – longest battery life, games run on the AMD/Intel graphics. Standard: the NVIDIA GPU wakes up when a game needs it. Ultimate: the screen is wired straight to the NVIDIA GPU – best FPS, more heat and less battery (needs a restart). Optimized: Eco on battery, Standard on the charger, switched automatically."/>
+            <Expander Header="GPU mode differences" Margin="0,3,0,7"><TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
+                       Text="Eco: the NVIDIA GPU is switched off completely – longest battery life, games run on the AMD/Intel graphics. Standard: the NVIDIA GPU wakes up when a game needs it. Ultimate: the screen is wired straight to the NVIDIA GPU – best FPS, more heat and less battery (needs a restart). Optimized: Eco on battery, Standard on the charger, switched automatically."/></Expander>
             <Border Style="{StaticResource TabBar}" Margin="0"><WrapPanel>
               <RadioButton x:Name="GpuEco" Tag="eco" Style="{StaticResource Tab}" GroupName="gpu" Content="Eco" Click="Gpu_Click"/>
               <RadioButton x:Name="GpuStd" Tag="standard" Style="{StaticResource Tab}" GroupName="gpu" Content="Standard" Click="Gpu_Click"/>
@@ -67,9 +88,10 @@
         <Border x:Name="PptCard" Style="{StaticResource Card}" Visibility="Collapsed">
           <StackPanel>
             <TextBlock Text="CPU power limits" Style="{StaticResource H2}"/>
-            <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
-                       Text="How many watts the CPU may use. Lower = cooler and quieter, a bit slower under heavy load. Sustained is the long-term limit; slow and fast boost are short bursts (they can't be lower than sustained). The firmware's own limits stay in charge if you pick more than it allows."/>
-            <CheckBox x:Name="PptCustom" Content="Use my own power limits" Margin="0,0,0,8" Click="PptCustom_Click"/>
+            <Expander Header="Understanding power budgets" Margin="0,3,0,7"><TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
+                       Text="How many watts the CPU may use. Lower = cooler and quieter, a bit slower under heavy load. Sustained is the long-term limit; slow and fast boost are short bursts (they can't be lower than sustained). The firmware's own limits stay in charge if you pick more than it allows."/></Expander>
+            <TextBlock Name="PowerUnavailable" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource WarnBrush}" Text="Firmware did not report wattage controls. Recheck the device before trying again." Visibility="Collapsed"/>
+            <CheckBox x:Name="PptCustom" Content="Custom limits · turn off to restore defaults" Margin="0,0,0,8" Click="PptCustom_Click"/>
             <StackPanel x:Name="PptSliders">
               <DockPanel Margin="0,0,0,6"><TextBlock Text="Sustained (SPL)" Width="140"/><TextBlock x:Name="SplText" DockPanel.Dock="Right" Width="50" TextAlignment="Right"/>
                 <Slider x:Name="Spl" Minimum="10" Maximum="80" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="Ppt_Changed"/></DockPanel>
@@ -108,16 +130,9 @@
         </Border>
 
         <!-- battery & other -->
-        <Border Style="{StaticResource Card}">
+        <Border x:Name="BootCard" Style="{StaticResource Card}">
           <StackPanel>
-            <TextBlock Text="Battery &amp; other" Style="{StaticResource H2}"/>
-            <WrapPanel>
-              <TextBlock Text="Charge limit" VerticalAlignment="Center" Width="140" Margin="0,0,0,6"/>
-              <ComboBox x:Name="Charge" Width="160" Margin="0,0,6,6"/>
-              <Button x:Name="ChargeSet" Content="Set" Margin="0,0,6,6" Click="Charge_Click"/>
-            </WrapPanel>
-            <TextBlock Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,6"
-                       Text="Stopping at 60–80 % makes the battery last more years if the laptop is mostly plugged in."/>
+            <TextBlock Text="Startup sound" Style="{StaticResource H2}"/>
             <CheckBox x:Name="Boot" Content="Boot sound when the laptop starts" Visibility="Collapsed" Click="Boot_Click"/>
           </StackPanel>
         </Border>

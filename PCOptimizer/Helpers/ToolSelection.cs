@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Runtime.CompilerServices;
 using PCOptimizer.Views;
 using PCOptimizer.Controls;
+using PCOptimizer.Services;
 
 namespace PCOptimizer.Helpers;
 
@@ -21,9 +22,13 @@ internal sealed class ToolSelection
     readonly Dictionary<string,FrameworkElement> hardware=new();
     UserControl? settingsHome;
     readonly DockPanel detail=new();
-    void ShowHome(){
+    /// <summary>Raised when a Settings page switches between its launcher and one tool, so the window's back button can follow.</summary>
+    internal static event Action<bool>? SettingsDetailChanged;
+    internal bool InSettingsDetail=>settingsHome!=null&&detail.Visibility==Visibility.Visible;
+    internal void ShowHome(){
         if(settingsHome==null)return;
         settingsHome.Visibility=Visibility.Visible;detail.Visibility=Visibility.Collapsed;
+        SettingsDetailChanged?.Invoke(false);
     }
     readonly TextBlock hint=new(){TextWrapping=TextWrapping.Wrap,VerticalAlignment=VerticalAlignment.Center};
     readonly ScrollViewer scroll;
@@ -35,8 +40,9 @@ internal sealed class ToolSelection
         ? instances.GetValue(u,p=>new ToolSelection(p)):null;
     internal static void Mount(UserControl view){var selector=For(view);if(view is SettingsView)selector?.ShowHome();else selector?.Select(null);}
 
-    static T Child<T>(Panel p) where T:UIElement=>p.Children.OfType<T>().First();
-    static T[] Items<T>(Panel p) where T:UIElement=>p.Children.OfType<T>().ToArray();
+    // the page header band is a Border too; it is never one of a page's tool cards
+    static T Child<T>(Panel p) where T:UIElement=>p.Children.OfType<T>().First(x=>x is not PCOptimizer.Controls.PageHeader);
+    static T[] Items<T>(Panel p) where T:UIElement=>p.Children.OfType<T>().Where(x=>x is not PCOptimizer.Controls.PageHeader).ToArray();
     static void Wide(UIElement element){Grid.SetColumn(element,0);Grid.SetColumnSpan(element,2);}
     FrameworkElement Part(FrameworkElement item){
         if(parts.Contains(item))return item;
@@ -67,18 +73,42 @@ internal sealed class ToolSelection
         return groups.ToArray();
     }
     void Add(string name,string glyph,string description,params FrameworkElement[] elements){
+        // Not on this PC (Services/DeviceCaps): its parts stay managed (so they're hidden), but it isn't offered.
+        if(!Services.DeviceCaps.ToolVisible(name)){foreach(var item in elements)Part(item);return;}
         options.Add(new(name,"settings",glyph,name));
         foreach(var item in elements)Part(item);
         choices.Add(name,()=>{
             shown.Clear();shown.UnionWith(elements);
             foreach(var part in parts)part.Visibility=shown.Contains(part)?Visibility.Visible:Visibility.Collapsed;
             hint.Text=description;
-            if(settingsHome!=null)settingsHome.Visibility=Visibility.Collapsed;
             detail.Visibility=Visibility.Visible;
+            if(settingsHome!=null){settingsHome.Visibility=Visibility.Collapsed;SettingsDetailChanged?.Invoke(true);}
+            // the header band already says what the tool is for; keep the line only when it says something else
+            // the tool's own one-liner goes into the (?) next to the header title instead of a line above the band
+            hint.Visibility=Visibility.Collapsed;
+            if(owner.FindName("ToolPageHeading") is PCOptimizer.Controls.PageHeader heading)heading.Help=description;
+            else hint.Visibility=ToolText.For(name)!=null?Visibility.Collapsed:Visibility.Visible;
             if(hardware.TryGetValue(name,out var card)&&card.Visibility!=Visibility.Visible)
-                hint.Text=name+" is unavailable on this device. Recheck device support or select another tool.";
+            {hint.Text=name+" is unavailable on this device. Recheck device support or select another tool.";hint.Visibility=Visibility.Visible;}
             scroll.ScrollToTop();
         });
+    }
+    FrameworkElement Capabilities(){
+        var list=new StackPanel();
+        list.Children.Add(new TextBlock{Text="What this laptop supports",FontSize=16,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,8)});
+        foreach(var (name,card) in hardware)
+        {
+            bool ok=card.Visibility==Visibility.Visible&&card.IsEnabled;
+            var row=new DockPanel{Margin=new Thickness(0,3,0,3)};
+            var open=new Button{Content="Open",IsEnabled=ok,Margin=new Thickness(12,0,0,0)};open.Click+=(_,_)=>Select(name);
+            DockPanel.SetDock(open,Dock.Right);row.Children.Add(open);
+            var mark=new TextBlock{Text=ok?"✓":"–",Width=22,FontWeight=FontWeights.SemiBold,VerticalAlignment=VerticalAlignment.Center};
+            mark.SetResourceReference(TextBlock.ForegroundProperty,ok?"AccentLightBrush":"SubTextBrush");row.Children.Add(mark);
+            var label=new TextBlock{Text=name+(ok?"":"   ·   not offered by this model's firmware"),VerticalAlignment=VerticalAlignment.Center};
+            if(!ok)label.SetResourceReference(TextBlock.ForegroundProperty,"SubTextBrush");
+            row.Children.Add(label);list.Children.Add(row);
+        }
+        return list;
     }
     internal bool Select(string? key){
         key=key switch{
@@ -86,9 +116,11 @@ internal sealed class ToolSelection
             "Windows power mode"=>"Power plan","CPU stress test - is the CPU being limited?"=>"CPU stress test",
             "Updates for Tor, WireGuard, Psiphon."=>"Component updates",null=>choices.Keys.First(),_=>key};
         if(!choices.TryGetValue(key,out var action))return false;
-        Current=key;action();return true;
+        Current=key;action();if(owner.FindName("ToolPageHeading") is PageHeader heading)heading.Title=key;return true;
     }
+    readonly UserControl owner;
     ToolSelection(UserControl view){
+        owner=view;
         var root=(FrameworkElement)view.Content;
         scroll=root as ScrollViewer??Child<ScrollViewer>((Panel)root);
         var body=(StackPanel)scroll.Content;
@@ -120,15 +152,24 @@ internal sealed class ToolSelection
             Add("Quick fixes","\uE90F","Review connection repair actions and their output.",grid,left,pair[0],cards[1]);
             Add("Connection quality","\uE701","Test latency, jitter and packet loss.",grid,left,pair[1],cards[1]);
             Add("DNS benchmark & switcher","\uE774","Compare DNS response times and choose a provider.",grid,dns,net.CurrentDns,cards[1]);
-        }else if(view is AsusView){
+        }else if(view is AsusView av){
             var hw=Child<HardwarePanel>(body);var groups=Split(hw);
+            // Named cards, not positions: the page has gained cards over time and positions drifted.
+            var status=Host(av.StatusCard);var boot=Host(av.BootCard);var notAsus=Host(av.NotAsus);
             Add("Keyboard effects","\uE765","Choose lighting effects for compatible keyboards.",hw,groups[0]);
-            Add("Manufacturer controls","\uE772","Check firmware providers and device capabilities.",hw,groups[1],Host(cards[6]));
-            var names=new[]{"Screen","Performance mode","GPU mode","CPU power limits","Keyboard backlight","Battery & other"};
-            var icons=new[]{"\uE7F4","\uEC4A","\uE950","\uE945","\uE706","\uE83F"};
-            for(int i=0;i<names.Length;i++){
-                var card=cards[i];Add(names[i],icons[i],"Device settings are available only on supported hardware.",Host(card));
-                hardware[names[i]]=card;
+            // On ASUS the other makers' controls are hidden, which would leave an empty card here.
+            // A list of what this laptop's firmware offers, so the page is never just a warning banner.
+            var supports=new Border();supports.SetResourceReference(FrameworkElement.StyleProperty,"Card");
+            supports.IsVisibleChanged+=(_,e)=>{if(e.NewValue is true)supports.Child=Capabilities();};
+            Add("Manufacturer controls","\uE772","Check firmware providers and device capabilities.",
+                DeviceInfo.IsAsus?new FrameworkElement[]{status,supports,boot,notAsus}:new FrameworkElement[]{hw,groups[1],status,supports,boot,notAsus});
+            Add("Background services","\uE9F5","Stop ASUS services that block FusionDeck's controls, or make the laptop quiet in one click.",Host(av.QuietCard),Host(av.AsusServices));
+            var named=new (string Name,string Glyph,Border Card,bool Status)[]{("Screen","\uE7F4",av.ScreenCard,false),("Performance mode","\uEC4A",av.ModeCard,true),
+                ("GPU mode","\uE950",av.GpuCard,false),("CPU power limits","\uE945",av.PptCard,false),("Keyboard backlight","\uE706",av.KbdCard,false)};
+            foreach(var (name,glyph,card,withStatus) in named){
+                var host=Host(card);
+                Add(name,glyph,"Device settings are available only on supported hardware.",withStatus?new FrameworkElement[]{status,host}:new FrameworkElement[]{host});
+                hardware[name]=card;
             }
         }else if(view is SettingsView){
             var grid=Child<Grid>(body);var left=Child<StackPanel>(grid);var email=Child<Border>(grid);
@@ -171,9 +212,8 @@ internal sealed class ToolSelection
         DockPanel.SetDock(bar,Dock.Top);
         hint.SetResourceReference(TextBlock.ForegroundProperty,"SubTextBrush");
         if(view is SettingsView){
+            // The window's own back button returns to this launcher (see MainWindow.GoBack), so no second back button here.
             settingsHome=MainWindow.MakeLauncher("Settings",options.ToArray(),item=>Select(item.Option));
-            var back=new Button{Content="Settings",Margin=new Thickness(0,0,12,0)};
-            Icon.SetGlyph(back,"\uE72B");back.Click+=(_,_)=>ShowHome();bar.Children.Add(back);
         }
         bar.Children.Add(hint);detail.Children.Add(bar);
         view.Content=null;detail.Children.Add(root);

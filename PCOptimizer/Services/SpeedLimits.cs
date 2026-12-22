@@ -12,6 +12,44 @@ namespace PCOptimizer.Services;
 /// </summary>
 public static class CpuLimits
 {
+    /// <summary>Rated top boost of common laptop CPUs (MHz), from the makers' spec sheets.</summary>
+    static readonly (string Model,int Mhz)[] RatedBoost =
+    {
+        ("5900HX",4600),("5980HX",4800),("5900HS",4600),("5800HS",4400),("5800H",4400),("5600H",4200),("5600U",4200),("5800U",4400),("5500U",4000),
+        ("4800H",4200),("4600H",4000),("4800HS",4200),("6800H",4700),("6900HX",4900),("6800HS",4700),("7840HS",5100),("7940HS",5200),("8845HS",5100),
+        ("i7-10750H",5000),("i5-10300H",4500),("i7-11800H",4600),("i5-11400H",4500),("i7-12700H",4700),("i5-12500H",4500),("i7-13700H",5000),("i9-13900H",5400),
+    };
+    static int? _rated;
+    /// <summary>The highest speed this CPU can run at: its rated boost if known, else the highest Windows has reported. Null when unknown.</summary>
+    public static int? TopMhz
+    {
+        get
+        {
+            _rated ??= Rated();
+            if (_rated > 0) return _rated;
+            int peak = AppSettings.Current.CpuPeakMhz;
+            return peak > (BaseMhz.Value ?? 0) + 150 ? peak : null;
+        }
+    }
+    static int Rated()
+    {
+        try
+        {
+            using var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\CentralProcessor\0");
+            string name = key?.GetValue("ProcessorNameString") as string ?? "";
+            foreach (var (m, mhz) in RatedBoost)
+                if (System.Text.RegularExpressions.Regex.IsMatch(name, @"(^|[\s-])" + System.Text.RegularExpressions.Regex.Escape(m) + @"\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) return mhz;
+        }
+        catch { }
+        return 0;
+    }
+    /// <summary>Remembers the highest clock seen, so speeds the CPU never reaches can be hidden.</summary>
+    internal static void NotePeak(double mhz)
+    {
+        var s = AppSettings.Current;
+        if (mhz > s.CpuPeakMhz + 50 && mhz < 7000) { s.CpuPeakMhz = (int)mhz; s.Save(); }
+    }
+
     public static readonly int[] SpeedChoicesMhz = { 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000 };
 
     /// <summary>(plugged in, on battery) or null if Windows doesn't know the setting.</summary>
@@ -66,6 +104,83 @@ public static class CpuLimits
     });
 
     static readonly SemaphoreSlim Gate=new(1,1);
+
+    // Snapshot only boost, minimum and maximum. Never change the user's frequency cap.
+    internal static int[] GuardValues(int[] original, int level)
+    {
+        int[] values=(int[])original.Clone();
+        if(level==0)return values;
+        for(int i=0;i<2;i++)
+        {
+            int max=original[4+i];
+            int cap=Math.Min(max,Math.Max(50,max-10*level));
+            values[i]=0;
+            values[2+i]=Math.Min(original[2+i],cap);
+            values[4+i]=cap;
+        }
+        return values;
+    }
+
+    static async Task<int[]> GuardSnapshot(Guid plan)
+    {
+        var values=new List<int>();
+        foreach(string key in Keys.Skip(2))
+        {
+            var pair=await ReadOnceAsync(key,plan.ToString()) ?? throw new InvalidOperationException("Cannot read "+key);
+            values.Add(pair.ac); values.Add(pair.dc);
+        }
+        return values.ToArray();
+    }
+
+    internal static async Task<string> SetGuardAsync(int level)
+    {
+        await Gate.WaitAsync();
+        try
+        {
+            var s=AppSettings.Current;
+            if(level==0 && s.GuardCpuOriginal.Length==0)return "";
+            var active=await Plan() ?? throw new InvalidOperationException("Active plan unavailable.");
+            var plan=active;
+            var saved=s.GuardCpuOriginal.Split(',');
+            if(saved.Length==7)plan=Guid.Parse(saved[0]);
+            if(level>0 && plan!=active)throw new InvalidOperationException("Switch back to the guarded power plan.");
+            var current=await GuardSnapshot(plan);
+            int[] original;
+            if(s.GuardCpuOriginal.Length==0)
+            {
+                original=current;
+                s.GuardCpuOriginal=plan+","+string.Join(",",original);
+                if(!s.TrySave()){s.GuardCpuOriginal="";throw new InvalidOperationException("Cannot save original CPU settings.");}
+            }
+            else if(saved.Length==4)
+            {
+                // Older releases only saved maximum state and boost.
+                var old=saved.Select(int.Parse).ToArray();
+                original=[old[2]<0?current[0]:old[2],old[3]<0?current[1]:old[3],current[2],current[3],old[0],old[1]];
+            }
+            else if(saved.Length==7)original=saved.Skip(1).Select(int.Parse).ToArray();
+            else throw new InvalidOperationException("Incomplete guard backup.");
+            var wanted=GuardValues(original,level);
+            int[] order=level==0?[4,5,2,3,0,1]:[2,3,4,5,0,1];
+            foreach(int i in order)
+            {
+                if(current[i]==wanted[i])continue;
+                string command=i%2==0?"/setacvalueindex":"/setdcvalueindex";
+                var r=await ProcessRunner.RunAsync("powercfg",$"{command} {plan} SUB_PROCESSOR {Keys[2+i/2]} {wanted[i]}",8000);
+                if(r.ExitCode!=0)throw new InvalidOperationException("Windows rejected "+Keys[2+i/2]);
+            }
+            if(await Plan()==plan)
+            {
+                var activation=await ProcessRunner.RunAsync("powercfg","/setactive SCHEME_CURRENT",8000);
+                if(activation.ExitCode!=0)throw new InvalidOperationException("Power plan activation failed.");
+            }
+            if(!(await GuardSnapshot(plan)).SequenceEqual(wanted) || (level>0 && await Plan()!=plan))
+                throw new InvalidOperationException("Windows did not confirm the CPU limits.");
+            if(level==0){s.GuardCpuOriginal="";s.Save();return "";}
+            return $"Boost off · maximum processor state {wanted[4]}% AC / {wanted[5]}% battery (plan verified)";
+        }
+        finally { Gate.Release(); }
+    }
     static readonly string[] Keys={"PROCFREQMAX","PROCFREQMAX1","PERFBOOSTMODE","PROCTHROTTLEMIN","PROCTHROTTLEMAX"};
     static async Task<Guid?> Plan()=> (await PerformanceService.GetPowerPlansAsync()).FirstOrDefault(p=>p.IsActive)?.Id;
     internal static int? StateLimit(int target,int? nominal)=>nominal is >0 && target>0&&target<nominal.Value

@@ -5,7 +5,7 @@
              xmlns:c="clr-namespace:PCOptimizer.Controls">
   <DockPanel>
     <StackPanel DockPanel.Dock="Top">
-      <c:PageHeader Glyph="&#xE72E;" Title="Vault"/>
+      <c:PageHeader x:Name="ToolPageHeading" Tag="Vault" Glyph="&#xE72E;" Title="Vault"/>
       <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,14"
                  Text="Hide files and folders: they are encrypted with AES-256 and removed from their place, so they can't be seen or opened – even when FusionDeck isn't running – until you restore them here."/>
     </StackPanel>

@@ -40,8 +40,8 @@ public partial class DeviceDeck : UserControl
         AppSettings.Current.AsusFanMode = n; AppSettings.Current.Save();
         await Task.Run(() => FanSettings.ApplyAsus(a));
         Modes.IsEnabled = true;
-        Result.Text = a.Get(AsusAcpi.PerformanceMode) == n ? AsusAcpi.ModeName(n) + " active" : "Mode change unconfirmed.";
-        Hint.Text = AsusAcpi.ModeName(a.Get(AsusAcpi.PerformanceMode)) + "  ·  " + DisplayRate.Current() + " Hz";
+        Result.Text = AsusAcpi.ModeName(n) + (a.ModeReadBack ? " active" : " selected");
+        Hint.Text = AsusAcpi.ModeName(a.ModeReadBack ? a.Get(AsusAcpi.PerformanceMode) : n) + "  ·  " + DisplayRate.Current() + " Hz";
     }
     private void Light(object sender,RoutedEventArgs e) => Result.Text = DeviceTools.Keyboard(TagValue(sender));
     private void Rate(object sender,RoutedEventArgs e)

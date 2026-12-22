@@ -11,28 +11,43 @@ namespace PCOptimizer.Views;
 public partial class ToolsView : UserControl
 {
     private List<InstalledProgram> _programs = new();
+    private List<ProgramRow> _rows = new();
     private List<FoundFile> _files = new();
     private string _root = Path.GetPathRoot(Environment.SystemDirectory) ?? @"C:\";
     private bool syncing;
-    private static readonly (string Text, long Bytes)[] Sizes =
+    /// <summary>
+    /// "At least" choices in display order. Key is the number DiskScans remembers per tab (0 = 1 MB and 1 = 100 MB are what
+    /// its automatic scans use, so those keys keep their old meaning; new choices got new keys).
+    /// </summary>
+    private static readonly (string Text, long Bytes, int Key)[] Sizes =
     {
-        ("1 MB", 1L << 20), ("100 MB", 100L << 20), ("500 MB", 500L << 20), ("1 GB", 1L << 30), ("5 GB", 5L << 30),
+        ("Any size", 0, 5), ("At least 1 MB", 1L << 20, 0), ("At least 10 MB", 10L << 20, 6), ("At least 100 MB", 100L << 20, 1),
+        ("At least 500 MB", 500L << 20, 2), ("At least 1 GB", 1L << 30, 3), ("At least 5 GB", 5L << 30, 4),
     };
+    private static int SizeRow(int key) => Math.Max(0, Array.FindIndex(Sizes, z => z.Key == key));
+    private static (string Text, long Bytes, int Key) SizeOf(int key) => Sizes[SizeRow(key)];
+    private readonly SortHeads _progSort, _fileSort;
     private static readonly int[] Minutes = { 15, 30, 60, 90, 120, 180, 240, 360, 480 };
 
     public ToolsView()
     {
         InitializeComponent();
         foreach (var s in Sizes) MinSize.Items.Add(s.Text);
+        _progSort = new SortHeads("name", false, HeadProg, HeadPSize, HeadPDate);
+        _fileSort = new SortHeads("size", true, HeadFile, HeadFSize, HeadFDate, HeadFState);
+        ShowCount.SelectedIndex = ToolsService.LargeFileCap switch { 1000 => 1, <= 0 => 2, _ => 0 };
+        IdleFileReview.Start();
         foreach (var m in Minutes) TMinutes.Items.Add(m < 60 ? $"{m} minutes" : m == 60 ? "1 hour" : $"{m / 60.0:0.#} hours");
         RootText.Text = _root;
         ShowTimer();
         Loaded += async (_, _) => {
             DiskScans.Changed+=ScanUpdate;
+            IdleFileReview.Changed+=IdleChanged;
             if(PFiles.Visibility==Visibility.Visible)BindScan();
+            HeadingFollowsTab();
             if(TUninst.IsChecked==true&&_programs.Count==0)await LoadPrograms();
         };
-        Unloaded+=(_,_)=>DiskScans.Changed-=ScanUpdate;
+        Unloaded+=(_,_)=>{DiskScans.Changed-=ScanUpdate;IdleFileReview.Changed-=IdleChanged;};
     }
 
     private bool IsDup => TDup.IsChecked == true;
@@ -45,15 +60,15 @@ public partial class ToolsView : UserControl
         PDrives.Visibility = TDrives.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PTimer.Visibility = TTimer.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PCtx.Visibility = TCtx.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        if(IsLoaded)HeadingFollowsTab();
         if(TUninst.IsChecked==true&&_programs.Count==0&&IsLoaded){await LoadPrograms();return;}
         Status.Text = "";
         if (PCtx.Visibility == Visibility.Visible) { ShowShellMenu(); await LoadCtx(); }
         if (PFiles.Visibility == Visibility.Visible)
         {
-            MinSize.SelectedIndex = IsDup ? 0 : 1;
             FilesHelp.Text = IsDup
                 ? "Compare paths in each matching set. Mark only copies you do not need. Keep at least one. App components are protected."
-                : "Check the name and folder before marking a file. App components are protected.";
+                : "Check the name and folder before marking a file – click anywhere on a row to mark it. App components are protected.";
             BindScan();
         }
         if (TDrives.IsChecked == true && DriveList.Items.Count == 0) await LoadDrives();
@@ -65,17 +80,59 @@ public partial class ToolsView : UserControl
     private async Task LoadPrograms()
     {
         Status.Text = "Reading installed programs…";
+        ProgSummary.Text = "Reading installed programs…";
+        var ticked = _rows.Where(r => r.IsTicked).Select(r => r.Program).ToHashSet();
         _programs = await Task.Run(ToolsService.GetInstalledPrograms);
+        _rows = _programs.Select(p => new ProgramRow(p) { IsTicked = ticked.Contains(p) }).ToList();
         if(TUninst.IsChecked==true)ApplyFilter();
     }
 
     private void ApplyFilter()
     {
         var q = Search.Text.Trim();
-        var list = q.Length == 0 ? _programs : _programs.Where(p => p.Name.Contains(q, StringComparison.CurrentCultureIgnoreCase) || p.Publisher.Contains(q, StringComparison.CurrentCultureIgnoreCase)).ToList();
-        ProgList.ItemsSource = list;
-        Status.Text = $"{_programs.Count} programs installed" + (q.Length > 0 ? $", {list.Count} match" : "") +
-                      ". Uninstall runs the program's own uninstaller – the same as Settings → Apps. Microsoft Store apps are in Windows Apps settings.";
+        IEnumerable<ProgramRow> list = q.Length == 0 ? _rows : _rows.Where(r => r.Program.Name.Contains(q, StringComparison.CurrentCultureIgnoreCase) || r.Program.Publisher.Contains(q, StringComparison.CurrentCultureIgnoreCase));
+        list = _progSort.Key switch
+        {
+            "size" => _progSort.Apply(list, r => r.Program.SizeBytes),
+            "date" => _progSort.Apply(list, r => r.Installed),
+            _ => _progSort.Apply(list, r => r.Program.Name, StringComparer.CurrentCultureIgnoreCase),
+        };
+        var shown = list.ToList();
+        var selected = ProgList.SelectedItem;
+        ProgList.ItemsSource = shown;
+        if (selected != null && shown.Contains(selected)) ProgList.SelectedItem = selected;
+        long known = _programs.Sum(p => Math.Max(0, p.SizeBytes));
+        ProgSummary.Text = $"{_programs.Count} programs" + (q.Length > 0 ? $"  ·  {shown.Count} match" : "") + (known > 0 ? $"  ·  {Format.Bytes(known)} where the size is known" : "");
+        Status.Text = "Uninstall runs each program's own uninstaller – the same as Settings → Apps. Microsoft Store apps are in Windows Apps settings.";
+        UpdateProgChosen();
+    }
+
+    /// <summary>Summary of the ticked programs and the state of the Uninstall button.</summary>
+    private void UpdateProgChosen()
+    {
+        var ticked = _rows.Where(r => r.IsTicked).ToList();
+        long bytes = ticked.Sum(r => Math.Max(0, r.Program.SizeBytes));
+        ProgChosen.Text = ticked.Count > 0
+            ? $"{ticked.Count} ticked" + (bytes > 0 ? $"  ·  {Format.Bytes(bytes)}" : "") + "  ·  their uninstallers open one after another"
+            : ProgList.SelectedItem is ProgramRow r ? $"Selected: {r.Name}" + (r.Program.SizeBytes > 0 ? $"  ·  {r.SizeText}" : "") : "Click a program for details, or tick several to uninstall in turn.";
+        UninstBtn.Content = ticked.Count > 1 ? $"Uninstall {ticked.Count} programs" : ticked.Count == 1 ? $"Uninstall \"{Short(ticked[0].Name)}\"" : "Uninstall selected";
+        UninstBtn.IsEnabled = !_uninstalling && (ticked.Count > 0 || ProgList.SelectedItem is ProgramRow);
+    }
+
+    private bool _uninstalling;
+    private static string Short(string s) => s.Length > 28 ? s[..27] + "…" : s;
+    private void ProgTick_Click(object sender, RoutedEventArgs e) => UpdateProgChosen();
+    /// <summary>Column title clicked: sort by it, a second click reverses. Size and date start with the biggest / newest.</summary>
+    private void ProgSort_Click(object sender, RoutedEventArgs e)
+    {
+        _progSort.Click(sender, firstDescending: (sender as FrameworkElement)?.Tag as string is "size" or "date");
+        if (_programs.Count > 0) ApplyFilter();
+    }
+    private void ProgList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        // a new program was picked: the "where it keeps its files" card belonged to the previous one (leftover lists stay)
+        if (LeftoverBtn.Visibility != Visibility.Visible) AppFilesCard.Visibility = Visibility.Collapsed;
+        UpdateProgChosen();
     }
 
     private void Search_Changed(object sender, TextChangedEventArgs e) { if (_programs.Count > 0) ApplyFilter(); }
@@ -83,32 +140,68 @@ public partial class ToolsView : UserControl
 
     private async void Uninstall_Click(object sender, RoutedEventArgs e)
     {
-        if (ProgList.SelectedItem is not InstalledProgram p) { Status.Text = "Click a program in the list first."; return; }
-        if (SkinDialog.Show(Window.GetWindow(this), $"Uninstall \"{p.Name}\"?\n\nIts own uninstaller will open – follow its steps.",
+        var targets = _rows.Where(r => r.IsTicked).Select(r => r.Program).ToList();
+        if (targets.Count == 0 && ProgList.SelectedItem is ProgramRow sel) targets.Add(sel.Program);
+        if (targets.Count == 0) { Status.Text = "Click a program in the list first."; return; }
+        var question = targets.Count == 1
+            ? $"Uninstall \"{targets[0].Name}\"?\n\nIts own uninstaller will open – follow its steps."
+            : $"Uninstall these {targets.Count} programs?\n\n• " + string.Join("\n• ", targets.Select(p => p.Name)) +
+              "\n\nEach program's own uninstaller opens in turn – follow its steps. The next one starts when the previous one closes.";
+        int hidden = targets.Count(t => !ProgList.Items.OfType<ProgramRow>().Any(r => ReferenceEquals(r.Program, t)));
+        if (hidden > 0) question += $"\n\n({hidden} of these {(hidden == 1 ? "is" : "are")} hidden by the search box.)";
+        if (SkinDialog.Show(Window.GetWindow(this), question,
                 "Uninstaller", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
-        UninstBtn.IsEnabled = false;
-        Status.Text = $"Waiting for the \"{p.Name}\" uninstaller…";
-        Status.Text = await ToolsService.UninstallAsync(p);
-        UninstBtn.IsEnabled = true;
-        var keep = Status.Text;
+        _uninstalling = true; UpdateProgChosen();
+        var notes = new List<string>();
+        try
+        {
+            for (int i = 0; i < targets.Count; i++)
+            {
+                var p = targets[i];
+                Status.Text = $"Waiting for the \"{p.Name}\" uninstaller…" + (targets.Count > 1 ? $" ({i + 1} of {targets.Count})" : "");
+                notes.Add(await ToolsService.UninstallAsync(p));
+            }
+        }
+        finally { _uninstalling = false; }
+        var keep = string.Join(" ", notes);
+        Status.Text = keep;
         await LoadPrograms();
-        // look for what the uninstaller left behind
-        bool listed = await Task.Run(() => ToolsService.StillListed(p));
-        var left = await Task.Run(() => ToolsService.FindAppFolders(p));
-        if (listed) Status.Text = keep + $" \"{p.Name}\" is still installed (the uninstaller may have been cancelled).";
-        else Status.Text = keep + (left.Count == 0 ? " Nothing left behind was found." : $" {left.Count} leftover(s) found – see below.");
-        if (!listed && left.Count > 0) ShowAppFiles(p, left, leftovers: true);
+        // look for what the uninstallers left behind
+        var still = new List<string>();
+        var left = new List<FoundFile>();
+        foreach (var p in targets)
+        {
+            if (await Task.Run(() => ToolsService.StillListed(p))) { still.Add(p.Name); continue; }
+            left.AddRange(await Task.Run(() => ToolsService.FindAppFolders(p)));
+        }
+        foreach (var r in _rows) if (targets.Contains(r.Program)) r.IsTicked = false;
+        UpdateProgChosen();
+        var tail = still.Count > 0 ? $" Still installed: {string.Join(", ", still.Select(n => $"\"{n}\""))} (the uninstaller may have been cancelled)." : "";
+        if (targets.Count == 1)
+        {
+            if (still.Count > 0) Status.Text = keep + tail;
+            else Status.Text = keep + (left.Count == 0 ? " Nothing left behind was found." : $" {left.Count} leftover(s) found – see below.");
+            if (still.Count == 0 && left.Count > 0) ShowAppFiles(targets[0], left, leftovers: true);
+        }
+        else
+        {
+            Status.Text = keep + tail + (left.Count == 0 ? " Nothing left behind was found." : $" {left.Count} leftover(s) found – see below.");
+            if (left.Count > 0) ShowAppFiles($"Left behind by {targets.Count - still.Count} programs", left, leftovers: true);
+        }
     }
 
     // ---------- app files / leftovers ----------
 
     private List<FoundFile> _appFiles = new();
 
-    private void ShowAppFiles(InstalledProgram p, List<FoundFile> folders, bool leftovers)
+    private void ShowAppFiles(InstalledProgram p, List<FoundFile> folders, bool leftovers) =>
+        ShowAppFiles(leftovers ? $"Left behind by {p.Name}" : $"Where {p.Name} keeps its files", folders, leftovers);
+
+    private void ShowAppFiles(string title, List<FoundFile> folders, bool leftovers)
     {
         _appFiles = folders;
         AppFilesList.ItemsSource = folders;
-        AppFilesTitle.Text = leftovers ? $"Left behind by {p.Name}" : $"Where {p.Name} keeps its files";
+        AppFilesTitle.Text = title;
         AppFilesHelp.Text = leftovers
             ? "Still there after uninstalling: folders (settings, caches, logs), shortcuts, registry keys, services and scheduled tasks. Nothing is ticked – check each one, then tick what to remove. Folders and shortcuts go to the Recycle Bin; registry keys are saved to a .reg backup first (double-click it to put a key back). Services and tasks are shown only."
             : "Everywhere it was found: install folder, AppData (Roaming/Local/LocalLow), ProgramData, Documents/Saved Games, Temp, Start-menu and desktop shortcuts, registry keys, services and scheduled tasks. Uninstall the program first; removing these while it's installed can break it.";
@@ -118,7 +211,8 @@ public partial class ToolsView : UserControl
 
     private async void AppFiles_Click(object sender, RoutedEventArgs e)
     {
-        if (ProgList.SelectedItem is not InstalledProgram p) { Status.Text = "Click a program in the list first."; return; }
+        if (ProgList.SelectedItem is not ProgramRow row) { Status.Text = "Click a program in the list first."; return; }
+        var p = row.Program;
         Status.Text = "Looking for its folders…";
         var folders = await Task.Run(() => ToolsService.FindAppFolders(p));
         Status.Text = folders.Count == 0 ? $"Nothing found for \"{p.Name}\" (it may keep its files somewhere unusual)." : "";
@@ -162,7 +256,7 @@ public partial class ToolsView : UserControl
     private void AutoScanChanged(object sender,RoutedEventArgs e){
         var settings=AppSettings.Current;
         bool enabled=ScanOnAC.IsChecked==true;
-        if(SkinDialog.Show(Window.GetWindow(this),enabled?"Scan your user folder for large files and duplicates once per session while plugged in, including while working? Scans pause on battery. Nothing is deleted.":"Turn off connected-power review? The separate weekly idle setting is unchanged.","File review",MessageBoxButton.YesNo,MessageBoxImage.Question)!=MessageBoxResult.Yes){ScanOnAC.IsChecked=settings.FileReviewOnAC;return;}
+        if(SkinDialog.Show(Window.GetWindow(this),enabled?"Scan your user folder for large files and duplicates once per session while plugged in, including while working? Scans pause on battery. Nothing is deleted.":"Turn off connected-power review? The separate weekly idle setting is unchanged.","File review",MessageBoxButton.YesNo,MessageBoxImage.Question, MessageBoxResult.No)!=MessageBoxResult.Yes){ScanOnAC.IsChecked=settings.FileReviewOnAC;return;}
         settings.FileReviewOnAC=enabled;settings.Save();
         if(enabled)DiskScans.StartWhenConnected();
         else {DiskScans.StopAutomatic();if(settings.AutoFileReview)DiskScans.Startup();}
@@ -180,26 +274,38 @@ public partial class ToolsView : UserControl
         foreach(var d in DiskScans.Drives())DriveChoice.Items.Add(d);
         if(_root!=DiskScans.Home&&!DriveChoice.Items.Contains(_root))DriveChoice.Items.Add(_root);
         DriveChoice.SelectedItem=_root==DiskScans.Home?"My user folder":_root;
-        MinSize.SelectedIndex=job.Index;
+        MinSize.SelectedIndex=SizeRow(job.Index);
+        CapBox.Visibility=IsDup?Visibility.Collapsed:Visibility.Visible;
         RootText.Text=_root;
         syncing=false;
+        ShowIdle();
         ResetResults();ScanUpdate(IsDup);
+        _=OfferIdleResults();
     }
     private void ScanUpdate(bool dup){
         if(PFiles.Visibility!=Visibility.Visible||IsDup!=dup)return;
         if(DiskScans.For(dup).Running && _files.Count!=0)ResetResults();
         var job=DiskScans.For(dup);
         StopBtn.IsEnabled=job.Running;
-        DriveChoice.IsEnabled=FindBtn.IsEnabled=MinSize.IsEnabled=!job.Running;
+        DriveChoice.IsEnabled=FindBtn.IsEnabled=MinSize.IsEnabled=ShowCount.IsEnabled=!job.Running;
         if(job.Files!=null&&!ReferenceEquals(job.Files,_files))PresentFiles(job.Files);
         Status.Text=job.Paused
             ? (AppSettings.Current.FileReviewOnAC?"Paused until power is connected.":"Paused. Resumes on AC after 2 minutes idle.")+(job.Status.StartsWith("Looked at")||job.Status.StartsWith("Comparing")?"   /   "+job.Status:"")
-            : job.Status+"   /   "+(dup?"Keep at least one copy in each set.":"Top 200 by size.");
+            : job.Files!=null&&_idleLists.Contains(job.Files) ? IdleFileReview.Describe()
+            : job.Status+"   /   "+(dup?"Keep at least one copy in each set.":CapText()+", biggest first.");
+        ShowEmpty(dup,job);
     }
+    private static string CapText()=>ToolsService.LargeFileCap switch{<=0=>"All matching files (up to 200,000)",var n=>$"Top {n:N0} by size"};
     private void SelectDrive(object sender,SelectionChangedEventArgs e){
         if(syncing||DriveChoice.SelectedItem is not string choice)return;
         _root=choice=="My user folder"?DiskScans.Home:choice;
         RootText.Text=_root;ResetResults();Status.Text="Press Scan to check this location.";
+        // The scan while you're away keeps its own folder unless you agree to switch it.
+        if(IdleFileReview.Current.Enabled&&!string.Equals(IdleFileReview.Current.Root,_root,StringComparison.OrdinalIgnoreCase)
+           &&SkinDialog.Show(Window.GetWindow(this),$"Also use {(_root==DiskScans.Home?"your user folder":_root)} for the scan while you're away?\n\nNo keeps the current folder for that scan.","File review",
+                MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes)
+            IdleFileReview.SetRoot(_root);
+        ShowIdle();
     }
     private void PickRoot_Click(object sender, RoutedEventArgs e){
         if(DiskScans.For(IsDup).Running){Status.Text="Stop the current scan before changing folders.";return;}
@@ -211,6 +317,7 @@ public partial class ToolsView : UserControl
     }
     private void ResetResults(){
         FilesHelp.Visibility=Visibility.Visible;
+        EmptyState.Visibility=Visibility.Collapsed;
         _files=new(); FileList.ItemsSource=null;
         FileFilter.SelectedIndex=0;FileQuery.Clear();
         FileSummary.Visibility=Visibility.Collapsed;ResultsBox.Visibility=Visibility.Visible;
@@ -229,9 +336,8 @@ public partial class ToolsView : UserControl
         string query=FileQuery.Text.Trim();
         bool Match(FoundFile f)=>f.Path.Contains(query,StringComparison.OrdinalIgnoreCase)||f.GroupText.Contains(query,StringComparison.OrdinalIgnoreCase);
         bool Filter(FoundFile f)=>FileFilter.SelectedIndex switch{0=>f.CanChoose,2=>f.IsSelected,3=>f.IsComponent,_=>true};
-        var rows=IsDup?_files.GroupBy(f=>f.Group).Where(g=>g.Any(Filter)&&g.Any(Match))
-                .OrderByDescending(g=>g.First().Size).SelectMany(g=>g).ToList():
-                _files.Where(f=>Filter(f)&&Match(f)).OrderByDescending(f=>f.Size).ToList();
+        var rows=IsDup?SortSets(_files.GroupBy(f=>f.Group).Where(g=>g.Any(Filter)&&g.Any(Match))).SelectMany(g=>g).ToList():
+                SortFiles(_files.Where(f=>Filter(f)&&Match(f))).ToList();
         FileList.ItemsSource=rows;
         ResultLine.Text=_files.Count==0?"":rows.Count==0?"No matches. Try All files or clear the search.":
             (IsDup?$"{rows.Select(f=>f.Group).Distinct().Count()} sets including kept copies   /   ":"")+$"{rows.Count} of {_files.Count} files   /   {_files.Count(f=>f.IsComponent)} protected in scan";
@@ -239,7 +345,8 @@ public partial class ToolsView : UserControl
     }
     private void CountChosen(){
         var picked=_files.Where(f=>f.IsSelected).ToList();
-        ChosenLine.Text=$"{picked.Count} marked   /   {Format.Bytes(picked.Sum(f=>f.Size))}   (all filters)";
+        ChosenLine.Text=picked.Count==0?"Nothing marked":$"{Format.Bytes(picked.Sum(f=>f.Size))} in {picked.Count} file{(picked.Count==1?"":"s")}";
+        ChosenLine.ToolTip="Counts marked files hidden by the filter or search too";
         RecycleBtn.IsEnabled=picked.Count!=0;
     }
     private void ClearPicks(object sender,RoutedEventArgs e){
@@ -248,7 +355,12 @@ public partial class ToolsView : UserControl
     }
     private void PickFile(object sender,RoutedEventArgs e){
         if(sender is not CheckBox {DataContext:FoundFile f} box)return;
-        f.IsSelected=box.IsChecked==true&&f.CanChoose;
+        Mark(f,box.IsChecked==true);
+    }
+    /// <summary>The one path for marking a file – the tick box, a click on the row and Space all come here.</summary>
+    private void Mark(FoundFile f,bool on){
+        if(on&&!f.CanChoose){Status.Text=$"{f.Name} is protected (app or system file) and can't be marked.";f.IsSelected=false;return;}
+        f.IsSelected=on;
         if(IsDup&&f.IsSelected&&!_files.Any(x=>x.Group==f.Group&&!x.IsSelected)){
             f.IsSelected=false;
             Status.Text="Keep one copy in "+f.GroupText+". Unmark another copy before choosing this one.";
@@ -271,8 +383,10 @@ public partial class ToolsView : UserControl
         UpdateFiles();
     }
     private void Find_Click(object sender,RoutedEventArgs e){
-        int i=Math.Max(0,MinSize.SelectedIndex);
-        ResetResults();DiskScans.Start(IsDup,_root,i,Sizes[i].Bytes);
+        var size=Sizes[Math.Max(0,MinSize.SelectedIndex)];
+        if(!IsDup)ToolsService.LargeFileCap=ShowCount.SelectedIndex switch{1=>1000,2=>0,_=>ToolsService.DefaultCap};
+        // duplicates never compare empty files, so "Any size" there means 1 byte and up
+        ResetResults();DiskScans.Start(IsDup,_root,size.Key,IsDup?Math.Max(1,size.Bytes):size.Bytes);
     }
     private void Stop_Click(object sender,RoutedEventArgs e)=>DiskScans.For(IsDup).Token?.Cancel();
 
@@ -355,6 +469,11 @@ public partial class ToolsView : UserControl
         FileSummary.Visibility = Visibility.Collapsed;
     }
 
+    private void ShowRow_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: FoundFile f }) { FileList.SelectedItem = f; ToolsService.ShowInExplorer(f.Path); }
+    }
+
     private void ShowFile_Click(object sender, RoutedEventArgs e)
     {
         if (FileList.SelectedItem is FoundFile f) ToolsService.ShowInExplorer(f.Path);
@@ -425,10 +544,14 @@ public partial class ToolsView : UserControl
     private void ShowTimer() =>
         TimerText.Text = ToolsService.ScheduledAt is { } t ? $"⏰ {ToolsService.ScheduledAction} scheduled for {t:t}." : "Nothing scheduled.";
 
+    private bool Ask(string text, string title = "FusionDeck") =>
+        SkinDialog.Show(Window.GetWindow(this), text, title, MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
+
     private async void Schedule_Click(object sender, RoutedEventArgs e)
     {
         bool restart = TAction.SelectedIndex == 1;
         int minutes = Minutes[Math.Max(0, TMinutes.SelectedIndex)];
+        if (!Ask($"{(restart ? "Restart" : "Shut down")} this PC in {minutes} minute(s)?\n\nUnsaved work in open apps can be lost. You can cancel it here until then.", "Shutdown timer")) return;
         Status.Text = await ToolsService.ScheduleAsync(restart, minutes);
         ShowTimer();
     }
@@ -447,14 +570,13 @@ public partial class ToolsView : UserControl
     {
         var st = AppSettings.Current;
         ShellOn.IsChecked = st.ShellMenuOn && ShellMenu.IsInstalled;
-        if (ShellItems.Children.Count == 0)
-            foreach (var it in ShellMenu.All)
-                ShellItems.Children.Add(new CheckBox { Content = it.Text, Tag = it.Id, ToolTip = it.Help, Margin = new Thickness(0, 0, 14, 4) });
-        foreach (var cb in ShellItems.Children.OfType<CheckBox>())
+        if (_shellBoxes.Count == 0) BuildShellItems();
+        foreach (var cb in _shellBoxes)
         {
             cb.IsChecked = st.ShellMenuItems.Contains((string)cb.Tag);
             cb.IsEnabled = ShellOn.IsChecked == true;
         }
+        PaintShellRows();
         ShellApplyBtn.IsEnabled = ShellOn.IsChecked == true;
         ClassicMenu.Visibility = RightClickMenu.IsWindows11 ? Visibility.Visible : Visibility.Collapsed;
         ClassicMenu.IsChecked = RightClickMenu.ClassicMenu;
@@ -466,6 +588,8 @@ public partial class ToolsView : UserControl
     private void ShellOn_Click(object sender, RoutedEventArgs e)
     {
         var st = AppSettings.Current;
+        if (!Ask(ShellOn.IsChecked == true ? "Add the FusionDeck entries to the right-click menu in File Explorer?" : "Remove the FusionDeck entries from the right-click menu?", "Right-click menu"))
+        { ShellOn.IsChecked = !(ShellOn.IsChecked == true); return; }
         if (ShellOn.IsChecked == true)
         {
             st.ShellMenuOn = true;
@@ -482,8 +606,9 @@ public partial class ToolsView : UserControl
 
     private void ShellApply_Click(object sender, RoutedEventArgs e)
     {
+        if (!Ask("Update the FusionDeck entries in the right-click menu to the ticked ones?", "Right-click menu")) return;
         var st = AppSettings.Current;
-        st.ShellMenuItems = ShellItems.Children.OfType<CheckBox>().Where(c => c.IsChecked == true).Select(c => (string)c.Tag).ToList();
+        st.ShellMenuItems = _shellBoxes.Where(c => c.IsChecked == true).Select(c => (string)c.Tag).ToList();
         st.ShellMenuOn = true;
         st.Save();
         Status.Text = st.ShellMenuItems.Count == 0 ? ShellMenu.Remove() : ShellMenu.Install(st.ShellMenuItems);
@@ -492,6 +617,8 @@ public partial class ToolsView : UserControl
 
     private void ClassicMenu_Click(object sender, RoutedEventArgs e)
     {
+        if (!Ask(ClassicMenu.IsChecked == true ? "Switch File Explorer to the classic (full) right-click menu?" : "Switch back to the Windows 11 right-click menu?", "Right-click menu"))
+        { ClassicMenu.IsChecked = !(ClassicMenu.IsChecked == true); return; }
         try
         {
             RightClickMenu.ClassicMenu = ClassicMenu.IsChecked == true;
@@ -503,6 +630,7 @@ public partial class ToolsView : UserControl
 
     private async void RestartExplorer_Click(object sender, RoutedEventArgs e)
     {
+        if (!Ask("Restart File Explorer?\n\nThe taskbar and open Explorer windows disappear for a few seconds and come back. Open files in other apps are not affected.", "Restart Explorer")) return;
         Status.Text = "Restarting Explorer…";
         Status.Text = await RightClickMenu.RestartExplorerAsync();
     }
@@ -551,8 +679,8 @@ public partial class ToolsView : UserControl
         if (items.Count == 0) { Status.Text = on ? "Those are already on." : "Nothing in this group can be turned off."; return; }
         if (SkinDialog.Show(Window.GetWindow(this), $"Turn {(on ? "on" : "off")} {items.Count} right-click entr{(items.Count == 1 ? "y" : "ies")} from {g.Name}?\n\n• " +
                 string.Join("\n• ", items.Take(15).Select(c => c.Title)) + (items.Count > 15 ? "\n…" : "") + "\n\nNothing is deleted – you can turn them back on here.",
-                "Right-click menu", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
-        await SetCtx(items, on);
+                "Right-click menu", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        await SetCtx(items, on, asked: true);
     }
 
     private async void CtxGroupOff_Click(object sender, RoutedEventArgs e) => await CtxGroup(sender, false);
@@ -561,10 +689,11 @@ public partial class ToolsView : UserControl
     private void CtxFilter_Changed(object sender, RoutedEventArgs e) => ApplyCtxFilter();
     private async void CtxRefresh_Click(object sender, RoutedEventArgs e) => await LoadCtx();
 
-    private async Task SetCtx(IEnumerable<CtxEntry> entries, bool on)
+    private async Task SetCtx(IEnumerable<CtxEntry> entries, bool on, bool asked = false)
     {
         var list = entries.Where(c => c.CanToggle && c.Enabled != on).ToList();
         if (list.Count == 0) { Status.Text = on ? "Those are already on." : "Pick entries that are on (basic Windows entries stay on)."; return; }
+        if (!asked && !Ask($"Turn {(on ? "on" : "off")} {(list.Count == 1 ? "this right-click entry" : $"{list.Count} right-click entries")}?\n\n• " + string.Join("\n• ", list.Take(12).Select(c => c.Title)) + (list.Count > 12 ? "\n…" : ""), "Right-click menu")) { await LoadCtx(); return; }
         string last = "";
         foreach (var c in list) last = RightClickMenu.SetEnabled(c, on);
         await LoadCtx();

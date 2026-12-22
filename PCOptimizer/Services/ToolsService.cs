@@ -10,6 +10,7 @@ public record InstalledProgram(string Name, string Publisher, string Version, lo
                                string UninstallString, string Scope, string InstallLocation = "", string RegistryPath = "", string DisplayIcon = "")
 {
     public string SizeText => SizeBytes > 0 ? Format.Bytes(SizeBytes) : "";
+    public string LocationLabel => string.IsNullOrWhiteSpace(InstallLocation) ? "No install folder registered. Use Show app files to inspect related paths." : InstallLocation;
     public string Details => string.Join(" · ", new[] { Publisher, Version, InstallDate, Scope }.Where(s => !string.IsNullOrWhiteSpace(s)));
 }
 
@@ -325,11 +326,29 @@ public static class ToolsService
         catch (Exception ex) { return $"{full}: {ex.Message}"; }
     }
 
+    /// <summary>
+    /// Only local fixed drives have a Recycle Bin. On a USB stick, card or network share Windows would delete for good,
+    /// so FusionDeck skips those instead of quietly deleting permanently.
+    /// </summary>
+    static string NoBin(string path)
+    {
+        try
+        {
+            if (path.StartsWith(@"\\")) return "Skipped – network folders have no Recycle Bin, so it would be deleted for good: " + path;
+            var root = Path.GetPathRoot(Path.GetFullPath(path));
+            if (string.IsNullOrEmpty(root) || new DriveInfo(root).DriveType != DriveType.Fixed)
+                return "Skipped – this drive has no Recycle Bin, so it would be deleted for good: " + path;
+            return "";
+        }
+        catch (Exception ex) { return $"Skipped – could not check the drive: {path} ({ex.Message})"; }
+    }
+
     /// <summary>Moves a shortcut (file or Start-menu folder) to the Recycle Bin.</summary>
     public static string RecycleShortcut(string path)
     {
         try
         {
+            if (NoBin(path) is { Length: > 0 } skip) return skip;
             if (Directory.Exists(path))
                 Microsoft.VisualBasic.FileIO.FileSystem.DeleteDirectory(path, Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs, Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
             else if (path.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase))
@@ -422,6 +441,7 @@ public static class ToolsService
         try
         {
             if (IsTooBroad(path, Array.Empty<string>())) return "Refused (too broad): " + path;
+            if (NoBin(path) is { Length: > 0 } skip) return skip;
             Microsoft.VisualBasic.FileIO.FileSystem.DeleteDirectory(path, Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs,
                 Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
             ActivityLog.Add("Uninstaller", "Leftover folder moved to Recycle Bin: " + path);
@@ -473,21 +493,37 @@ public static class ToolsService
 
     // ---------- large files ----------
 
+    /// <summary>The number of files the background scans pass as their usual cap (DiskScans asks for the top 200).</summary>
+    public const int DefaultCap = 200;
+    /// <summary>Safety ceiling for "Show: all" so a whole-drive scan can't use unbounded memory.</summary>
+    public const int AllCap = 200_000;
+    /// <summary>The "Show" choice on the Large files tab (200, 1,000 or 0 = all). Replaces the usual cap of 200.</summary>
+    public static volatile int LargeFileCap = DefaultCap;
+    private static volatile int _seenLarge, _seenDup;
+    /// <summary>How many files the last large-file or duplicate scan looked at (for "Scanned N files").</summary>
+    public static int LastScanned(bool dup) => dup ? _seenDup : _seenLarge;
+
     public static List<FoundFile> FindLargeFiles(string root, long minBytes, int max, IProgress<string>? progress, CancellationToken ct, Action? checkpoint=null)
     {
-        var heap = new PriorityQueue<FileInfo, long>(); // smallest on top
-        int seen = 0;
+        if (max == DefaultCap) max = LargeFileCap;
+        if (max <= 0) max = AllCap;
+        var heap = new PriorityQueue<(string Path, DateTime Modified), long>(); // smallest on top
+        int seen = 0, kept = 0;
         foreach (var f in Walk(root, ct,checkpoint))
         {
             long len;
             try { len = f.Length; } catch { continue; }
-            if (++seen % 5000 == 0) progress?.Report($"Looked at {seen:N0} files…");
+            if (++seen % 5000 == 0) progress?.Report($"Looked at {seen:N0} files · {kept:N0} match so far…");
             if (len < minBytes) continue;
-            heap.Enqueue(f, len);
+            kept++;
+            if (heap.Count >= max && heap.TryPeek(out _, out var smallest) && len <= smallest) continue;
+            DateTime m; try { m = f.LastWriteTime; } catch { m = default; }
+            heap.Enqueue((f.FullName, m), len);
             if (heap.Count > max) heap.Dequeue();
         }
-        var list = new List<FoundFile>();
-        while (heap.TryDequeue(out var f, out var len)) list.Add(new FoundFile { Path = f.FullName, Size = len, Modified = f.LastWriteTime });
+        _seenLarge = seen;
+        var list = new List<FoundFile>(heap.Count);
+        while (heap.TryDequeue(out var f, out var len)) list.Add(new FoundFile { Path = f.Path, Size = len, Modified = f.Modified });
         list.Reverse();
         return list;
     }
@@ -503,9 +539,10 @@ public static class ToolsService
             long len;
             try { len = f.Length; } catch { continue; }
             if (++seen % 5000 == 0) progress?.Report($"Looked at {seen:N0} files…");
-            if (len < minBytes) continue;
+            if (len < Math.Max(1, minBytes)) continue; // empty files are never "duplicates" worth reviewing
             (bySize.TryGetValue(len, out var l) ? l : bySize[len] = new()).Add(f.FullName);
         }
+        _seenDup = seen;
         var result = new List<FoundFile>();
         int group = 0, checkedSets = 0;
         var candidates = bySize.Where(kv => kv.Value.Count > 1).OrderByDescending(kv => kv.Key).ToList();
@@ -594,6 +631,7 @@ public static class ToolsService
         try
         {
             if (PrivacyService.IsProtected(path)) return "Skipped (Windows or program folder): " + path;
+            if (NoBin(path) is { Length: > 0 } skip) return skip;
             Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(path, Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs,
                 Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
             ActivityLog.Add("Disk tools", "Moved to Recycle Bin: " + path);

@@ -38,25 +38,73 @@ public partial class WindowsTweaks : UserControl
         Choice.ItemsSource=Options;
         Choice.SelectedIndex=0;
         Loaded+=Refresh;
-        foreach(var (label,target,icon) in new (string,int,string)[]{
-            ("Transparency",0,"\uE790"),("Taskbar motion",3,"\uE7F8"),("Game Mode",1,"\uE7FC"),
-            ("Thumbnails",4,"\uE91B"),("Folder tips",5,"\uE8B7"),("Capture buffer",2,"\uE714"),("Recording audio",6,"\uE767"),("Notifications",7,"\uEA8F"),("Startup apps",-1,"\uE768"),("Power mode",-2,"\uE945")})
-        {
-            var shortcut=new Button{Content=label,Margin=new Thickness(0,2,6,2),ToolTip=target>=0?Options[target].Description:"Open this section in FusionDeck"};
+        foreach(var (label,icon) in new[]{("Startup apps","\uE768"),("Power mode","\uE945")}){
+            var shortcut=new Button{Content=label,Margin=new Thickness(0,2,6,2)};
             Helpers.Icon.SetGlyph(shortcut,icon);
             shortcut.Click+=(_,_)=>{
-                if(target>=0){Choice.SelectedIndex=target;Refresh(this,new RoutedEventArgs());}
-                else if(target==-1)Helpers.Jump.To(FeatureIndex.All.First(x=>x.Title=="Startup apps"));
+                if(label=="Startup apps")Helpers.Jump.To(FeatureIndex.All.First(x=>x.Title=="Startup apps"));
                 else Helpers.Jump.To(new Feature("Power mode","performance",null,"Windows power mode","\uE945"));
             };
-            if(target>=0){
-                void Highlight(){shortcut.FontWeight=Choice.SelectedIndex==target?FontWeights.Bold:FontWeights.Normal;
-                    shortcut.SetResourceReference(ForegroundProperty,Choice.SelectedIndex==target?"AccentLightBrush":"TextBrush");}
-                Choice.SelectionChanged+=(_,_)=>Highlight();Highlight();
-            }
             Quick.Children.Add(shortcut);
         }
-        InitAdvanced();
+    }
+    static string GlyphOf(Option o)=>o.Name switch{
+        "Transparency effects"=>"\uE790","Game Mode"=>"\uE7FC","Background game recording"=>"\uE714",
+        "Taskbar animations"=>"\uE8A5","Icons instead of thumbnails"=>"\uE8B9","File details in folder tips"=>"\uE8B7",
+        "Game recording audio"=>"\uE767","Notification banners"=>"\uEA8F",_=>"\uE713"};
+    internal static void Titles(Grid host,string left,string right){
+        host.Children.Clear();
+        var d=new DockPanel{Margin=new Thickness(4,0,4,0)};
+        var r=Helpers.ListUi.ColumnTitle(right);DockPanel.SetDock(r,Dock.Right);d.Children.Add(r);
+        d.Children.Add(Helpers.ListUi.ColumnTitle(left));
+        host.Children.Add(d);
+    }
+    void DrawSwitches(){
+        SwitchRows.Children.Clear();
+        Titles(SwitchTitles,"Setting","State  ·  switch  ·  undo");
+        Dictionary<string,int?> saved;
+        try{saved=ReadBackup();}catch{saved=new();}
+        foreach(var option in Options){
+            var controls=new StackPanel{Orientation=Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Center};
+            var toggle=new CheckBox{Margin=new Thickness(0,0,10,0),VerticalAlignment=VerticalAlignment.Center,MinWidth=78};
+            System.Windows.Automation.AutomationProperties.SetName(toggle,option.Name);
+            var undo=new Button{Content="Undo",VerticalAlignment=VerticalAlignment.Center,IsEnabled=false,Margin=new Thickness(0)};
+            Helpers.Icon.SetGlyph(undo,"\uE7A7");
+            controls.Children.Add(toggle);controls.Children.Add(undo);
+            var text=RowParts.TitleBlock(option.Name,option.Description.Split(". ")[0].TrimEnd('.')+".",option.Description);
+            var description=(TextBlock)text.Children[1];
+            UIElement pill;Helpers.ListUi.Tone mark=Helpers.ListUi.Tone.Neutral;
+            try{
+                int? original=Read(option);
+                bool ours=saved.ContainsKey(option.Value);
+                undo.IsEnabled=ours;
+                toggle.IsChecked=original==1;
+                toggle.Content=original switch{1=>"On",0=>"Off",_=>"Default"};
+                // Changed from the Windows default = a stored value. Green when set (by you or here), grey when untouched.
+                if(original==null)pill=Helpers.ListUi.Pill("Default");
+                else{mark=Helpers.ListUi.Tone.Good;pill=Helpers.ListUi.Pill((original==1?"On":"Off")+"  ·  Changed ✓",Helpers.ListUi.Tone.Good);}
+                if(pill is FrameworkElement pf)pf.ToolTip=original==null?"No preference is stored – Windows decides.":ours?"Changed with FusionDeck. Undo puts back the earlier value.":"A preference is stored for this user (set in Windows Settings or by another app).";
+                toggle.Click+=(_,e)=>{
+                    bool turnOn=toggle.IsChecked==true;
+                    toggle.IsChecked=original==1;
+                    Choice.SelectedItem=option;
+                    if(original==null){
+                        var answer=SkinDialog.Show(Window.GetWindow(this),"Windows has no stored preference for "+option.Name+".\n\nYes turns it on. No turns it off. Cancel leaves the Windows default.","Choose preference",MessageBoxButton.YesNoCancel,MessageBoxImage.Question,MessageBoxResult.Cancel);
+                        if(answer==MessageBoxResult.Cancel||answer==MessageBoxResult.None)return;
+                        turnOn=answer==MessageBoxResult.Yes;
+                        StoreChoice(option,turnOn,e);
+                    }else Apply(turnOn?Enable:Disable,e);
+                    DrawSwitches();
+                };
+                undo.Click+=(_,e)=>{Choice.SelectedItem=option;Restore(Undo,e);};
+            }catch(Exception ex){
+                toggle.IsEnabled=false;toggle.Content="Unavailable";
+                description.Text=ex.Message;mark=Helpers.ListUi.Tone.Warn;
+                pill=Helpers.ListUi.Pill("Can't read",Helpers.ListUi.Tone.Warn);
+            }
+            var icon=RowParts.GlyphTile(GlyphOf(option),mark==Helpers.ListUi.Tone.Good?Helpers.ListUi.Tone.Good:Helpers.ListUi.Tone.Accent);
+            SwitchRows.Children.Add(RowParts.Row(icon,text,pill,controls,mark,!toggle.IsEnabled));
+        }
     }
     private static int? Read(Option item)
     {
@@ -70,7 +118,7 @@ public partial class WindowsTweaks : UserControl
     private void Refresh(object sender,RoutedEventArgs e)
     {
         if(Choice.SelectedItem is not Option item)return;
-        RefreshAdvanced();
+        if(SwitchRows!=null){DrawSwitches();DrawAdvanced();}
         Details.Text=item.Description;
         Result.Text="";
         Enable.IsEnabled=Disable.IsEnabled=Undo.IsEnabled=UndoAll.IsEnabled=false;
@@ -98,15 +146,18 @@ public partial class WindowsTweaks : UserControl
     {
         if(Choice.SelectedItem is not Option item)return;
         if(SkinDialog.Show(Window.GetWindow(this),$"Turn {(sender==Enable?"on":"off")} {item.Name}?","Windows tweaks",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+        StoreChoice(item,sender==Enable,e);
+    }
+    void StoreChoice(Option item,bool turnOn,RoutedEventArgs e){
         try
         {
             var backup=ReadBackup();
             if(backup.TryAdd(item.Value,Read(item)))SaveBackup(backup);
-            Set(item,sender==Enable?1:0);
-            Refresh(sender,e);
+            Set(item,turnOn?1:0);
+            Refresh(this,e);
             Result.Text="Saved for this Windows user. Restart the game or sign out and back in for changes to take effect.";
         }
-        catch(Exception ex){Refresh(sender,e);Result.Text=ex.Message;}
+        catch(Exception ex){Refresh(this,e);Result.Text=ex.Message;}
     }
     internal static IEnumerable<(string Title,Action Undo)> UndoList()
     {

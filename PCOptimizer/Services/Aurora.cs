@@ -19,6 +19,7 @@ public sealed record Appearance
     public double Speed {get;set;}=1;
     public int Minutes {get;set;}=15;
     public string Font {get;set;}="";
+    public string SidebarIcons {get;set;}="Medium";
     public string Layout {get;set;}="Balanced";
     public string Nav {get;set;}="Default";
     public string Accent {get;set;}="";
@@ -81,7 +82,7 @@ internal static class Aurora
             ["AccentBrush"]=accent.ToString(),["AccentLightBrush"]=Blend(accent,ink,.21).ToString(),["AccentHoverBrush"]=Blend(accent,ink,.1).ToString(),
             ["OnAccentBrush"]=Light(accent)?"#071B26":"#FFFFFF",["LabelBrush"]=second.ToString()};
         return SkinService.All[1] with{Name=name,Colors=shades,Base=light?"Light":"Dark",Window=null,Rail=null,
-            Desc=name+"   /   Aurora collection",Meter=SkinService.Lin(accent.ToString(),second.ToString())};
+            Desc="Aurora collection – same layout, its own colours",Meter=SkinService.Lin(accent.ToString(),second.ToString())};
     }
     internal static string Scheduled(DateTime now)=>now.Hour is >=7 and <19?Style.Day:Style.Night;
     internal static int Level
@@ -100,6 +101,9 @@ internal static class Aurora
     internal static void Apply(ResourceDictionary resources,Appearance look,Color? sampled=null)
     {
         if(look.Font.Length>0)resources["AppFont"]=new FontFamily(look.Font);
+        double size=look.SidebarIcons switch{"Compact"=>38,"Large"=>84,_=>56};
+        resources["SidebarArtSize"]=size;
+        resources["RailArtSize"]=Math.Min(64,size);
         resources["SurfacePadding"]=look.Layout switch{"Dense"=>new Thickness(14,10,14,10),"Spacious"=>new Thickness(30,26,30,26),_=>new Thickness(22,18,22,18)};
         resources["SurfaceEdge"]=look.Layout=="Spacious"?new Thickness(4,1,1,1):new Thickness(1);
         resources["CardRadius"]=new CornerRadius(look.Radius);
@@ -119,6 +123,54 @@ internal static class Aurora
             resources["OnAccentBrush"]=new SolidColorBrush(Light(c)?ColorsBlack:ColorsWhite);
             resources["MeterBrush"]=new LinearGradientBrush(c,((SolidColorBrush)resources["LabelBrush"]).Color,0);
         }
+        EnsureEdge(resources);
+    }
+    /// <summary>
+    /// "ControlEdgeBrush": the outline of off-switches and text boxes. Skins often make it very faint (about 1.4 : 1),
+    /// so it is pushed toward the text colour until it stands out at least 3 : 1 against the card behind it.
+    /// </summary>
+    internal static void EnsureEdge(ResourceDictionary resources)
+    {
+        try
+        {
+            if(resources["ButtonBorderBrush"] is not SolidColorBrush edge||resources["TextBrush"] is not SolidColorBrush text)return;
+            var behind=resources["CardBrush"] is SolidColorBrush card?card.Color:resources["BgBrush"] is SolidColorBrush bg?bg.Color:System.Windows.Media.Colors.Black;
+            if(behind.A<255&&resources["BgBrush"] is SolidColorBrush under)behind=Blend(under.Color,Color.FromRgb(behind.R,behind.G,behind.B),behind.A/255.0);
+            var c=Color.FromRgb(edge.Color.R,edge.Color.G,edge.Color.B);
+            for(int i=0;i<10&&Contrast(c,behind)<3;i++)c=Blend(c,text.Color,.15);
+            var brush=new SolidColorBrush(c);
+            resources["ControlEdgeBrush"]=brush;
+        }
+        catch{}
+        EnsurePopup(resources);
+    }
+    /// <summary>
+    /// "PopupBrush": a fully opaque version of the card colour for drop-down lists, menus, tool tips and dialogs.
+    /// Cards may be see-through (card transparency in Appearance, or skins with translucent cards), and a
+    /// see-through drop-down lets the page behind show through the list, which makes it hard to read.
+    /// "PopupBorderBrush" is its outline, strong enough to separate it from the page.
+    /// </summary>
+    internal static void EnsurePopup(ResourceDictionary resources)
+    {
+        try
+        {
+            var under=resources["BgBrush"] is SolidColorBrush bg?bg.Color:System.Windows.Media.Colors.Black;
+            under=Color.FromRgb(under.R,under.G,under.B);
+            var card=resources["CardBrush"] is SolidColorBrush cb?cb.Color:under;
+            var c=Blend(under,Color.FromRgb(card.R,card.G,card.B),card.A/255.0);
+            var ink=resources["TextBrush"] is SolidColorBrush t?t.Color:System.Windows.Media.Colors.White;
+            // a touch lighter (dark skins) or whiter (light skins) than the card, so it floats above the page
+            c=Light(c)?Blend(c,System.Windows.Media.Colors.White,.35):Blend(c,ink,.035);
+            resources["PopupBrush"]=new SolidColorBrush(c);
+            var edge=resources["ButtonBorderBrush"] is SolidColorBrush e?Color.FromRgb(e.Color.R,e.Color.G,e.Color.B):Blend(c,ink,.2);
+            for(int i=0;i<8&&Contrast(edge,c)<1.6;i++)edge=Blend(edge,ink,.12);
+            resources["PopupBorderBrush"]=new SolidColorBrush(edge);
+        }
+        catch{}
+    }
+    static double Contrast(Color a,Color b){
+        static double L(Color c){static double f(byte v){double s=v/255.0;return s<=.03928?s/12.92:Math.Pow((s+.055)/1.055,2.4);}return .2126*f(c.R)+.7152*f(c.G)+.0722*f(c.B);}
+        double x=L(a),y=L(b);return (Math.Max(x,y)+.05)/(Math.Min(x,y)+.05);
     }
     static readonly Color ColorsBlack=Color.FromRgb(7,17,27),ColorsWhite=Color.FromRgb(255,255,255);
     internal static (BitmapSource Image,Color Accent) Decode(string path,int blur)

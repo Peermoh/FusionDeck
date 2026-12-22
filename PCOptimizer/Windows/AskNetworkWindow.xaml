@@ -7,7 +7,7 @@
   <StackPanel Margin="20">
     <TextBlock Text="🌐 An app wants to use the internet" Style="{StaticResource H2}"/>
     <TextBlock x:Name="AppName" FontSize="18" FontWeight="SemiBold"/>
-    <TextBlock x:Name="AppPath" Style="{StaticResource Sub}" FontSize="11" Margin="0,4,0,12" TextWrapping="Wrap"/>
+    <TextBlock x:Name="AppPath" Style="{StaticResource Sub}" FontSize="12" Margin="0,4,0,12" TextWrapping="Wrap"/>
     <TextBlock x:Name="ReasonText" Visibility="Collapsed" FontWeight="SemiBold" Foreground="{DynamicResource WarnBrush}" TextWrapping="Wrap" Margin="0,0,0,10"/>
     <Border x:Name="StateBox" CornerRadius="8" Padding="12,10" Margin="0,0,0,12" BorderThickness="1">
       <StackPanel>

@@ -32,6 +32,9 @@ internal sealed class AppearanceView:UserControl
     readonly Grid previewMetrics=new();
     readonly TextBlock settingsSummary=new(){TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,6,0,6)};
     readonly WrapPanel controls=new();
+    readonly Border changesBar=new(){Padding=new Thickness(14,8,10,8),Margin=new Thickness(0,8,0,0),BorderThickness=new Thickness(1.5),Visibility=Visibility.Collapsed};
+    bool Changed=>!Equals(draft,S.Look)||theme!=S.Skin||motion!=S.MotionMode;
+    void ShowPending()=>changesBar.Visibility=Changed?Visibility.Visible:Visibility.Collapsed;
     int generation;
     public AppearanceView()
     {
@@ -39,8 +42,27 @@ internal sealed class AppearanceView:UserControl
         var dock=new DockPanel{Margin=new Thickness(0,0,10,0)};Content=dock;
         var top=new DockPanel{Margin=new Thickness(0,0,0,8)};
         DockPanel.SetDock(top,Dock.Top);dock.Children.Add(top);
-        var apply=Button("Apply changes",Apply);apply.SetResourceReference(StyleProperty,"Primary");DockPanel.SetDock(apply,Dock.Right);top.Children.Add(apply);
         top.Children.Add(new PageHeader{Title="Appearance",Glyph="\uE790"});
+        // "Apply changes · Cancel" in a bar along the bottom, shown only while something differs from what is saved
+        var apply=Button("Apply changes",Apply);apply.SetResourceReference(StyleProperty,"Primary");apply.Margin=new Thickness(8,0,0,0);
+        var cancel=Button("Cancel",()=>{draft=S.Look with{};theme=S.Skin;motion=S.MotionMode;Build();});cancel.Margin=new Thickness(8,0,0,0);
+        var buttons=new StackPanel{Orientation=Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Center};
+        buttons.Children.Add(cancel);buttons.Children.Add(apply);
+        DockPanel.SetDock(buttons,Dock.Right);
+        var bar=new DockPanel{LastChildFill=true};
+        bar.Children.Add(buttons);
+        var dot=new TextBlock{Text="\u25CF",FontSize=11,Margin=new Thickness(0,0,8,0),VerticalAlignment=VerticalAlignment.Center};
+        dot.SetResourceReference(ForegroundProperty,"WarnBrush");
+        var pending=new TextBlock{Text="Unsaved appearance changes \u2013 the preview shows them; Apply keeps them.",TextWrapping=TextWrapping.Wrap,VerticalAlignment=VerticalAlignment.Center,FontWeight=FontWeights.SemiBold};
+        pending.SetResourceReference(ForegroundProperty,"TextBrush");
+        var words=new StackPanel{Orientation=Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Center};
+        words.Children.Add(dot);words.Children.Add(pending);
+        bar.Children.Add(words);
+        changesBar.Child=bar;
+        changesBar.SetResourceReference(Border.BackgroundProperty,"PopupBrush");
+        changesBar.SetResourceReference(Border.BorderBrushProperty,"AccentBrush");
+        changesBar.SetResourceReference(Border.CornerRadiusProperty,"PanelRadius");
+        DockPanel.SetDock(changesBar,Dock.Bottom);dock.Children.Add(changesBar);
         DockPanel.SetDock(status,Dock.Bottom);dock.Children.Add(status);
         var grid=new Grid();grid.ColumnDefinitions.Add(new());grid.ColumnDefinitions.Add(new(){Width=new GridLength(325)});dock.Children.Add(grid);
         var left=new ScrollViewer{Content=edit,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Margin=new Thickness(0,0,10,0)};
@@ -79,10 +101,10 @@ internal sealed class AppearanceView:UserControl
     Button Button(string name,Action action)
     {
         var b=new Button{Content=name,Margin=new Thickness(0,3,5,3),Padding=new Thickness(10,7,10,7)};
-        b.Click+=(_,_)=>{try{action();}catch(Exception ex){status.Text=ex.Message;}};
+        b.Click+=(_,_)=>{try{status.SetResourceReference(ForegroundProperty,"TextBrush");action();}catch(Exception ex){status.Text=ex.Message;status.SetResourceReference(ForegroundProperty,"BadBrush");}};
         return b;
     }
-    void Update(){debounce.Stop();debounce.Start();}
+    void Update(){debounce.Stop();debounce.Start();ShowPending();}
     void Option(Panel host,string label,string[] items,string current,Action<string> changed)
     {
         host.Children.Add(new TextBlock{Text=label,Margin=new Thickness(0,9,0,4)});
@@ -117,13 +139,17 @@ internal sealed class AppearanceView:UserControl
             var boxes=new UniformGrid{Columns=3};
             foreach(var key in new[]{"CardBrush","ButtonBrush","NavSelectedBrush"})boxes.Children.Add(new Border{Height=19,Background=(Brush)d[key],Margin=new Thickness(1),CornerRadius=new CornerRadius(4)});
             shapes.Children.Add(boxes);card.Child=shapes;inner.Children.Add(card);
-            inner.Children.Add(new TextBlock{Text=name,FontSize=12,Margin=new Thickness(1,6,0,0)});
+            var chosen=theme==name&&!draft.Auto;
+            var caption=new TextBlock{Text=chosen?"\u2713 "+name:name,FontSize=12,Margin=new Thickness(1,6,0,0),FontWeight=chosen?FontWeights.SemiBold:FontWeights.Normal};
+            if(chosen)caption.SetResourceReference(ForegroundProperty,"GoodBrush");
+            inner.Children.Add(caption);
             var button=Button(name,()=>{theme=name;draft.Auto=false;
                 draft.Layout=name switch{"Cyberpunk" or "Titanium" or "OLED Black"=>"Dense","Crystal" or "Sakura" or "Arctic" or "Nebula"=>"Spacious",_=>"Balanced"};
                 draft.Radius=draft.Layout=="Dense"?5:draft.Layout=="Spacious"?26:15;
                 draft.Glass=draft.Layout=="Spacious"?36:draft.Layout=="Dense"?0:18;draft.Accent="";draft.SampleAccent=false;Build();});
             button.Content=inner;button.Padding=new Thickness(6);button.BorderThickness=new Thickness(1.5);
-            if(theme==name)button.SetResourceReference(BorderBrushProperty,"AccentBrush");
+            if(chosen){button.SetResourceReference(BorderBrushProperty,"GoodBrush");button.BorderThickness=new Thickness(2);}
+            System.Windows.Automation.AutomationProperties.SetName(button,chosen?name+" (chosen)":name);
             tiles.Children.Add(button);
         }
         edit.Children.Add(tiles);
@@ -141,12 +167,19 @@ internal sealed class AppearanceView:UserControl
         var swatches=new WrapPanel();
         foreach(string color in new[]{"","#52E6D8","#AB93FF","#70B4FF","#FF9170","#6DDF86","#FD82B6","#FFD266"}){
             var btn=Button(color==""?"Theme":"  ",()=>{draft.Accent=color;draft.SampleAccent=false;Build();});
-            if(color!=""){btn.Background=new SolidColorBrush(SkinService.C(color));btn.ToolTip=color;}
+            if(color!=""){btn.Background=new SolidColorBrush(SkinService.C(color));btn.ToolTip=color;System.Windows.Automation.AutomationProperties.SetName(btn,"Accent "+color);}
+            if(draft.Accent==color&&!draft.SampleAccent)
+            {   // the accent in use: a tick and a green ring
+                btn.SetResourceReference(BorderBrushProperty,"GoodBrush");btn.BorderThickness=new Thickness(2);
+                if(color!=""){btn.Content="\u2713";btn.Foreground=Aurora.Light(SkinService.C(color))?new SolidColorBrush(Color.FromRgb(7,17,27)):Brushes.White;btn.FontWeight=FontWeights.Bold;}
+                else btn.Content="\u2713 Theme";
+            }
             swatches.Children.Add(btn);
         }
         edit.Children.Add(swatches);
         Option(edit,"Icon colors",["Theme","Accent","Neutral"],draft.Icons,x=>draft.Icons=x);
         Option(edit,"Layout",["Dense","Balanced","Spacious"],draft.Layout,x=>draft.Layout=x);
+        Option(edit,"Sidebar icon size",["Compact","Medium","Large"],draft.SidebarIcons,x=>draft.SidebarIcons=x);
         Option(edit,"Navigation position",Aurora.Nav,draft.Nav,x=>draft.Nav=x);
         Option(edit,"Font",new[]{"Theme default"}.Concat(Fonts.SystemFontFamilies.Select(f=>f.Source).Where(n=>n.Length<80&&!n.Contains('#')).Order()).ToArray(),draft.Font==""?"Theme default":draft.Font,x=>draft.Font=x=="Theme default"?"":x);
         Toggle(edit,"Automatic day and night themes",draft.Auto,x=>draft.Auto=x);
@@ -158,6 +191,9 @@ internal sealed class AppearanceView:UserControl
         edit.Children.Add(controls);
         edit.Children.Add(new TextBlock{Text="Theme files contain appearance preferences only. Personal photos and their paths stay on this PC.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,25)});
         Option(choices,"Animation",Aurora.Motions,Aurora.Motions[Math.Clamp(motion,0,4)],x=>motion=Array.IndexOf(Aurora.Motions,x));
+        choices.Children.Add(new TextBlock{Text="Used across the whole app after Apply: page changes, cards and list rows appearing, hover and press effects, opening sections and the background. Off and Low resource mode: no motion. Minimal: short fades only. Cinematic: everything.",
+            TextWrapping=TextWrapping.Wrap,FontSize=11.5,Margin=new Thickness(0,4,0,2),Opacity=.9});
+        ((TextBlock)choices.Children[^1]).SetResourceReference(ForegroundProperty,"SubTextBrush");
         Toggle(choices,"Low resource mode",draft.Economy,x=>draft.Economy=x);
         Range("Motion speed",draft.Speed,.5,2,x=>draft.Speed=x,.1);
         Range("Blur",draft.Blur,0,60,x=>draft.Blur=(int)x);
@@ -194,6 +230,7 @@ internal sealed class AppearanceView:UserControl
             settingsSummary.Text=$"{name}   ·   {draft.Layout}   ·   {draft.Nav} navigation";
             wave.Preview=draft;wave.PreviewLevel=level;wave.InvalidateVisual();
             status.Text=scene.Error;
+            status.SetResourceReference(ForegroundProperty,string.IsNullOrEmpty(scene.Error)?"TextBrush":"WarnBrush");
         }catch(Exception ex){status.Text=ex.Message;}
     }
     void Apply()
@@ -204,7 +241,9 @@ internal sealed class AppearanceView:UserControl
         S.Look=draft with{};S.Skin=theme;S.MotionMode=motion;
         if(!S.TrySave()){(S.Look,S.Skin,S.MotionMode)=old;status.Text="Could not save preferences.";return;}
         if(Window.GetWindow(this) is MainWindow mw)_=mw.Paint();
-        status.Text="Appearance saved. Reopen FusionDeck for navigation changes.";
+        status.Text="\u2713 Appearance saved. Reopen FusionDeck for navigation changes.";
+        status.SetResourceReference(ForegroundProperty,"GoodBrush");
+        ShowPending();
     }
     record StyleFile(string Theme,Appearance Style,int Motion);
     void Export()

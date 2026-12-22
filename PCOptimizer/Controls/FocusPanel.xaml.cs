@@ -15,8 +15,9 @@ public partial class FocusPanel : UserControl
     {
         InitializeComponent();
         Loaded+=ListProfiles;
+        DisplayTimer.Bind(this, timer);
         timer.Tick += (_,_) => Update();
-        Loaded += (_,_) => { Refresh(this,null!); last.Clear(); samples.Clear(); Update(); timer.Start(); };
+        Loaded += (_,_) => { Refresh(this,null!); last.Clear(); samples.Clear(); Update();  };
         Unloaded += (_,_) => timer.Stop();
     }
     private void Refresh(object sender,RoutedEventArgs e)

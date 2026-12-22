@@ -1,40 +1,18 @@
-# Changes
+# FusionDeck 1.4.50
 
-## 1.4.0 · FusionDeck version series
+## Home
 
-- Choose Everyday, Gaming or Expert. Each dashboard keeps its own widget order and shortcuts. Switching views leaves power and cooling settings unchanged.
-- Gaming adds optional live FPS and frame timing. Expert adds sensor charts and expanded diagnostics.
-- Added icon navigation, appearance controls, Windows power mode fallback, separate CPU and GPU restores, traffic history and two-second live timelines.
-- See [the detailed changelog](PCOptimizer/README.md) for earlier changes in the 1.x series.
+- The health gauge fills to the current score. Its wave animation follows the animation setting and pauses when the app loses focus.
+- Health tiles show a short reading and highlight items worth reviewing.
+- Review findings, snooze them for seven days or bring hidden items back. Important findings can only be snoozed.
+- Expand the list of checks to see what contributed to the report.
 
-## 2.49.1
+## Junk Cleaner
 
-- PC Optimizer is now FusionDeck, with a new Windows icon and familiar data locations.
-- The dashboard shows CPU and memory trends and adapts to smaller windows.
-- Performance includes additional graphics, recording and background controls. Live traffic keeps the selected process during gaps. Interrupted CPU tests no longer replace comparison baselines.
+- Select individual files or entire categories. The cleanup total follows your selection.
+- Review the source, folder, file type and modification time. Right-click a file to open its folder.
+- The cleaner checks each selected path against its category before deletion. Quick cleanup scans before asking for confirmation.
 
-## 2.48.0
+## Navigation
 
-- Live traffic follows the selected process by default. Top 8 compares active processes.
-- CPU tests now offer gradual or immediate load and separate comparisons by mode.
-- Added in-app performance shortcuts and icons for sections and expandable groups.
-
-## 2.47.4
-
-Automatic duplicate scans release file handles before checkpoints. They resume at the saved offset when the file length and UTC modification time match. A changed or missing file is skipped. Manual scans keep their original read behaviour.
-
-## 2.47.3
-
-Automatic review pauses on activity or loss of AC power and preserves in-memory progress while the app remains open.
-
-## 2.47.2
-
-The weekly timestamp advances only when both automatic scans succeed.
-
-## 2.47.1
-
-Improved second-launch handling, made weekly review opt-in for new settings, added upload policy cleanup and extended Reset to cover tweaks, app profiles and bandwidth limits.
-
-## 2.47.0
-
-Added a separate .NET networking library for optional per-app TCP download limits.
+Expert has a dedicated sliders icon. Short labels such as “low” and “off” match whole words when choosing icons.

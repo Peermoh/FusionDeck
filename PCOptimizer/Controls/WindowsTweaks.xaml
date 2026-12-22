@@ -1,37 +1,43 @@
-<UserControl x:Class="PCOptimizer.Controls.WindowsTweaks" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<UserControl x:Class="PCOptimizer.Controls.WindowsTweaks" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="clr-namespace:PCOptimizer.Controls">
  <Border Style="{StaticResource Card}">
   <StackPanel>
    <DockPanel>
     <Button DockPanel.Dock="Right" Content="Refresh" Click="Refresh"/>
-    <TextBlock Tag="Jump:Windows tweaks" Text="Windows tweaks" Style="{StaticResource H2}"/>
+    <StackPanel Orientation="Horizontal">
+     <TextBlock Tag="Jump:Windows tweaks" Text="Windows tweaks" Style="{StaticResource H2}" VerticalAlignment="Center"/>
+     <c:HelpTip Text="Change a preference with its switch. Windows default means no explicit choice is saved. A green marker shows what is changed from the default; Undo restores your previous value. Hover a description to read the full explanation."/>
+    </StackPanel>
    </DockPanel>
-   <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Text="Select a setting to view its current state. Restore all includes advanced controls."/>
+   <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Text="Green = changed from the Windows default."/>
+   <Grid x:Name="SwitchTitles" Margin="0,12,0,2"/>
+   <StackPanel Name="SwitchRows" Margin="0,0,0,8"/>
    <WrapPanel Name="Quick" Margin="0,6,0,0"/>
-   <TextBlock Style="{StaticResource H2}" Margin="0,12,0,4" Text="{Binding SelectedItem.Name,ElementName=Choice}"/>
-      <ComboBox Visibility="Collapsed" x:Name="Choice" DisplayMemberPath="Name" SelectionChanged="Changed" Margin="0,8"/>
-   <TextBlock x:Name="Details" TextWrapping="Wrap"/>
-   <TextBlock x:Name="State" Margin="0,6" FontWeight="SemiBold" Foreground="{DynamicResource AccentLightBrush}" TextWrapping="Wrap"/>
+
+   <ComboBox Visibility="Collapsed" x:Name="Choice" DisplayMemberPath="Name" SelectionChanged="Changed" Margin="0,8"/>
+   <StackPanel Visibility="Collapsed">
+    <TextBlock x:Name="Details" TextWrapping="Wrap"/>
+    <TextBlock x:Name="State" Margin="0,6" FontWeight="SemiBold" Foreground="{DynamicResource AccentLightBrush}" TextWrapping="Wrap"/>
+    <WrapPanel>
+     <Button Name="Enable" Content="Turn on" Click="Apply"/>
+     <Button Name="Disable" Content="Turn off" Click="Apply"/>
+     <Button Name="Undo" Content="Undo" Click="Restore"/>
+    </WrapPanel>
+   </StackPanel>
    <WrapPanel>
-    <Button Name="Enable" Content="Turn on" Click="Apply"/>
-    <Button Name="Disable" Content="Turn off" Click="Apply"/>
-    <Button Name="Undo" Content="Undo" Click="Restore"/>
     <Button Name="UndoAll" Content="Restore all tweaks" Click="Restore"/>
    </WrapPanel>
    <TextBlock x:Name="Result" TextWrapping="Wrap" Style="{StaticResource Sub}"/>
-   <TextBlock Text="Advanced controls" Style="{StaticResource H2}" Margin="0,12,0,4"/>
-   <WrapPanel Name="Links"/>
-   <TextBlock Name="Explanation" TextWrapping="Wrap" Margin="0,6"/>
-   <WrapPanel Name="GpuRow">
-    <Button Content="Choose application" Click="PickGpu"/>
-    <ComboBox Name="GpuApps" Width="245" SelectionChanged="GpuChanged" Margin="4"/>
-   </WrapPanel>
-   <TextBlock Name="AdvancedState" TextWrapping="Wrap" Foreground="{DynamicResource AccentLightBrush}" Margin="0,4"/>
-   <WrapPanel>
-    <ComboBox Name="Values" Width="222" Margin="0,4,6,4"/>
-    <Button Name="SaveAdvancedButton" Content="Apply" Click="ChangeAdvanced"/>
-    <Button Name="UndoAdvanced" Content="Undo" Click="ChangeAdvanced"/>
-   </WrapPanel>
-   <TextBlock Name="AdvancedResult" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
+   <Expander Header="Advanced controls" Margin="0,12,0,4" IsExpanded="True">
+    <StackPanel Margin="0,6,0,0">
+     <StackPanel Orientation="Horizontal">
+      <TextBlock Style="{StaticResource Sub}" VerticalAlignment="Center" Text="Graphics, recording and PC-wide restrictions."/>
+      <c:HelpTip Text="Rows marked PC-wide are Windows policies and affect every user of this PC. Controls this PC can't use are greyed with the reason. Every change asks first and can be undone per row or with Restore all tweaks."/>
+     </StackPanel>
+     <Grid x:Name="AdvancedTitles" Margin="0,10,0,2"/>
+     <StackPanel Name="AdvancedRows"/>
+     <TextBlock Name="AdvancedResult" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+    </StackPanel>
+   </Expander>
   </StackPanel>
  </Border>
 </UserControl>

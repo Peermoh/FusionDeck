@@ -11,9 +11,44 @@ public partial class HardwarePanel:UserControl
     static string exe=>OptionalSetup.Lighting.Installed??throw new IOException("Install OpenRGB first.");
     public HardwarePanel(){
         InitializeComponent();
+        foreach(string code in new[]{"24DCD1","39A4FF","A888FF","FF529B","FF663E","FFD44D","7EEC76","FFFFFF"}){
+            var swatch=new Button{Width=36,MinWidth=0,Height=36,Padding=new Thickness(3),Margin=new Thickness(0,0,5,0),ToolTip="#"+code,
+                Content=new Border{Width=23,Height=23,CornerRadius=new CornerRadius(7),Background=Colour(code)}};
+            System.Windows.Automation.AutomationProperties.SetName(swatch,"Colour "+code);
+            swatch.Click+=(_,_)=>{Hex.Text=code;ColorCode.Text=code;};
+            Palette.Children.Add(swatch);
+        }
+        Hex.TextChanged+=(_,_)=>PreviewKeys();TufMode.SelectionChanged+=(_,_)=>PreviewKeys();Tempo.SelectionChanged+=(_,_)=>PreviewKeys();
+        PreviewKeys();
+        // ASUS laptops use Performance mode and fan curves; the Lenovo/HP/Dell probe would only show an empty list.
+        if(PCOptimizer.Services.DeviceInfo.IsAsus)OemSection.Visibility=System.Windows.Visibility.Collapsed;
         Native.IsEnabled=AsusAcpi.SupportsRgb;
         NativeInfo.Text=Native.IsEnabled?"Use one lighting controller at a time. Color cycle ignores the RGB value.":"TUF RGB unavailable. Requires a supported ASUS firmware interface and System Control Interface driver.";
         RefreshSetup(this,EventArgs.Empty);
+        CheckLamps(this,new RoutedEventArgs());
+    }
+    static System.Windows.Media.Brush Colour(string hex)=>new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#"+hex));
+    void PreviewKeys(){
+        KeysPreview.Children.Clear();
+        bool cycle=TufMode.SelectedIndex==2;
+        if(cycle && !Regex.IsMatch(Hex.Text,@"\A[0-9a-fA-F]{6}\z")){Hex.Text="24DCD1";return;} Hex.IsEnabled=!cycle;
+        if(!cycle&&!Regex.IsMatch(Hex.Text,@"\A[0-9a-fA-F]{6}\z")){PreviewLabel.Text="Enter six hex characters, for example 24DCD1.";return;}
+        string[] spectrum=["FF529B","FF663E","FFD44D","7EEC76","24DCD1","39A4FF","A888FF"];
+        for(int i=0;i<56;i++)KeysPreview.Children.Add(new Border{
+            Margin=new Thickness(2),CornerRadius=new CornerRadius(4),Opacity=0.68+0.1*(i/14),
+            Background=Colour(cycle?spectrum[(i%14)/2]:Hex.Text)});
+        PreviewLabel.Text=$"Preview    /    {(TufMode.SelectedItem as ComboBoxItem)?.Content}    /    "+(cycle?"Automatic colours":"#"+Hex.Text.ToUpperInvariant());
+    }
+    async void CheckLamps(object? s,RoutedEventArgs e){
+        LampInfo.Text="Checking for Dynamic Lighting devices...";
+        var lamps=await Task.Run(Views.ToolkitView.LampArrays);
+        LampInfo.Text=lamps.Count>0
+            ?$"Found {lamps.Count}: {string.Join(", ",lamps.Take(4))}{(lamps.Count>4?" ...":"")}. Set colours and effects in Windows Settings; they stay on without FusionDeck running. Turn off other lighting apps if colours fight."
+            :"No Dynamic Lighting device found. Windows 11 controls supported keyboards, mice and light strips here. For other devices use the built-in ASUS controls or OpenRGB below.";
+    }
+    void OpenLighting(object s,RoutedEventArgs e){
+        try{Process.Start(new ProcessStartInfo("ms-settings:personalization-lighting"){UseShellExecute=true});}
+        catch(Exception ex){LampInfo.Text="Dynamic Lighting needs Windows 11 23H2 or later. "+ex.Message;}
     }
     void RefreshSetup(object? sender,EventArgs e){
         Detect.IsEnabled=OptionalSetup.Lighting.Installed!=null;
@@ -106,9 +141,9 @@ public partial class HardwarePanel:UserControl
     }
     async void Firmware(object s,RoutedEventArgs e){
         var button=(Button)s;button.IsEnabled=false;
-        Settings.Text="Reading firmware...";
-        try{Settings.Text=await Task.Run(ReadFirmware);}
-        catch(Exception ex){Settings.Text="Firmware provider unavailable. "+ex.Message;}
+        Settings.Content="Reading firmware...";
+        try{Settings.Content=Views.ToolkitView.HistoryTable(["Firmware setting","Value"],(await Task.Run(ReadFirmware)).Split('\n'),"   ");}
+        catch(Exception ex){Settings.Content="Firmware provider unavailable. "+ex.Message;}
         finally{button.IsEnabled=true;}
     }
     static string ReadFirmware(){
@@ -126,7 +161,7 @@ public partial class HardwarePanel:UserControl
         foreach(ManagementObject row in data){
             string label=row[key]?.ToString()??"";
             if(!Regex.IsMatch(label.Split(',')[0],"(?i)power|thermal|battery|fan|performance|cooling|charging"))continue;
-            values.Add(val==""?label.Replace(","," · "):label+" · "+row[val]);
+            values.Add(val==""?label.Replace(",","   "):label+"   "+row[val]);
         }
         return string.Join("\n",values.Order().DefaultIfEmpty("No compatible settings reported."));
     }

@@ -8,7 +8,7 @@ namespace PCOptimizer.Services;
 
 internal static class Maintenance
 {
-    internal record Package(string Id,string Installed,string Available);
+    internal record Package(string Id,string Installed,string Available,string Name=""){internal string Label=>Name.Length>0?Name:Id;}
     internal static readonly Dictionary<string,(string Name,string Product,string Warning)> Optional=new()
     {
         ["Microsoft.MicrosoftSolitaireCollection"]=("Solitaire","9WZDNCRFHWD2","Local game progress may be lost."),
@@ -48,7 +48,7 @@ internal static class Maintenance
             if(parts.Count<4)continue;
             var id=parts[^3];
             if(!SafeId(id)||!id.Contains('.')||!parts[^1].Any(char.IsDigit)||!parts[^2].Any(char.IsDigit)||parts[^1].Contains('\u2026')||parts[^2].Contains('\u2026'))continue;
-            found.Add(new(id,parts[^2],parts[^1]));
+            found.Add(new(id,parts[^2],parts[^1],string.Join(' ',parts.Take(parts.Count-3)).TrimEnd('\u2026').Trim()));
         }
         return found.DistinctBy(p=>p.Id).ToList();
     }
@@ -77,15 +77,36 @@ internal static class Maintenance
         if(!Optional.ContainsKey(id))throw new InvalidOperationException("Protected package.");
         return PS($"$p=@(Get-AppxPackage -Name '{id}' -PackageTypeFilter Main | Where-Object {{ $_.Name -eq '{id}' -and !$_.NonRemovable -and !$_.IsFramework -and $_.PublisherId -eq '8wekyb3d8bbwe' }});if($p.Count -ne 1){{throw 'Package unavailable or protected'}};Remove-AppxPackage -Package $p[0].PackageFullName;'Removed for this user'",120000);
     }
-    internal static Task<string> Storage()=>PS("""
+    internal static async Task<string> Storage(){
+    var report=await PS("""
     Get-PhysicalDisk | ForEach-Object {
       $d=$_; $c=Get-StorageReliabilityCounter -PhysicalDisk $d -ErrorAction SilentlyContinue
       "$($d.FriendlyName)   /   $($d.MediaType)   /   $($d.HealthStatus)   /   $($d.OperationalStatus)"
+      if($d.Size){"  Capacity   $([math]::Round($d.Size/1GB,1)) GiB"}
+      if($d.BusType){"  Interface   $($d.BusType)"}
+      if($d.FirmwareVersion){"  Firmware   $($d.FirmwareVersion)"}
+      if($d.DeviceId -match '^[0-9]+$'){
+        try {
+          $disk=Get-Disk -Number ([int]$d.DeviceId) -ErrorAction Stop
+          if($disk.BusType -eq $d.BusType -and $disk.Size -eq $d.Size -and
+            (($d.UniqueId -and $disk.UniqueId -eq $d.UniqueId) -or ($d.SerialNumber -and $disk.SerialNumber -eq $d.SerialNumber))){
+             if($disk.BusType -eq 'NVMe'){"  @NVME   $($disk.Number)"}
+    $letters=@(Get-Partition -DiskNumber $disk.Number -ErrorAction SilentlyContinue | Where-Object {$_.DriveLetter -match '^[A-Za-z]$'} | ForEach-Object {"$($_.DriveLetter):"})
+    $identity="Disk $($disk.Number)"
+    if($letters.Count){$identity+=" / "+($letters -join ', ')}
+    if($letters -contains $env:SystemDrive){$identity+=" (Windows)"}
+    "  Volumes   $identity"
+          }
+        } catch {}
+      }
       foreach($n in 'Temperature','Wear','PowerOnHours','ReadErrorsUncorrected','WriteErrorsUncorrected'){
         if($null -ne $c.$n){"  $n   $($c.$n)"}
       }
       if($d.HealthStatus -ne 'Healthy' -or $c.Wear -ge 90 -or $c.ReadErrorsUncorrected -gt 0 -or $c.WriteErrorsUncorrected -gt 0){'Back up important files and check this drive with its manufacturer.'}
       ''
     }
-    """);
+    """).ConfigureAwait(false);
+    return Regex.Replace(report,@"(?m)^  @NVME   (\d+)\r?$",m=>
+        int.TryParse(m.Groups[1].Value,out int number)?string.Join("\n",DriveCounters.Read(number).DefaultIfEmpty("Power cycles   —")):"Power cycles   —");
+    }
 }

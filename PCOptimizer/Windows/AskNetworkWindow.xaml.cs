@@ -72,6 +72,16 @@ public partial class AskNetworkWindow : Window
     private async void Block_Click(object s, RoutedEventArgs e) => await Decide(false);
     private void Later_Click(object s, RoutedEventArgs e) => Close();
 
+    /// <summary>For "Capture every screen": the prompt as it looks, for a made-up program. No countdown, and closing it
+    /// decides nothing, logs nothing and changes no firewall rule.</summary>
+    internal static AskNetworkWindow Preview()
+    {
+        var w = new AskNetworkWindow(new NetApp { Name = "Example app", Path = @"C:\Program Files\Example\example.exe", LastDestination = "example.com (203.0.113.10)" });
+        w._timer.Stop();
+        w._done = true;
+        return w;
+    }
+
     private void LaterLog() => ConnectionLog.Add(_app, NetworkGuard.IsHeld(_app)
         ? "Decide later – stays blocked until FusionDeck restarts"
         : "Decide later – allowed for now");

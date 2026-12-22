@@ -39,11 +39,12 @@ public static class Icon
 public sealed class SectionGlyph:IValueConverter
 {
     static readonly (string word,string glyph)[] Icons=[
+        ("everyday","\uE80F"),("expert","\uE9E9"),("full report","\uE9F9"),("cloud","\uE753"),("where backups","\uE753"),
         ("game history","\uE81C"),("cpu and ram","\uE9D2"),("fan control method","\uE713"),("fan curve","\uE9D2"),("fan mode","\uE7F8"),
         ("large files","\uEDA2"),("duplicate","\uE8C8"),("shred","\uE74D"),("uninstall","\uE74D"),
         ("right-click","\uE8A5"),("boot","\uE7E8"),("crash","\uE7BA"),("change history","\uE9D2"),
         ("services","\uE713"),("windows apps","\uE782"),("other apps","\uE71D"),("built-in","\uE71D"),
-        ("cooling","\uE7F8"),("usb","\uE88E"),("ssd","\uEDA2"),("camera","\uE714"),("wi-fi","\uE701"),
+        ("compatib","\uE9D9"),("cooling","\uE7F8"),("usb","\uE88E"),("ssd","\uEDA2"),("camera","\uE714"),("wi-fi","\uE701"),
         ("sleep","\uE708"),("woke","\uE823"),("gaming","\uE7FC"),("shader","\uE7F4"),
         ("privacy eraser","\uE75C"),("privacy switches","\uE72E"),("log","\uE9D2"),("bandwidth","\uEC4A"),
         ("silent","\uE708"),("turbo","\uE945"),("eco","\uE945"),("balanced","\uEC4A"),("general","\uE713"),
@@ -57,8 +58,13 @@ public sealed class SectionGlyph:IValueConverter
         ("skin","\uE790"),("theme","\uE790"),("gadget","\uE8A9"),("restore","\uE777"),("reset","\uE777"),
         ("update","\uE895"),("drive","\uEDA2"),("delete","\uE74D"),("shut","\uE823"),("vpn","\uE705"),("wireguard","\uE705"),
         ("tor ","\uE774"),("psiphon","\uE774"),("dns","\uE774"),("connection","\uE701"),("network","\uE701"),("output","\uE756"),
-        ("app focus","\uE773"),("about","\uE946"),("profile","\uE77B"),("fix","\uE90F"),("manufacturer","\uE772")];
-    internal static string For(string text)=>Icons.FirstOrDefault(p=>text.Contains(p.word,StringComparison.OrdinalIgnoreCase)).glyph??"\uE713";
+        ("app focus","\uE773"),("about","\uE946"),("profile","\uE77B"),("fix","\uE90F"),("manufacturer","\uE772"),
+        ("apps","\uE71D"),("high","\uE706"),("medium","\uE706"),("low","\uE706"),("off","\uE711")];
+    static readonly HashSet<string> WholeWord=new(StringComparer.OrdinalIgnoreCase){"low","off","high","apps","medium","eco"};
+    static bool Hit(string text,string word)=>WholeWord.Contains(word)
+        ?System.Text.RegularExpressions.Regex.IsMatch(text,@"\b"+System.Text.RegularExpressions.Regex.Escape(word)+@"\b",System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+        :text.Contains(word,StringComparison.OrdinalIgnoreCase);
+    internal static string For(string text)=>Icons.FirstOrDefault(p=>Hit(text,p.word)).glyph??"\uE713";
     public object Convert(object value,Type type,object parameter,CultureInfo culture)=>For(value?.ToString()??"");
     public object ConvertBack(object value,Type type,object parameter,CultureInfo culture)=>Binding.DoNothing;
 }

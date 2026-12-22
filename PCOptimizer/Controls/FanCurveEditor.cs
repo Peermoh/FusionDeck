@@ -112,7 +112,7 @@ public class FanCurveEditor : Border
 
     private void Label(string text, double x, double y, Brush? b = null)
     {
-        var tb = new TextBlock { Text = text, FontSize = 10, Foreground = b ?? AxisText, IsHitTestVisible = false };
+        var tb = new TextBlock { Text = text, FontSize = 12, Foreground = b ?? AxisText, IsHitTestVisible = false };
         Canvas.SetLeft(tb, x); Canvas.SetTop(tb, y);
         _c.Children.Add(tb);
     }

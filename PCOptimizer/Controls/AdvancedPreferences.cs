@@ -100,48 +100,132 @@ public partial class WindowsTweaks
             try{UndoEntry(entries,id);}catch(Exception ex){errors.Add(id+" - "+ex.Message);}
         if(errors.Count>0)throw new IOException(string.Join("\n",errors));
     }
-    Setting active=Advanced[0];
-    string? Id=>active.Value==""?GpuApps.SelectedItem as string:active.Value;
-    void InitAdvanced()
+    // ---- rows -------------------------------------------------------------------------------------------------
+    string? gpuApp;
+    readonly List<string> gpuApps=new();
+    static string Explain(Setting s)=>s.Title+"  /  "+(Personal(s.Value)?"Current user":"All users / PC-wide policy")+"\n"+s.Help;
+    static bool IsSwitch(Setting s)=>s.Choices.Count==1||s.Choices.Keys.OrderBy(k=>k).SequenceEqual(new[]{0,1});
+    static string? ValueOf(string id,string? current)
     {
-        foreach(var s in Advanced)
-        {
-            var button=new Button{Content=s.Title,ToolTip=s.Help,Margin=new Thickness(0,2,6,2)};
-            Helpers.Icon.SetGlyph(button,s.Glyph);
-            button.Click+=(_,_)=>SelectSetting(s);
-            Links.Children.Add(button);
-        }
-        Helpers.Icon.SetGlyph(SaveAdvancedButton,"\uE73E");
-        Helpers.Icon.SetGlyph(UndoAdvanced,"\uE7A7");
-        SelectSetting(active);
+        var field=id==Windowed?"SwapEffectUpgradeEnable":"GpuPreference";
+        return IsText(id)?current?.Split(';').FirstOrDefault(x=>x.StartsWith(field+"=",StringComparison.OrdinalIgnoreCase))?.Split('=').Last():current;
     }
-    void SelectSetting(Setting s)
+    void DrawAdvanced()
     {
-        active=s;
-        Explanation.Text=s.Title+"  /  "+(Personal(s.Value)?"Current user":"All users / PC-wide policy")+"\n"+s.Help;
-        GpuRow.Visibility=s.Value==""?Visibility.Visible:Visibility.Collapsed;
-        Values.ItemsSource=s.Choices.Values.ToArray();
-        Values.SelectedIndex=0;
-        RefreshAdvanced();
+        if(AdvancedRows==null)return;
+        Titles(AdvancedTitles,"Control","State  ·  change  ·  undo");
+        AdvancedRows.Children.Clear();
+        Dictionary<string,Saved> entries;
+        try{entries=ReadAdvanced();}
+        catch(Exception ex){AdvancedResult.Text=ex.Message;entries=new(StringComparer.OrdinalIgnoreCase);}
+        foreach(var app in entries.Keys.Where(IsExe))
+            if(!gpuApps.Contains(app,StringComparer.OrdinalIgnoreCase))gpuApps.Add(app);
+        foreach(var s in Advanced)AdvancedRows.Children.Add(AdvancedRow(s,entries));
+    }
+    Border AdvancedRow(Setting s,Dictionary<string,Saved> entries)
+    {
+        var good=Helpers.ListUi.Tone.Good;
+        string? id=s.Value==""?gpuApp:s.Value;
+        bool single=s.Choices.Count==1;
+        var text=RowParts.TitleBlock(single?s.Title+"  ·  "+s.Choices.Values.First():s.Title,s.Help.Split(". ")[0].TrimEnd('.')+".",s.Help);
+        var scope=Helpers.ListUi.Pill(Personal(s.Value)?"This user":"PC-wide policy",Personal(s.Value)?Helpers.ListUi.Tone.Neutral:Helpers.ListUi.Tone.Accent,11.5);
+        scope.Margin=new Thickness(0,5,0,0);scope.Padding=new Thickness(8,1,8,2);
+        text.Children.Add(scope);
+        if(s.Value=="")
+        {
+            var pickRow=new WrapPanel{Margin=new Thickness(0,6,0,0)};
+            var pick=new Button{Content="Choose app…",Margin=new Thickness(0,0,6,0)};
+            Helpers.Icon.SetGlyph(pick,"\uE8E5");
+            pick.Click+=PickGpu;
+            var apps=new ComboBox{MinWidth=200,MaxWidth=320,VerticalAlignment=VerticalAlignment.Center};
+            foreach(var app in gpuApps)apps.Items.Add(new ComboBoxItem{Content=Path.GetFileName(app),Tag=app,ToolTip=app});
+            apps.SelectedItem=apps.Items.OfType<ComboBoxItem>().FirstOrDefault(i=>string.Equals(i.Tag as string,gpuApp,StringComparison.OrdinalIgnoreCase));
+            apps.SelectionChanged+=(_,_)=>{gpuApp=(apps.SelectedItem as ComboBoxItem)?.Tag as string;DrawAdvanced();};
+            System.Windows.Automation.AutomationProperties.SetName(apps,"Application for graphics preference");
+            pickRow.Children.Add(pick);if(gpuApps.Count>0)pickRow.Children.Add(apps);
+            text.Children.Add(pickRow);
+        }
+        var controls=new StackPanel{Orientation=Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Center};
+        var undo=new Button{Content="Undo",IsEnabled=false,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(0)};
+        Helpers.Icon.SetGlyph(undo,"\uE7A7");
+        UIElement pill=Helpers.ListUi.Pill("Windows default");
+        var mark=Helpers.ListUi.Tone.Neutral;
+        string? unsupported=null,problem=null;
+        string? value=null;Saved? saved=null;
+        try
+        {
+            try{CheckPolicy(s);}catch(Exception ex){unsupported=ex.Message;}
+            if(id==null)pill=Helpers.ListUi.Pill("Choose an app");
+            else
+            {
+                var current=Current(id);
+                value=ValueOf(id,current);
+                var label=int.TryParse(value,out var n)?s.Choices.GetValueOrDefault(n,value):value;
+                entries.TryGetValue(id,out saved);
+                if(saved!=null&&current==saved.Applied){mark=good;pill=Helpers.ListUi.Pill((label??"Windows default")+"  ·  Set by you ✓",good);}
+                else if(saved!=null&&current==saved.Original)pill=Helpers.ListUi.Pill("Back to default (changed elsewhere)");
+                else if(label!=null){mark=Helpers.ListUi.Tone.Accent;pill=Helpers.ListUi.Pill(label+"  ·  set elsewhere",Helpers.ListUi.Tone.Accent);}
+                if(IsExe(id))((Border)pill).ToolTip=id;
+                CheckOwnership(id,current,saved);
+            }
+        }
+        catch(Exception ex){problem=ex.Message;}
+        bool usable=id!=null&&unsupported==null&&problem==null;
+        if(IsSwitch(s))
+        {
+            int onKey=single?s.Choices.Keys.First():1;
+            bool on=value==onKey.ToString();
+            var toggle=new CheckBox{IsChecked=on,Content=value==null&&!single?"Default":on?"On":"Off",MinWidth=78,Margin=new Thickness(0,0,10,0),VerticalAlignment=VerticalAlignment.Center,IsEnabled=usable};
+            System.Windows.Automation.AutomationProperties.SetName(toggle,s.Title);
+            toggle.Click+=(_,e)=>{
+                bool turnOn=toggle.IsChecked==true;
+                toggle.IsChecked=on;
+                if(id==null)return;
+                if(turnOn)ApplyAdvanced(s,id,onKey,e);
+                else if(!single)ApplyAdvanced(s,id,0,e);
+                else if(saved!=null)UndoAdvancedRow(s,id,e);
+                else AdvancedResult.Text=s.Title+" was not set by FusionDeck, so it is left as it is.";
+            };
+            controls.Children.Add(toggle);
+        }
+        else
+        {
+            var values=new ComboBox{Width=150,Margin=new Thickness(0,0,6,0),VerticalAlignment=VerticalAlignment.Center,IsEnabled=usable,ItemsSource=s.Choices.Values.ToArray()};
+            System.Windows.Automation.AutomationProperties.SetName(values,s.Title);
+            values.SelectedItem=int.TryParse(value,out var k)&&s.Choices.TryGetValue(k,out var l)?l:s.Choices.Values.First();
+            var apply=new Button{Content="Apply",IsEnabled=usable,Margin=new Thickness(0,0,6,0),VerticalAlignment=VerticalAlignment.Center};
+            Helpers.Icon.SetGlyph(apply,"\uE73E");
+            apply.Click+=(_,e)=>{if(id!=null&&values.SelectedIndex>=0)ApplyAdvanced(s,id,s.Choices.ElementAt(values.SelectedIndex).Key,e);};
+            controls.Children.Add(values);controls.Children.Add(apply);
+        }
+        undo.IsEnabled=usable&&saved!=null;
+        undo.Click+=(_,e)=>{if(id!=null)UndoAdvancedRow(s,id,e);};
+        controls.Children.Add(undo);
+        if(unsupported!=null){text.Children.Add(RowParts.Note(unsupported,Helpers.ListUi.Tone.Warn,"\uE7BA"));pill=Helpers.ListUi.Pill("Not supported here");mark=Helpers.ListUi.Tone.Neutral;}
+        else if(problem!=null){text.Children.Add(RowParts.Note(problem,Helpers.ListUi.Tone.Warn,"\uE7BA"));mark=Helpers.ListUi.Tone.Warn;}
+        var icon=RowParts.GlyphTile(s.Glyph,mark==good?good:unsupported!=null?Helpers.ListUi.Tone.Neutral:Helpers.ListUi.Tone.Accent);
+        return RowParts.Row(icon,text,pill,controls,mark,unsupported!=null);
     }
     void PickGpu(object sender,RoutedEventArgs e)
     {
         var dialog=new OpenFileDialog{Filter="Application (*.exe)|*.exe",CheckFileExists=true};
         if(dialog.ShowDialog(Window.GetWindow(this))!=true)return;
-        if(!GpuApps.Items.Contains(dialog.FileName))GpuApps.Items.Add(dialog.FileName);
-        GpuApps.SelectedItem=dialog.FileName;
+        if(!gpuApps.Contains(dialog.FileName,StringComparer.OrdinalIgnoreCase))gpuApps.Add(dialog.FileName);
+        gpuApp=dialog.FileName;
+        DrawAdvanced();
     }
-    void GpuChanged(object sender,SelectionChangedEventArgs e)=>RefreshAdvanced();
     static void CheckPolicy(Setting s)
     {
-        if(s.Value==Windowed&&!OperatingSystem.IsWindowsVersionAtLeast(10,0,22621))throw new IOException("Requires Windows 11 22H2 or later.");
+        if(s.Value==Windowed&&!OperatingSystem.IsWindowsVersionAtLeast(10,0,22621))
+            throw new IOException("Needs Windows 11 22H2 or later – this PC runs "+RowParts.WindowsName()+".");
         if(Personal(s.Value))return;
         var sku=Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion","EditionID",null) as string;
-        if(!OperatingSystem.IsWindowsVersionAtLeast(10,0,19041)||sku==null||
-           !new[]{"Professional","Education","Enterprise","IoTEnterprise"}.Any(x=>sku.StartsWith(x,StringComparison.OrdinalIgnoreCase)))
-            throw new IOException("This control requires a supported Pro, Education or Enterprise edition of Windows.");
+        if(!OperatingSystem.IsWindowsVersionAtLeast(10,0,19041))
+            throw new IOException("Needs Windows 10 version 2004 or later – this PC runs "+RowParts.WindowsName()+".");
+        if(sku==null||!new[]{"Professional","Education","Enterprise","IoTEnterprise"}.Any(x=>sku.StartsWith(x,StringComparison.OrdinalIgnoreCase)))
+            throw new IOException("Needs Windows Pro, Education or Enterprise – this PC runs "+RowParts.WindowsName()+". Windows Home ignores this policy.");
         if(Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\PolicyManager\current\device\"+Path.GetFileName(s.Key),s.Value,null)!=null)
-            throw new IOException("A device policy already controls this setting.");
+            throw new IOException("A device policy (work or school management) already controls this setting on this PC.");
     }
     static void CheckOwnership(string id,string? current,Saved? saved)
     {
@@ -149,69 +233,51 @@ public partial class WindowsTweaks
         if(saved!=null&&saved.Applied!=current&&current!=saved.Original)
             throw new IOException("Changed outside FusionDeck. Kept unchanged.");
     }
-    void RefreshAdvanced()
+    void ApplyAdvanced(Setting s,string id,int key,RoutedEventArgs e)
     {
-        if(AdvancedResult==null||Values.ItemsSource==null)return;
-        AdvancedState.Text="";
-        AdvancedResult.Text="";
-        SaveAdvancedButton.IsEnabled=UndoAdvanced.IsEnabled=false;
         try
         {
-            var entries=ReadAdvanced();
-            foreach(var app in entries.Keys.Where(IsExe))
-                if(!GpuApps.Items.Contains(app))GpuApps.Items.Add(app);
-            if(Id is not string id){AdvancedState.Text="Choose an application to see its graphics preference.";return;}
             var current=Current(id);
-            var field=id==Windowed?"SwapEffectUpgradeEnable":"GpuPreference";
-            var value=IsText(id)?current?.Split(';').FirstOrDefault(x=>x.StartsWith(field+"=",StringComparison.OrdinalIgnoreCase))?.Split('=').Last():current;
-            var label=int.TryParse(value,out var n)?active.Choices.GetValueOrDefault(n,value):value;
-            if(active.Choices.Values.Contains(label??""))Values.SelectedItem=label;
-            AdvancedState.Text="Stored preference / "+(label??"Windows default")+(IsExe(id)?"\n"+id:"");
-            entries.TryGetValue(id,out var saved);
-            CheckOwnership(id,current,saved);
-            CheckPolicy(active);
-            UndoAdvanced.IsEnabled=saved!=null;
-            SaveAdvancedButton.IsEnabled=true;
-        }
-        catch(Exception ex){AdvancedResult.Text=ex.Message;}
-    }
-    void ChangeAdvanced(object sender,RoutedEventArgs e)
-    {
-        if(Id is not string id||Values.SelectedIndex<0)return;
-        var undo=sender==UndoAdvanced;
-        try
-        {
-            var option=active.Choices.ElementAt(Values.SelectedIndex);
-            string action=undo?"Restore original setting":option.Value;
-            var current=Current(id);
-            if(SkinDialog.Show(Window.GetWindow(this),$"{action}?\n\n{Explanation.Text}"+(IsExe(id)?"\n"+id:"\nWindows may need a restart."),
+            if(SkinDialog.Show(Window.GetWindow(this),$"{s.Choices[key]}?\n\n{Explain(s)}"+(IsExe(id)?"\n"+id:"\nWindows may need a restart."),
                 "Windows tweaks",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
             var entries=ReadAdvanced();
             entries.TryGetValue(id,out var saved);
             CheckOwnership(id,current,saved);
-            if(undo)UndoEntry(entries,id);
-            else
+            CheckPolicy(s);
+            if(id==Quality&&current!=null&&current is not ("1" or "2"))throw new IOException("Unknown recording quality. Kept unchanged.");
+            var next=IsText(id)?Graphics(current,key,id==Windowed?"SwapEffectUpgradeEnable":"GpuPreference"):key.ToString();
+            if(next==current){AdvancedResult.Text="Already set.";return;}
+            entries[id]=new(saved==null?current:saved.Original,next);
+            Store(entries);
+            try{WriteAdvanced(id,current,next);}
+            catch
             {
-                CheckPolicy(active);
-                if(id==Quality&&current!=null&&current is not ("1" or "2"))throw new IOException("Unknown recording quality. Kept unchanged.");
-                var next=IsText(id)?Graphics(current,option.Key,id==Windowed?"SwapEffectUpgradeEnable":"GpuPreference"):option.Key.ToString();
-                if(next==current){AdvancedResult.Text="Already set.";return;}
-                entries[id]=new(saved==null?current:saved.Original,next);
-                Store(entries);
-                try{WriteAdvanced(id,current,next);}
-                catch
+                if(Current(id)==current)
                 {
-                    if(Current(id)==current)
-                    {
-                        if(saved==null)entries.Remove(id);else entries[id]=saved;
-                        Store(entries);
-                    }
-                    throw;
+                    if(saved==null)entries.Remove(id);else entries[id]=saved;
+                    Store(entries);
                 }
+                throw;
             }
-            Refresh(sender,e);
-            AdvancedResult.Text="Preference saved. Restart the app or Windows if needed.";
+            Refresh(this,e);
+            AdvancedResult.Text=s.Title+": preference saved. Restart the app or Windows if needed.";
         }
-        catch(Exception ex){Refresh(sender,e);AdvancedResult.Text=ex.Message;}
+        catch(Exception ex){Refresh(this,e);AdvancedResult.Text=ex.Message;}
+    }
+    void UndoAdvancedRow(Setting s,string id,RoutedEventArgs e)
+    {
+        try
+        {
+            var current=Current(id);
+            if(SkinDialog.Show(Window.GetWindow(this),$"Restore original setting?\n\n{Explain(s)}"+(IsExe(id)?"\n"+id:"\nWindows may need a restart."),
+                "Windows tweaks",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+            var entries=ReadAdvanced();
+            entries.TryGetValue(id,out var saved);
+            CheckOwnership(id,current,saved);
+            UndoEntry(entries,id);
+            Refresh(this,e);
+            AdvancedResult.Text=s.Title+": original setting restored. Restart the app or Windows if needed.";
+        }
+        catch(Exception ex){Refresh(this,e);AdvancedResult.Text=ex.Message;}
     }
 }

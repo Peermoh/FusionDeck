@@ -3,6 +3,46 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:h="clr-namespace:PCOptimizer.Helpers"
              xmlns:c="clr-namespace:PCOptimizer.Controls">
+  <UserControl.Resources>
+    <!-- a list row without the radio dot: the row itself is the selection -->
+    <Style x:Key="ProcItem" TargetType="ListBoxItem">
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ListBoxItem">
+            <Border x:Name="b" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="{DynamicResource RowRadius}" Padding="10,8" Margin="0,1">
+              <ContentPresenter VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource CardHoverBrush}"/></Trigger>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="b" Property="Background" Value="{DynamicResource SelectedBrush}"/>
+                <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource AccentLightBrush}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <!-- clickable column title (sorts the list) -->
+    <Style x:Key="HeadButton" TargetType="Button">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Foreground" Value="{DynamicResource SubTextBrush}"/>
+      <Setter Property="FontSize" Value="11.5"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border Background="Transparent" Padding="2,3"><ContentPresenter/></Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </UserControl.Resources>
   <Grid>
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto"/>
@@ -14,7 +54,7 @@
     </Grid.ColumnDefinitions>
 
     <StackPanel Grid.ColumnSpan="2">
-      <c:PageHeader Glyph="&#xEC4A;" Title="Performance" Reset="performance"/>
+      <c:PageHeader x:Name="ToolPageHeading" Tag="Performance" Glyph="&#xEC4A;" Title="Performance" Reset="performance"/>
       <TextBlock x:Name="Status" Style="{StaticResource Sub}" Margin="0,0,0,14" TextWrapping="Wrap"
                  Text="Power plans, heavy apps and System Restore."/>
         <c:Shortcuts x:Name="JumpBar" Items="Windows tweaks|Power plan|Gaming=Session reports|Game history|Battery history"/>
@@ -29,10 +69,12 @@
         <!-- game FPS -->
         <Border Style="{StaticResource Card}">
           <StackPanel>
-            <TextBlock Text="Game FPS" Style="{StaticResource H2}"/>
-            <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
-                       Text="Frames per second of the game in front, read from Windows' own graphics events – nothing is added to the game, so anti-cheat isn't affected. To see it on top of a game, add FPS to the gadget (Settings → Gadget) and play in borderless / windowed mode."/>
-            <TextBlock x:Name="FpsGame" FontWeight="SemiBold" TextWrapping="Wrap"/>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+              <Image x:Name="FpsGlass" Width="30" Height="30" Margin="0,0,10,0" VerticalAlignment="Center"/>
+              <TextBlock Text="Game FPS" Style="{StaticResource H2}" h:Icon.Section="False" VerticalAlignment="Center"/>
+              <c:HelpTip Text="Frames per second of the game in front, read from Windows' own graphics events – nothing is added to the game, so anti-cheat isn't affected. To see it on top of a game, add FPS to the gadget (Settings → Gadget) and play in borderless / windowed mode.&#10;&#10;Frame time = how long each frame takes (16.7 ms = 60 FPS). 1% low = the FPS of the slowest 1% of frames in the last 10 s – low values mean stutter even when the average looks fine."/>
+            </StackPanel>
+            <TextBlock x:Name="FpsGame" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap"/>
             <UniformGrid Columns="7" Margin="0,6,0,6">
               <StackPanel><TextBlock Text="FPS NOW" Style="{StaticResource Label}"/><TextBlock x:Name="FpsNow" FontSize="28" FontWeight="SemiBold" Text="–"/></StackPanel>
               <StackPanel><TextBlock Text="FRAME TIME" Style="{StaticResource Label}"/><TextBlock x:Name="FpsMs" FontSize="20" FontWeight="SemiBold" Text="–"/></StackPanel>
@@ -46,22 +88,45 @@
               <Button x:Name="FpsBtn" Content="Start FPS counter" h:Icon.Glyph="&#xE768;" Style="{StaticResource Primary}" Click="Fps_Click"/>
               <Button Content="Reset average / min / max" Click="FpsReset_Click"/>
             </WrapPanel>
-            <TextBlock Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"
-                       Text="Frame time = how long each frame takes (16.7 ms = 60 FPS). 1% low = the FPS of the slowest 1% of frames in the last 10 s – low values mean stutter even when the average looks fine."/>
           </StackPanel>
         </Border>
 
         <!-- power plan -->
         <Border Style="{StaticResource Card}">
           <StackPanel>
-            <TextBlock Tag="Jump:Power plan" Text="Power plan" Style="{StaticResource H2}"/>
-            <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,8" TextWrapping="Wrap"
-                       Text="Balanced = Windows default, speeds up only when needed. High / Ultimate Performance keep the CPU at full speed all the time: a little snappier, but warmer, louder fans and much shorter battery life. Press &quot;What does this do?&quot; for details."/>
-            <DockPanel Margin="0,0,0,6">
-              <Button DockPanel.Dock="Right" Content="Refresh" Click="RefreshPlan"/>
-              <TextBlock x:Name="CurrentPlan" VerticalAlignment="Center" Text="Reading active plan..." FontWeight="SemiBold" Foreground="{DynamicResource AccentLightBrush}" TextWrapping="Wrap"/>
-            </DockPanel>
-            <ListBox x:Name="Plans" Style="{StaticResource ChoiceList}" DisplayMemberPath="Display" MaxHeight="150" Margin="0,0,0,8"/>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+              <Image x:Name="PlanGlass" Width="30" Height="30" Margin="0,0,10,0" VerticalAlignment="Center"/>
+              <TextBlock Tag="Jump:Power plan" Text="Power plan" Style="{StaticResource H2}" h:Icon.Section="False" VerticalAlignment="Center"/>
+              <c:HelpTip Text="Balanced = Windows default, speeds up only when needed. High / Ultimate Performance keep the CPU at full speed all the time: a little snappier, but warmer, louder fans and much shorter battery life. Press &quot;What does this do?&quot; for details."/>
+            </StackPanel>
+            <Border x:Name="ActivePlanCard" CornerRadius="{DynamicResource RowRadius}" BorderThickness="1" Padding="14,10" Margin="0,0,0,10">
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Refresh" h:Icon.Glyph="&#xE72C;" Click="RefreshPlan" VerticalAlignment="Center"/>
+                <Border x:Name="ActivePlanTile" DockPanel.Dock="Left" Width="38" Height="38" CornerRadius="10" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock x:Name="ActivePlanLabel" Text="ACTIVE PLAN" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource SubTextBrush}"/>
+                  <TextBlock x:Name="CurrentPlan" Text="Reading active plan..." FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap"/>
+                </StackPanel>
+              </DockPanel>
+            </Border>
+            <TextBlock Text="AVAILABLE PLANS" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource SubTextBrush}" Margin="2,0,0,2"/>
+            <ListBox x:Name="Plans" Style="{StaticResource ChoiceList}" MaxHeight="190" Margin="0,0,0,8">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <DockPanel>
+                    <Border DockPanel.Dock="Right" CornerRadius="9" Padding="10,2,10,3" Background="#2E22C55E" BorderBrush="#4022C55E" BorderThickness="1" VerticalAlignment="Center">
+                      <Border.Style>
+                        <Style TargetType="Border">
+                          <Style.Triggers><DataTrigger Binding="{Binding IsActive}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+                        </Style>
+                      </Border.Style>
+                      <TextBlock Text="✓ Active" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource GoodBrush}"/>
+                    </Border>
+                    <TextBlock Text="{Binding Name}" FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                  </DockPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
             <WrapPanel>
               <Button Content="Activate selected" h:Icon.Glyph="&#xE73E;" Style="{StaticResource Primary}" Click="Activate_Click"/>
               <Button x:Name="UnlockBtn" Content="Unlock High / Ultimate plans" Click="Unlock_Click"
@@ -71,7 +136,10 @@
             </WrapPanel>
             <Expander Header="Create a custom or gaming plan" Margin="0,12,0,6">
               <StackPanel Margin="0,10,0,0">
-                <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Text="Copy Balanced and choose processor limits and plugged-in timeouts. Windows may restrict extra plans on Modern Standby devices."/>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                  <TextBlock Text="Copies Balanced with your limits." Style="{StaticResource Sub}" VerticalAlignment="Center"/>
+                  <c:HelpTip Text="Copy Balanced and choose processor limits and plugged-in timeouts. Windows may restrict extra plans on Modern Standby devices."/>
+                </StackPanel>
                 <WrapPanel Margin="0,8">
                   <Button Content="Gaming preset" h:Icon.Glyph="&#xE7FC;" Click="Preset"/>
                   <Button Content="Custom defaults" h:Icon.Glyph="&#xE713;" Click="Preset" Tag="custom"/>
@@ -92,8 +160,10 @@
             <TextBlock x:Name="UnlockReport" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="Collapsed"/>
 
             <TextBlock Tag="Jump:Windows power mode" Text="WINDOWS POWER MODE" Style="{StaticResource Label}" Margin="0,16,0,2"/>
-            <TextBlock x:Name="PowerModeText" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,6"
-                       Text="Same as Settings → System → Power → Power mode. Works while the Balanced plan is active."/>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+              <TextBlock x:Name="PowerModeText" Style="{StaticResource Sub}" TextWrapping="Wrap" VerticalAlignment="Center" Text="Reading power mode…"/>
+              <c:HelpTip Text="Same as Settings → System → Power → Power mode. Works while the Balanced plan is active."/>
+            </StackPanel>
             <WrapPanel x:Name="PowerModeButtons">
               <Button Content="Best power efficiency" Tag="Best power efficiency" Click="PowerMode_Click"/>
               <Button Content="Balanced" Tag="Balanced" Click="PowerMode_Click"/>
@@ -105,11 +175,27 @@
         <!-- restore -->
         <Border Style="{StaticResource Card}">
           <StackPanel>
-            <TextBlock Text="System Restore" Style="{StaticResource H2}"/>
-            <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,8" TextWrapping="Wrap"
-                       Text="A snapshot of Windows settings, drivers and installed apps. Rolling back does not touch your personal files (documents, photos)."/>
-            <ListBox x:Name="Points" Style="{StaticResource ChoiceList}" DisplayMemberPath="Display" MaxHeight="150" Margin="0,0,0,8"/>
-            <TextBlock x:Name="PointsInfo" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+              <Image x:Name="RestoreGlass" Width="30" Height="30" Margin="0,0,10,0" VerticalAlignment="Center"/>
+              <TextBlock Text="System Restore" Style="{StaticResource H2}" h:Icon.Section="False" VerticalAlignment="Center"/>
+              <c:HelpTip Text="A snapshot of Windows settings, drivers and installed apps. Rolling back does not touch your personal files (documents, photos)."/>
+            </StackPanel>
+            <Border x:Name="PointsBanner" CornerRadius="{DynamicResource RowRadius}" BorderThickness="1" Padding="12,8" Margin="0,0,0,8">
+              <TextBlock x:Name="PointsInfo" FontSize="13" TextWrapping="Wrap"/>
+            </Border>
+            <ListBox x:Name="Points" Style="{StaticResource ChoiceList}" MaxHeight="190" Margin="0,0,0,8">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding Type}" FontSize="12" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                    <StackPanel>
+                      <TextBlock Text="{Binding Description}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                      <TextBlock Text="{Binding Created, StringFormat='{}{0:dddd d MMM yyyy, HH:mm}'}" FontSize="12.5" Foreground="{DynamicResource SubTextBrush}"/>
+                    </StackPanel>
+                  </DockPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
             <WrapPanel>
               <Button x:Name="RestoreBtn" Content="Create restore point" h:Icon.Glyph="&#xE710;" Style="{StaticResource Primary}" Click="Restore_Click"/>
               <Button Content="Restore to selected point…" h:Icon.Glyph="&#xE777;" Style="{StaticResource Danger}" Click="RestoreTo_Click"/>
@@ -123,35 +209,84 @@
 
     <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource Card}">
       <DockPanel>
-        <TextBlock DockPanel.Dock="Top" Text="Top memory users" Style="{StaticResource H2}"/>
+        <StackPanel DockPanel.Dock="Top">
+          <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+            <Image x:Name="MemGlass" Width="30" Height="30" Margin="0,0,10,0" VerticalAlignment="Center"/>
+            <TextBlock Text="Top memory users" Style="{StaticResource H2}" h:Icon.Section="False" VerticalAlignment="Center"/>
+            <c:HelpTip Text="The 20 processes using the most memory right now. The bar compares each one with the biggest. Amber = over 1 GB, red = over 2 GB – worth a look. Closing an app frees its memory; FusionDeck never empties memory by force. Click a column title to sort."/>
+          </StackPanel>
+          <!-- RAM in use: used / total with a bar -->
+          <Border x:Name="RamStrip" CornerRadius="{DynamicResource RowRadius}" BorderThickness="1" Padding="12,8" Margin="0,0,0,8"
+                  Background="{DynamicResource InputBrush}" BorderBrush="{DynamicResource BorderBrush}">
+            <StackPanel>
+              <DockPanel>
+                <TextBlock x:Name="RamPercent" DockPanel.Dock="Right" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                <TextBlock Text="RAM IN USE" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center"/>
+                <TextBlock x:Name="RamText" FontSize="14" FontWeight="SemiBold" Margin="10,0" VerticalAlignment="Center" Foreground="{DynamicResource TextBrush}"/>
+              </DockPanel>
+              <ContentControl x:Name="RamBar" Margin="0,6,0,0" Focusable="False"/>
+            </StackPanel>
+          </Border>
+          <DockPanel Margin="10,0,10,2">
+            <Button x:Name="SortMemory" DockPanel.Dock="Right" Style="{StaticResource HeadButton}" Content="MEMORY ▼" Click="Sort_Click" ToolTip="Sort by memory used"/>
+            <Button x:Name="SortName" Style="{StaticResource HeadButton}" Content="APP" Click="Sort_Click" HorizontalAlignment="Left" ToolTip="Sort by name"/>
+          </DockPanel>
+        </StackPanel>
         <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
           <Button Content="Refresh" h:Icon.Glyph="&#xE72C;" Click="RefreshProcs_Click"/>
           <CheckBox x:Name="LiveProcs" Content="Live (every 2 s)" IsChecked="True" VerticalAlignment="Center" Margin="4,0,10,6"
                     ToolTip="Updates the list every 2 seconds, like Task Manager. Your selection is kept."/>
-          <Button Content="End task" h:Icon.Glyph="&#xE711;" Style="{StaticResource Danger}" Click="EndTask_Click"/>
+          <Button x:Name="EndTaskBtn" Content="End task" h:Icon.Glyph="&#xE711;" Style="{StaticResource Danger}" Click="EndTask_Click" IsEnabled="False"
+                  ToolTip="Select a row first. You are asked before anything is closed."/>
+          <Button Content="Export…" h:Icon.Glyph="&#xEDE1;" Click="ExportProcs_Click" ToolTip="Save this list as a web page, text file or CSV table"/>
         </WrapPanel>
-        <ListBox x:Name="Procs" PreviewMouseWheel="PageWheel" Style="{StaticResource ChoiceList}">
+        <ListBox x:Name="Procs" PreviewMouseWheel="PageWheel" Style="{StaticResource ChoiceList}" ItemContainerStyle="{StaticResource ProcItem}" SelectionChanged="Procs_SelectionChanged">
           <ListBox.ItemTemplate>
             <DataTemplate>
-              <Grid>
+              <Grid ToolTip="{Binding Tip}">
                 <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto"/>
                   <ColumnDefinition Width="*"/>
                   <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <StackPanel ToolTip="{Binding Tip}">
-                  <TextBlock Text="{Binding Name}"/>
-                  <TextBlock Text="{Binding Path}" Style="{StaticResource Sub}" FontSize="12" TextTrimming="CharacterEllipsis"/>
-                  <TextBlock Text="{Binding About}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource AccentLightBrush}" Margin="0,2,0,0">
+                <Grid Width="32" Height="32" Margin="0,0,10,0" VerticalAlignment="Top">
+                  <Border CornerRadius="9" Background="{Binding LetterBrush}">
+                    <TextBlock Text="{Binding Letter}" FontSize="15" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Border>
+                  <Image Source="{Binding Icon}" Width="26" Height="26"/>
+                </Grid>
+                <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                  <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{DynamicResource SubTextBrush}" TextTrimming="CharacterEllipsis"/>
+                  <Grid Height="5" Margin="0,5,0,0">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="{Binding BarFill}"/>
+                      <ColumnDefinition Width="{Binding BarRest}"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.ColumnSpan="2" CornerRadius="2.5" Background="{DynamicResource BorderBrush}"/>
+                    <Border CornerRadius="2.5" Background="{Binding BarBrush}"/>
+                  </Grid>
+                  <TextBlock Text="{Binding About}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource AccentLightBrush}" Margin="0,3,0,0">
                     <TextBlock.Style>
                       <Style TargetType="TextBlock">
                         <Style.Triggers>
-                          <DataTrigger Binding="{Binding HasAbout}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                          <DataTrigger Binding="{Binding About}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
                         </Style.Triggers>
                       </Style>
                     </TextBlock.Style>
                   </TextBlock>
                 </StackPanel>
-                <TextBlock Grid.Column="1" Text="{Binding MemoryText}" Style="{StaticResource Sub}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                <StackPanel Grid.Column="2" VerticalAlignment="Top" HorizontalAlignment="Right">
+                  <TextBlock Text="{Binding Memory}" FontSize="14" FontWeight="Bold" HorizontalAlignment="Right"/>
+                  <Border CornerRadius="9" Padding="8,1,8,2" Margin="0,4,0,0" HorizontalAlignment="Right" Background="#2EF59E0B" BorderBrush="#40F59E0B" BorderThickness="1">
+                    <Border.Style>
+                      <Style TargetType="Border">
+                        <Style.Triggers><DataTrigger Binding="{Binding Status}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+                      </Style>
+                    </Border.Style>
+                    <TextBlock Text="{Binding Status}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource WarnBrush}"/>
+                  </Border>
+                </StackPanel>
               </Grid>
             </DataTemplate>
           </ListBox.ItemTemplate>

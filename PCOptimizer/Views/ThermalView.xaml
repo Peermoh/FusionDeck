@@ -3,9 +3,60 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:h="clr-namespace:PCOptimizer.Helpers"
              xmlns:c="clr-namespace:PCOptimizer.Controls">
+  <!-- Card order and the names ToolSelection looks up (AsusPanel, the "Fan control method" text, CurvePanel, GuardPanel,
+       then the undervolt, speed-limit and stress cards) must stay as they are: tools are cut out of this page by position. -->
+  <UserControl.Resources>
+    <!-- section title inside a card (no automatic section icon: the page header band already shows the tool's icon) -->
+    <Style x:Key="CardTitle" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="16"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+      <Setter Property="Margin" Value="0,0,0,10"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <!-- big live number on a sensor or result tile -->
+    <Style x:Key="BigValue" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="30"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+      <Setter Property="Typography.NumeralAlignment" Value="Tabular"/>
+    </Style>
+    <Style x:Key="TileValue" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="22"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="Typography.NumeralAlignment" Value="Tabular"/>
+    </Style>
+    <!-- small framed tile (results, steps) -->
+    <Style x:Key="Tile" TargetType="Border">
+      <Setter Property="Background" Value="{DynamicResource InputBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="12"/>
+      <Setter Property="Padding" Value="14,12"/>
+      <Setter Property="Margin" Value="0,0,10,10"/>
+    </Style>
+    <!-- a setting row: label and explanation on the left, the control on the right, thin line between rows -->
+    <Style x:Key="SettingRow" TargetType="DockPanel">
+      <Setter Property="Margin" Value="0,0,0,0"/>
+      <Setter Property="MinHeight" Value="54"/>
+    </Style>
+    <Style x:Key="RowLine" TargetType="Border">
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+      <Setter Property="BorderThickness" Value="0,0,0,1"/>
+      <Setter Property="Padding" Value="0,10"/>
+    </Style>
+    <Style x:Key="RowTitle" TargetType="TextBlock">
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+  </UserControl.Resources>
   <ScrollViewer VerticalScrollBarVisibility="Auto">
     <StackPanel>
-      <c:PageHeader Glyph="&#xE9CA;" Title="Fans &amp; Thermals" Reset="thermal"/>
+      <c:PageHeader x:Name="ToolPageHeading" Tag="Fans &amp; Thermals" Glyph="&#xE9CA;" Title="Fans &amp; Thermals" Reset="thermal"/>
       <TextBlock x:Name="ModelText" Style="{StaticResource Sub}"/>
       <TextBlock x:Name="Status" Style="{StaticResource Sub}" Margin="0,4,0,14" Text=" "/>
       <Expander Header="What your laptop supports">
@@ -26,77 +77,112 @@
         </StackPanel>
       </Expander>
 
-      <!-- live hardware: a thermometer, a graphics chip that sleeps, and two big fans that turn with the real rpm -->
-      <UniformGrid Columns="4">
+      <!-- live sensors: glass icon and name, a big value, a coloured one-word state and the live drawing on the right -->
+      <UniformGrid Columns="4" Margin="0,4,0,0">
         <Border Style="{StaticResource Card}"><StackPanel>
-          <TextBlock Text="CPU temperature" Style="{StaticResource Sub}"/>
-          <DockPanel Margin="0,8,0,0">
-            <c:Thermometer x:Name="CpuTherm" Height="104" DockPanel.Dock="Left" Margin="0,0,14,0"/>
+          <DockPanel>
+            <Image Tag="glass:therm" Width="34" Height="34" Margin="0,0,10,0"/>
+            <TextBlock Text="CPU temperature" Style="{StaticResource Sub}" FontSize="13.5" VerticalAlignment="Center"/>
+          </DockPanel>
+          <DockPanel Margin="0,12,0,0">
+            <c:Thermometer x:Name="CpuTherm" Height="70" DockPanel.Dock="Right" Margin="8,0,0,0"/>
             <StackPanel VerticalAlignment="Center">
-              <TextBlock x:Name="CpuT" Text="–" FontSize="28" FontWeight="SemiBold"/>
-              <TextBlock x:Name="CpuTNote" Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap"/>
+              <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left"><TextBlock x:Name="CpuT" Text="–" Style="{StaticResource BigValue}"/></Viewbox>
+              <TextBlock x:Name="CpuTNote" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{DynamicResource SubTextBrush}"/>
             </StackPanel>
           </DockPanel>
         </StackPanel></Border>
         <Border Style="{StaticResource Card}"><StackPanel>
-          <TextBlock Text="GPU temperature" Style="{StaticResource Sub}"/>
-          <DockPanel Margin="0,8,0,0">
-            <c:GpuChip x:Name="GpuChipV" Width="96" Height="96" DockPanel.Dock="Left" Margin="-6,0,8,0"/>
+          <DockPanel>
+            <Image Tag="glass:chip" Width="34" Height="34" Margin="0,0,10,0"/>
+            <TextBlock Text="GPU temperature" Style="{StaticResource Sub}" FontSize="13.5" VerticalAlignment="Center"/>
+          </DockPanel>
+          <DockPanel Margin="0,12,0,0">
+            <c:GpuChip x:Name="GpuChipV" Width="58" Height="58" DockPanel.Dock="Right" Margin="8,0,0,0"/>
             <StackPanel VerticalAlignment="Center">
-              <TextBlock x:Name="GpuT" Text="–" FontSize="28" FontWeight="SemiBold"/>
-              <TextBlock x:Name="GpuNote" Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap"/>
+              <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left"><TextBlock x:Name="GpuT" Text="–" Style="{StaticResource BigValue}"/></Viewbox>
+              <TextBlock x:Name="GpuNote" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource SubTextBrush}"/>
             </StackPanel>
           </DockPanel>
-          <WrapPanel Margin="0,6,0,0">
-            <Button x:Name="GpuReadBtn" Content="Read now" h:Icon.Glyph="&#xE72C;" Padding="10,4" MinHeight="28" Click="GpuRead_Click"
+          <WrapPanel Margin="0,8,0,0">
+            <Button x:Name="GpuReadBtn" Content="Read now" h:Icon.Glyph="&#xE72C;" Padding="10,4" MinHeight="28" Margin="0,0,6,4" Click="GpuRead_Click"
                     ToolTip="Wakes the NVIDIA GPU for a moment to read its temperature"/>
-            <Button Content="Why?" h:Icon.Glyph="&#xE946;" Padding="10,4" MinHeight="28" Click="GpuWhy_Click"/>
+            <Button Content="Why?" h:Icon.Glyph="&#xE946;" Padding="10,4" MinHeight="28" Margin="0,0,0,4" Click="GpuWhy_Click"
+                    AutomationProperties.Name="Why is the GPU temperature asleep?"/>
           </WrapPanel>
-          <CheckBox x:Name="GpuAlways" Content="Keep reading (uses more battery)" FontSize="12" Margin="0,4,0,0" Click="GpuAlways_Click"/>
+          <CheckBox x:Name="GpuAlways" FontSize="12" Margin="0,4,0,0" Click="GpuAlways_Click"><TextBlock Text="Keep reading (uses more battery)" TextWrapping="Wrap"/></CheckBox>
         </StackPanel></Border>
         <Border Style="{StaticResource Card}"><StackPanel>
-          <TextBlock Text="CPU fan" Style="{StaticResource Sub}"/>
-          <DockPanel Margin="0,8,0,0">
-            <c:FanIcon x:Name="CpuFan" Width="104" Height="104" DockPanel.Dock="Left" Margin="0,0,14,0"/>
+          <DockPanel>
+            <Image Tag="glass:fan" Width="34" Height="34" Margin="0,0,10,0"/>
+            <TextBlock Text="CPU fan" Style="{StaticResource Sub}" FontSize="13.5" VerticalAlignment="Center"/>
+          </DockPanel>
+          <DockPanel Margin="0,12,0,0">
+            <c:FanIcon x:Name="CpuFan" Width="58" Height="58" DockPanel.Dock="Right" Margin="8,0,0,0"/>
             <StackPanel VerticalAlignment="Center">
-              <TextBlock x:Name="CpuF" Text="–" FontSize="28" FontWeight="SemiBold"/>
-              <TextBlock Text="rpm" Style="{StaticResource Sub}" FontSize="12"/>
+              <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left"><TextBlock x:Name="CpuF" Text="–" Style="{StaticResource BigValue}"/></Viewbox>
+              <TextBlock x:Name="CpuFNote" Text="RPM" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource SubTextBrush}"/>
             </StackPanel>
           </DockPanel>
         </StackPanel></Border>
         <Border Style="{StaticResource Card}"><StackPanel>
-          <TextBlock Text="GPU fan" Style="{StaticResource Sub}"/>
-          <DockPanel Margin="0,8,0,0">
-            <c:FanIcon x:Name="GpuFan" Width="104" Height="104" DockPanel.Dock="Left" Margin="0,0,14,0"/>
+          <DockPanel>
+            <Image Tag="glass:fan" Width="34" Height="34" Margin="0,0,10,0"/>
+            <TextBlock Text="GPU fan" Style="{StaticResource Sub}" FontSize="13.5" VerticalAlignment="Center"/>
+          </DockPanel>
+          <DockPanel Margin="0,12,0,0">
+            <c:FanIcon x:Name="GpuFan" Width="58" Height="58" DockPanel.Dock="Right" Margin="8,0,0,0"/>
             <StackPanel VerticalAlignment="Center">
-              <TextBlock x:Name="GpuF" Text="–" FontSize="28" FontWeight="SemiBold"/>
-              <TextBlock Text="rpm" Style="{StaticResource Sub}" FontSize="12"/>
+              <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left"><TextBlock x:Name="GpuF" Text="–" Style="{StaticResource BigValue}"/></Viewbox>
+              <TextBlock x:Name="GpuFNote" Text="RPM" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource SubTextBrush}"/>
             </StackPanel>
           </DockPanel>
         </StackPanel></Border>
       </UniformGrid>
 
-      <!-- ASUS -->
+      <!-- ASUS: fan mode, fan control method and fan curve (ToolSelection cuts this card into three tools) -->
       <Border x:Name="AsusPanel" Style="{StaticResource Card}" Visibility="Collapsed">
         <StackPanel>
           <TextBlock Text="Fan mode" Style="{StaticResource H2}"/>
-          <WrapPanel>
+          <!-- the three modes as cards, right under the heading (approved layout) -->
+          <UniformGrid x:Name="ModeButtons" Columns="3" Margin="0,4,-12,4">
             <Button Content="Silent" h:Icon.Glyph="&#xE708;" Click="Mode_Click" Tag="2"/>
             <Button Content="Balanced" h:Icon.Glyph="&#xEC49;" Click="Mode_Click" Tag="0"/>
             <Button Content="Turbo" h:Icon.Glyph="&#xEC4A;" Click="Mode_Click" Tag="1"/>
-            <TextBlock x:Name="ModeText" Style="{StaticResource Sub}" VerticalAlignment="Center" Margin="8,0,0,8"/>
-          </WrapPanel>
+          </UniformGrid>
+          <TextBlock x:Name="ModeText" FontWeight="SemiBold" Foreground="{DynamicResource AccentLightBrush}" Margin="0,8" TextWrapping="Wrap" Text="Reading the active preset..."/>
+          <Border Background="{DynamicResource InputBrush}" CornerRadius="12" Padding="16,12" Margin="0,0,0,12">
+            <DockPanel>
+            <Button DockPanel.Dock="Right" Content="Recheck" h:Icon.Glyph="&#xE72C;" Click="RetryFans" Margin="12,0,0,0" VerticalAlignment="Center"
+                    AutomationProperties.Name="Recheck fan readings"/>
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <StackPanel><TextBlock Style="{StaticResource Sub}" Text="CPU fan"/><TextBlock Name="ModeCpu" FontWeight="SemiBold" FontSize="18" TextWrapping="Wrap"/></StackPanel>
+              <StackPanel Grid.Column="1"><TextBlock Style="{StaticResource Sub}" Text="GPU fan"/><TextBlock Name="ModeGpu" FontWeight="SemiBold" FontSize="18" TextWrapping="Wrap"/></StackPanel>
+              <StackPanel Grid.Column="2"><TextBlock Style="{StaticResource Sub}" Text="Fan control"/><TextBlock Name="ModeOwner" FontWeight="SemiBold" TextWrapping="Wrap"/></StackPanel>
+            </Grid>
+            </DockPanel>
+          </Border>
+          <TextBlock Name="ModeAdvice" TextWrapping="Wrap" Style="{StaticResource Sub}" Margin="0,0,0,8"/>
 
-          <TextBlock Text="Fan control method" Style="{StaticResource H2}" Margin="0,14,0,4"/>
-          <Border Style="{StaticResource TabBar}" Margin="0,0,0,6"><WrapPanel>
-            <RadioButton x:Name="MModes" Tag="modes" Style="{StaticResource Tab}" GroupName="method" Content="Modes only" Checked="Method_Changed"/>
-            <RadioButton x:Name="MBios" Tag="bios" Style="{StaticResource Tab}" GroupName="method" Content="BIOS fan curve" Checked="Method_Changed"/>
-            <RadioButton x:Name="MDirect" Tag="direct" Style="{StaticResource Tab}" GroupName="method" Content="Direct control (experimental)" Checked="Method_Changed"/>
-          </WrapPanel></Border>
-          <Border CornerRadius="8" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Padding="12,8" Margin="0,0,0,10">
+          <!-- found by its text in ToolSelection: keep this element and its text. Hidden because the header band names the tool. -->
+          <TextBlock Text="Fan control method" Style="{StaticResource H2}" Margin="0,14,0,4" Visibility="Collapsed"/>
+          <!-- who drives the fans, as selectable cards (built in ThermalView.Cards.cs) -->
+          <UniformGrid x:Name="MethodCards" Columns="3" Margin="0,4,-12,2">
+            <RadioButton x:Name="MModes" Tag="modes" GroupName="method" Content="Modes only" Checked="Method_Changed"/>
+            <RadioButton x:Name="MBios" Tag="bios" GroupName="method" Content="BIOS fan curve" Checked="Method_Changed"/>
+            <RadioButton x:Name="MDirect" Tag="direct" GroupName="method" Content="Direct control (experimental)" Checked="Method_Changed"/>
+          </UniformGrid>
+          <Border CornerRadius="12" Background="{DynamicResource InputBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Padding="16,12" Margin="0,0,0,10">
             <StackPanel>
-              <TextBlock x:Name="ActiveText" FontWeight="SemiBold" TextWrapping="Wrap"/>
-              <TextBlock x:Name="MethodNote" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+              <DockPanel>
+                <Image Tag="glass:sliders" Width="30" Height="30" Margin="0,0,10,0" VerticalAlignment="Top"/>
+                <StackPanel>
+                  <TextBlock Text="RIGHT NOW" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource SubTextBrush}"/>
+                  <TextBlock x:Name="ActiveText" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                </StackPanel>
+              </DockPanel>
+              <TextBlock x:Name="MethodNote" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,8,0,0"/>
               <TextBlock x:Name="DirectInfo" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,4,0,0"/>
               <Button x:Name="DriverHelperBtn" Content="Install older ASUS driver (guided)…" h:Icon.Glyph="&#xE7F4;" HorizontalAlignment="Left"
                       Margin="0,8,0,0" Visibility="Collapsed" Click="DriverHelper_Click"/>
@@ -108,26 +194,32 @@
           </Border>
 
           <StackPanel x:Name="CurvePanel">
-          <TextBlock Text="Fan curve" Style="{StaticResource H2}" Margin="0,6,0,4"/>
+          <DockPanel Margin="0,6,0,4">
+            <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+              <TextBlock Text="EDIT" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+              <RadioButton x:Name="EditCpu" Style="{StaticResource Tab}" GroupName="fan" IsChecked="True" Checked="EditFan_Changed">
+                <TextBlock><Run Foreground="#38BDF8" Text="● "/><Run Text="CPU fan"/></TextBlock>
+              </RadioButton>
+              <RadioButton x:Name="EditGpu" Style="{StaticResource Tab}" GroupName="fan" Checked="EditFan_Changed">
+                <TextBlock><Run Foreground="#F472B6" Text="● "/><Run Text="GPU fan"/></TextBlock>
+              </RadioButton>
+            </WrapPanel>
+            <TextBlock Text="Drag the dots" Style="{StaticResource CardTitle}" Margin="0" VerticalAlignment="Center"/>
+          </DockPanel>
           <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,8"
-                     Text="Drag the dots: right = hotter, up = faster fan. Pick which fan to edit with the buttons (or click a dot of the other fan). The red area is the safety minimum (≥40 % at 70 °C, ≥60 % at 80 °C, 100 % from 90 °C, last point ≥80 %) – dots can't go into it, and fan speed never drops as it gets hotter. Nothing changes on the laptop until you press Check &amp; apply. The laptop's own overheat protection stays active."/>
-          <WrapPanel Margin="0,0,0,8">
-            <TextBlock Text="EDIT:" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-            <RadioButton x:Name="EditCpu" Style="{StaticResource Tab}" GroupName="fan" IsChecked="True" Checked="EditFan_Changed">
-              <TextBlock><Run Foreground="#38BDF8" Text="● "/><Run Text="CPU fan"/></TextBlock>
-            </RadioButton>
-            <RadioButton x:Name="EditGpu" Style="{StaticResource Tab}" GroupName="fan" Checked="EditFan_Changed">
-              <TextBlock><Run Foreground="#F472B6" Text="● "/><Run Text="GPU fan"/></TextBlock>
-            </RadioButton>
-            <Button Content="Copy CPU curve → GPU" h:Icon.Glyph="&#xE8C8;" Margin="12,0,0,0" Click="CopyCurve_Click"/>
-          </WrapPanel>
-          <c:FanCurveEditor x:Name="Editor" Height="280" Margin="0,0,0,6"/>
-          <TextBlock x:Name="CurveValues" Style="{StaticResource Sub}" FontFamily="Consolas" Margin="0,0,0,10"/>
+                     Text="Right = hotter, up = faster fan. Click a dot of the other fan to edit it. Nothing changes on the laptop until you press Check &amp; apply. The laptop's own overheat protection stays active."/>
+          <!-- the safety minimum, said plainly: the red area on the chart -->
+          <WrapPanel x:Name="CurveFloors" Margin="0,0,0,8" ToolTip="The red area on the chart is the safety minimum. Dots can't go into it, and fan speed never drops as it gets hotter."/>
+          <c:FanCurveEditor x:Name="Editor" Height="280" Margin="0,0,0,10"/>
+          <TextBlock x:Name="CurvePointsTitle" Text="CPU FAN POINTS" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource SubTextBrush}" Margin="0,0,0,6"/>
+          <UniformGrid x:Name="CurvePoints" Rows="1" Margin="0,0,-8,10"/>
+          <TextBlock x:Name="CurveValues" Style="{StaticResource Sub}" FontFamily="Consolas" Margin="0,0,0,10" Visibility="Collapsed"/>
           <WrapPanel>
-            <Button x:Name="ApplyBtn" Content="Check &amp; apply" h:Icon.Glyph="&#xE73E;" Style="{StaticResource Primary}" Click="ApplyCurves_Click"/>
-            <Button x:Name="StopDirectBtn" Content="Stop direct control" h:Icon.Glyph="&#xE71A;" Style="{StaticResource Danger}" Click="StopDirect_Click" Visibility="Collapsed"/>
-            <Button Content="Load BIOS curve for current mode" Click="LoadBios_Click"/>
-            <Button Content="Safe defaults" Click="Defaults_Click"/>
+            <Button x:Name="ApplyBtn" Content="Check &amp; apply" h:Icon.Glyph="&#xE73E;" Style="{StaticResource Primary}" Margin="0,0,8,6" Click="ApplyCurves_Click"/>
+            <Button x:Name="StopDirectBtn" Content="Stop direct control" h:Icon.Glyph="&#xE71A;" Style="{StaticResource Danger}" Margin="0,0,8,6" Click="StopDirect_Click" Visibility="Collapsed"/>
+            <Button Content="Load BIOS curve for current mode" h:Icon.Glyph="&#xE896;" Margin="0,0,8,6" Click="LoadBios_Click"/>
+            <Button Content="Safe defaults" h:Icon.Glyph="&#xE777;" Margin="0,0,8,6" Click="Defaults_Click"/>
+            <Button Content="Copy CPU curve → GPU" h:Icon.Glyph="&#xE8C8;" Margin="0,0,8,6" Click="CopyCurve_Click"/>
           </WrapPanel>
           </StackPanel>
         </StackPanel>
@@ -141,8 +233,9 @@
                      Text="Dell Latitude laptops don't allow setting fan speed directly – the BIOS controls the fans. What you can choose is the BIOS thermal mode: Optimized (balanced), Cool (cooler, a bit slower), Quiet (less fan noise, more throttling) or Ultra Performance (fans work harder, full speed)."/>
           <StackPanel x:Name="DellControls">
             <WrapPanel>
-              <ComboBox x:Name="DellMode" Width="180" Margin="0,0,8,8"/>
+              <ComboBox x:Name="DellMode" Width="180" Margin="0,0,8,8" AutomationProperties.Name="Dell thermal mode"/>
               <PasswordBox x:Name="BiosPw" Width="180" Margin="0,0,8,8" Padding="6,4" ToolTip="Only if your laptop has a BIOS admin password"
+                           AutomationProperties.Name="BIOS admin password"
                            Background="{DynamicResource InputBrush}" Foreground="{DynamicResource TextBrush}" BorderBrush="{DynamicResource BorderBrush}"/>
               <Button Content="Apply mode" Style="{StaticResource Primary}" Click="DellApply_Click"/>
             </WrapPanel>
@@ -158,122 +251,593 @@
         <TextBlock x:Name="NoControlText" Style="{StaticResource Sub}"/>
       </Border>
 
-      <!-- threshold -->
+      <!-- temperature limit: the trigger big, a slider, the guard switch and a status pill -->
       <Border x:Name="GuardPanel" Style="{StaticResource Card}" Visibility="Collapsed">
         <StackPanel>
-          <TextBlock Text="Temperature threshold" Style="{StaticResource H2}"/>
-          <CheckBox x:Name="GuardOn" Margin="0,0,0,4" Click="Guard_Changed"/>
-          <TextBlock x:Name="GuardState" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource WarnBrush}" Margin="0,0,0,6"/>
           <DockPanel>
-            <TextBlock x:Name="ThresholdText" DockPanel.Dock="Right" Width="60" TextAlignment="Right"/>
-            <Slider x:Name="Threshold" Minimum="60" Maximum="95" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="Threshold_Changed"/>
+            <Border x:Name="GuardPillHost" DockPanel.Dock="Right" VerticalAlignment="Top"/>
+            <TextBlock Text="Limit" Style="{StaticResource CardTitle}" Margin="0"/>
           </DockPanel>
-          <TextBlock Style="{StaticResource Sub}" FontSize="12" Margin="0,6,0,0"
-                     Text="Checks every 2 s. After 6 s at or above the temperature (straight away if it's 5 °C over) CPU turbo turns off. If it stays hot, the CPU is slowed a further step every 6 s (Windows' maximum processor state 90 % → 50 %). Once it's 10 °C below, it steps back up every 30 s. Your fan mode is left alone (on ASUS, Turbo mode would raise the CPU's power and make it hotter). Needs FusionDeck running (turn on Start with Windows). 80–85 °C is a good setting."/>
+          <Grid Margin="0,6,0,4">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <WrapPanel VerticalAlignment="Bottom">
+              <TextBlock x:Name="ThresholdText" FontSize="54" FontWeight="Bold" Foreground="{DynamicResource WarnBrush}" Typography.NumeralAlignment="Tabular" Margin="0,0,14,0"/>
+              <TextBlock Text="the CPU is slowed down above this" Style="{StaticResource Sub}" FontSize="14" VerticalAlignment="Bottom" Margin="0,0,0,14"/>
+            </WrapPanel>
+            <Border Grid.Column="1" Style="{StaticResource Tile}" Margin="12,0,0,0" MinWidth="170" VerticalAlignment="Center">
+              <StackPanel>
+                <TextBlock Style="{StaticResource Sub}" Text="CPU now"/>
+                <TextBlock FontSize="22" FontWeight="SemiBold" Text="{Binding Text,ElementName=CpuT}"/>
+              </StackPanel>
+            </Border>
+          </Grid>
+          <Slider x:Name="Threshold" Minimum="60" Maximum="95" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="Threshold_Changed"
+                  AutomationProperties.Name="Temperature limit in degrees Celsius" Margin="0,4,0,0"/>
+          <Border Height="5" CornerRadius="2.5" Margin="6,2,6,0" Opacity="0.85">
+            <Border.Background>
+              <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#4ADE80" Offset="0"/><GradientStop Color="#F5B04A" Offset="0.6"/><GradientStop Color="#F87171" Offset="1"/>
+              </LinearGradientBrush>
+            </Border.Background>
+          </Border>
+          <DockPanel Margin="0,6,0,0">
+            <TextBlock DockPanel.Dock="Right" Style="{StaticResource Sub}" Text="95 °C · acts late"/>
+            <TextBlock Style="{StaticResource Sub}" Text="60 °C · acts early, runs cooler and slower"/>
+          </DockPanel>
+
+          <!-- the guard switch as a setting row; turning it off always asks first (Guard_Changed) -->
+          <Border Style="{StaticResource RowLine}" BorderThickness="0,1,0,1" Margin="0,14,0,0">
+            <DockPanel>
+              <CheckBox x:Name="GuardOn" DockPanel.Dock="Right" VerticalAlignment="Center" Click="Guard_Changed" AutomationProperties.Name="Temperature guard on or off"/>
+              <Image Tag="glass:shield" Width="38" Height="38" Margin="0,0,12,0"/>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="Temperature guard" Style="{StaticResource RowTitle}"/>
+                <TextBlock Style="{StaticResource Sub}" Text="Reduces CPU power at the limit. Recommended on. Turning it off asks first."/>
+              </StackPanel>
+            </DockPanel>
+          </Border>
+          <Border Style="{StaticResource RowLine}">
+            <DockPanel>
+              <TextBlock x:Name="GuardState" DockPanel.Dock="Right" TextWrapping="Wrap" FontWeight="SemiBold" MaxWidth="360" TextAlignment="Right" VerticalAlignment="Center"/>
+              <Image Tag="glass:pulse" Width="38" Height="38" Margin="0,0,12,0"/>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="Guard activity" Style="{StaticResource RowTitle}"/>
+                <TextBlock Style="{StaticResource Sub}" Text="Checked every 2 seconds while FusionDeck runs."/>
+              </StackPanel>
+            </DockPanel>
+          </Border>
+
+          <TextBlock Text="What happens at the limit" Style="{StaticResource CardTitle}" Margin="0,16,0,4"/>
+          <Border Style="{StaticResource RowLine}">
+            <DockPanel>
+              <Image Tag="glass:gauge" Width="38" Height="38" Margin="0,0,12,0"/>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="1. Boost off, then a lower top speed" Style="{StaticResource RowTitle}"/>
+                <TextBlock Style="{StaticResource Sub}" Text="At the first hot reading the guard asks for boost off and lowers the maximum processor state in 10-point steps, down to 50 %. Lower limits you set stay."/>
+              </StackPanel>
+            </DockPanel>
+          </Border>
+          <Border Style="{StaticResource RowLine}">
+            <DockPanel>
+              <Image Tag="glass:therm" Width="38" Height="38" Margin="0,0,12,0"/>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="2. Speed comes back step by step" Style="{StaticResource RowTitle}"/>
+                <TextBlock Style="{StaticResource Sub}" Text="One step every 30 seconds once the CPU is at least 10 °C below the limit."/>
+              </StackPanel>
+            </DockPanel>
+          </Border>
+          <Border Style="{StaticResource RowLine}" BorderThickness="0">
+            <DockPanel>
+              <Image Tag="glass:fan" Width="38" Height="38" Margin="0,0,12,0"/>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="3. Your fan mode is kept" Style="{StaticResource RowTitle}"/>
+                <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Text="On ASUS the fan mode stays as you set it. On Dell the guard switches the thermal mode to Cool while it limits and puts yours back afterwards. Brief overshoots are possible, and FusionDeck must keep running."/>
+              </StackPanel>
+            </DockPanel>
+          </Border>
+
+          <Border Margin="0,14,0,0" Padding="16,12" CornerRadius="12" Background="{DynamicResource InputBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+            <StackPanel>
+              <DockPanel>
+                <Image Tag="glass:chip" Width="34" Height="34" Margin="0,0,12,0" VerticalAlignment="Top"/>
+                <StackPanel>
+                  <TextBlock Text="AMD CPU temperature target" Style="{StaticResource RowTitle}"/>
+                  <TextBlock Text="Optional, only on supported AMD laptops (Check support tells you). Set the limit above to 70–95 °C first. A lower firmware target may reduce performance. The software guard stays on." Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,4"/>
+                </StackPanel>
+              </DockPanel>
+              <TextBlock Name="TargetTable" TextWrapping="Wrap" Style="{StaticResource Sub}" Visibility="Collapsed"/>
+              <TextBlock Name="TargetInfo" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource AccentLightBrush}" Margin="0,5"/>
+              <WrapPanel Margin="0,5">
+                <Button Name="TargetRead" Click="Target_Click" Content="Check support" h:Icon.Glyph="&#xE9D9;" Margin="0,3,8,3"/>
+                <Button Name="TargetApply" Click="Target_Click" Content="Apply target" IsEnabled="False" h:Icon.Glyph="&#xE73E;" Margin="0,3,8,3"/>
+                <Button Name="TargetRestore" Click="Target_Click" Content="Restore previous" IsEnabled="False" h:Icon.Glyph="&#xE7A7;" Margin="0,3,8,3"/>
+              </WrapPanel>
+              <TextBlock Name="TargetHint" TextWrapping="Wrap" Style="{StaticResource Sub}"/>
+            </StackPanel>
+          </Border>
         </StackPanel>
       </Border>
 
+      <!-- CPU undervolt (tool "CPU efficiency tuning") -->
       <Border Style="{StaticResource Card}">
         <StackPanel>
-          <DockPanel><Button DockPanel.Dock="Right" Content="Refresh profiles" Click="RefreshUv"/>
-          <TextBlock Text="CPU efficiency tuning" Style="{StaticResource H2}"/></DockPanel>
-          <TextBlock Text="Test whether your CPU can run cooler at a lower voltage request. An unstable setting can cause crashes or data loss." TextWrapping="Wrap" Margin="0,5"/>
-          <Expander Header="Saved offsets and technical details" Name="CurveDetails"><StackPanel>
-          <TextBlock Name="UvProfiles" Foreground="{DynamicResource AccentLightBrush}" TextWrapping="Wrap"/>
-          <TextBlock TextWrapping="Wrap" Margin="0,6" Text="Saved profiles only. Zero means no saved adjustment. Live CPU voltage cannot be confirmed."/>
-          <TextBlock TextWrapping="Wrap" Style="{StaticResource Sub}" Text="Experimental curve trial  /  60 seconds per run, gradual load. Start at zero, plug in and close other tuning tools. Let the CPU cool below 75 &#176;C before each run. Stop threshold 90 &#176;C. A short test cannot prove stability."/>
-          </StackPanel></Expander>
-          <TextBlock Text="Experimental   /   Start at zero on AC power. The test requests a reset after 60 seconds. A crash can prevent reset." TextWrapping="Wrap" Foreground="{DynamicResource WarnBrush}" Margin="0,8"/>
-          <WrapPanel Margin="0,8,0,0">
-            <Button Name="UvPrepare" Content="Start guided check" Click="PrepareCurve" h:Icon.Glyph="&#xE721;"/>
-            <Button Name="UvBaseline" Content="Repeat baseline" Click="RunCurve" Margin="5,0"/>
-            
-            <Button Name="UvTest" Content="Review trial" Click="RunCurve" Margin="5,0" h:Icon.Glyph="&#xE945;"/>
-            <Button Name="UvRestore" Content="Stop / reset to zero" Click="StopCurve"/>
+          <!-- 1. Title and the one switch that answers "is it on?" -->
+          <DockPanel>
+            <Border Name="UvSwitchPill" DockPanel.Dock="Right" VerticalAlignment="Center" CornerRadius="20" BorderThickness="1" Padding="16,6,10,6"
+                    BorderBrush="{DynamicResource BorderBrush}">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Name="UvSwitchText" Text="Undervolt OFF" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                <CheckBox Name="UvSwitch" Click="UvSwitchClick" VerticalAlignment="Center" AutomationProperties.Name="Undervolt on or off"/>
+              </StackPanel>
+            </Border>
+            <Image Tag="glass:bolt" Width="44" Height="44" Margin="0,0,12,0" VerticalAlignment="Top"/>
+            <StackPanel>
+              <TextBlock Text="CPU undervolt" Style="{StaticResource CardTitle}" Margin="0,0,0,2"/>
+              <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Text="Requests a lower voltage curve. Results vary. An unstable offset can cause crashes or data loss."/>
+            </StackPanel>
+          </DockPanel>
+
+          <!-- the three numbers that matter, from the newest saved test (filled in ThermalView.UvOverview.cs) -->
+          <UniformGrid Columns="3" Margin="0,14,-10,0">
+            <Border Style="{StaticResource Tile}"><StackPanel>
+              <TextBlock Name="UvTileOffset" Text="Off" Style="{StaticResource TileValue}" FontSize="26"/>
+              <TextBlock Name="UvTileOffsetNote" Text="offset in use" Style="{StaticResource Sub}"/>
+            </StackPanel></Border>
+            <Border Style="{StaticResource Tile}"><StackPanel>
+              <TextBlock Name="UvTileTemp" Text="—" Style="{StaticResource TileValue}" FontSize="26"/>
+              <TextBlock Text="peak temperature vs stock" Style="{StaticResource Sub}"/>
+            </StackPanel></Border>
+            <Border Style="{StaticResource Tile}"><StackPanel>
+              <TextBlock Name="UvTilePower" Text="—" Style="{StaticResource TileValue}" FontSize="26"/>
+              <TextBlock Text="power at full load vs stock" Style="{StaticResource Sub}"/>
+            </StackPanel></Border>
+          </UniformGrid>
+
+          <!-- 2. Stock vs your undervolt as two cards side by side, the difference in the middle column -->
+          <TextBlock Name="UvEmpty" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="Collapsed" FontSize="14"
+                     Text="Save your work and plug in. Find best offset compares stock and trial readings in about 12 to 20 minutes."/>
+          <Border Name="UvCompare" Margin="0,8,0,0">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto" MinWidth="150"/><ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/><RowDefinition Height="Auto" MinHeight="46"/><RowDefinition Height="Auto" MinHeight="46"/><RowDefinition Height="Auto" MinHeight="46"/><RowDefinition Height="Auto" MinHeight="46"/>
+              </Grid.RowDefinitions>
+              <!-- card backgrounds behind the rows, so the numbers of both cards line up -->
+              <Border Grid.Column="0" Grid.RowSpan="5" CornerRadius="14" BorderThickness="1" Background="{DynamicResource InputBrush}" BorderBrush="{DynamicResource BorderBrush}"/>
+              <Border Name="UvMineCard" Grid.Column="2" Grid.RowSpan="5" CornerRadius="14" BorderThickness="1" BorderBrush="{DynamicResource AccentLightBrush}" Background="{DynamicResource InputBrush}"/>
+              <Border Grid.Column="2" Grid.RowSpan="5" CornerRadius="14" Background="{DynamicResource AccentBrush}" Opacity="0.08" IsHitTestVisible="False"/>
+
+              <StackPanel Margin="16,12,16,6">
+                <TextBlock Text="STOCK" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SubTextBrush}"/>
+                <TextBlock Text="Offset 0 · as shipped" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" Margin="0,2,0,0"/>
+              </StackPanel>
+              <StackPanel Grid.Column="1" Margin="10,12,10,6" VerticalAlignment="Bottom">
+                <TextBlock Text="DIFFERENCE" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SubTextBrush}" HorizontalAlignment="Center"/>
+              </StackPanel>
+              <StackPanel Grid.Column="2" Margin="16,12,16,6">
+                <TextBlock Name="UvMineKind" Text="YOURS" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentLightBrush}"/>
+                <TextBlock Name="UvMineHead" Text="Trial" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+              </StackPanel>
+
+              <DockPanel Grid.Row="1" Margin="16,0"><TextBlock Name="UvStockV" DockPanel.Dock="Right" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/><TextBlock Text="Voltage" Style="{StaticResource Sub}" VerticalAlignment="Center"/></DockPanel>
+              <DockPanel Grid.Row="2" Margin="16,0"><TextBlock Name="UvStockW" DockPanel.Dock="Right" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/><TextBlock Text="Power" Style="{StaticResource Sub}" VerticalAlignment="Center"/></DockPanel>
+              <DockPanel Grid.Row="3" Margin="16,0"><TextBlock Name="UvStockT" DockPanel.Dock="Right" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/><TextBlock Text="Peak temp" Style="{StaticResource Sub}" VerticalAlignment="Center"/></DockPanel>
+              <DockPanel Grid.Row="4" Margin="16,0,16,8"><TextBlock Name="UvStockC" DockPanel.Dock="Right" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/><TextBlock Text="Speed" Style="{StaticResource Sub}" VerticalAlignment="Center"/></DockPanel>
+
+              <TextBlock Grid.Row="1" Grid.Column="1" Name="UvDiffV" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="10,0" Typography.NumeralAlignment="Tabular"/>
+              <TextBlock Grid.Row="2" Grid.Column="1" Name="UvDiffW" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="10,0" Typography.NumeralAlignment="Tabular"/>
+              <TextBlock Grid.Row="3" Grid.Column="1" Name="UvDiffT" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="10,0" Typography.NumeralAlignment="Tabular"/>
+              <TextBlock Grid.Row="4" Grid.Column="1" Name="UvDiffC" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="10,0" Typography.NumeralAlignment="Tabular"/>
+
+              <DockPanel Grid.Row="1" Grid.Column="2" Margin="16,0"><TextBlock Name="UvMineV" DockPanel.Dock="Right" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/><TextBlock Text="Voltage" Style="{StaticResource Sub}" VerticalAlignment="Center"/></DockPanel>
+              <DockPanel Grid.Row="2" Grid.Column="2" Margin="16,0"><TextBlock Name="UvMineW" DockPanel.Dock="Right" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/><TextBlock Text="Power" Style="{StaticResource Sub}" VerticalAlignment="Center"/></DockPanel>
+              <DockPanel Grid.Row="3" Grid.Column="2" Margin="16,0"><TextBlock Name="UvMineT" DockPanel.Dock="Right" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/><TextBlock Text="Peak temp" Style="{StaticResource Sub}" VerticalAlignment="Center"/></DockPanel>
+              <DockPanel Grid.Row="4" Grid.Column="2" Margin="16,0,16,8"><TextBlock Name="UvMineC" DockPanel.Dock="Right" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/><TextBlock Text="Speed" Style="{StaticResource Sub}" VerticalAlignment="Center"/></DockPanel>
+            </Grid>
+          </Border>
+          <WrapPanel Name="UvLegend" Margin="2,8,0,0">
+            <TextBlock FontSize="12" Margin="0,0,14,0"><Run Text="▼" Foreground="{DynamicResource GoodBrush}"/><Run Text=" better than stock" Foreground="{DynamicResource SubTextBrush}"/></TextBlock>
+            <TextBlock FontSize="12" Margin="0,0,14,0"><Run Text="▲" Foreground="{DynamicResource BadBrush}"/><Run Text=" worse than stock" Foreground="{DynamicResource SubTextBrush}"/></TextBlock>
+            <TextBlock FontSize="12"><Run Text="=" Foreground="{DynamicResource SubTextBrush}"/><Run Text=" same, within normal measurement variation" Foreground="{DynamicResource SubTextBrush}"/></TextBlock>
           </WrapPanel>
-          <TextBlock Name="UvState" Foreground="{DynamicResource AccentLightBrush}" TextWrapping="Wrap" Margin="0,6"/>
-          <TextBlock Name="UvLive" TextWrapping="Wrap"/>
-          <TextBlock Name="UvComparison" TextWrapping="Wrap"/>
-          <Expander Header="Separate manual stress test results" Margin="0,12,0,0">
-          <TextBlock Name="CompareUv" Text="Waiting for a baseline test." TextWrapping="Wrap" Margin="0,6"/></Expander>
-          <Button Content="Clear comparison" HorizontalAlignment="Left" Click="ClearUv"/>
+          <TextBlock Name="UvSourceNote" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="2,4,0,0"/>
+
+          <!-- 3. Is it safe? One coloured sentence. -->
+          <Border Name="UvVerdict" Margin="0,12,0,0" CornerRadius="12" Padding="16,12" BorderThickness="1">
+            <DockPanel>
+              <TextBlock Name="UvVerdictIcon" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,12,0"/>
+              <TextBlock Name="UvVerdictText" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="14.5" FontWeight="SemiBold"/>
+            </DockPanel>
+          </Border>
+          <!-- Undervolt on but still hot: Ryzen spends the saved power on higher clocks. -->
+          <Border Name="UvHeat" Margin="0,10,0,0" CornerRadius="12" Padding="16,12" BorderThickness="1" BorderBrush="{DynamicResource WarnBrush}" Visibility="Collapsed">
+            <DockPanel>
+              <TextBlock Text="&#xE7BA;" FontFamily="{DynamicResource IconFont}" FontSize="20" Foreground="{DynamicResource WarnBrush}" VerticalAlignment="Top" Margin="0,1,12,0"/>
+              <StackPanel>
+                <TextBlock Name="UvHeatTitle" FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap"/>
+                <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,4,0,8"
+                           Text="This is normal for Ryzen: the undervolt lowers voltage at each speed, and the CPU spends that headroom boosting higher until it reaches its usual heat or power limit (about 90–95 °C under full load). You get more speed at the same temperature. To make it run cooler, add one of these limits – the undervolt then makes the capped CPU cooler and quieter than stock."/>
+                <WrapPanel>
+                  <Button Content="Cap CPU speed" Click="UvHeatSpeed" Margin="0,0,6,0" ToolTip="Fans &amp; Thermals › CPU &amp; GPU speed limits. Around 3.5 GHz keeps most of the speed and runs much cooler."/>
+                  <Button Content="Lower CPU power limit" Click="UvHeatPower" Margin="0,0,6,0" ToolTip="Device Control › CPU power limits (ASUS firmware)."/>
+                  <Button Content="Temperature guard" Click="UvHeatGuard" ToolTip="Fans &amp; Thermals › Temperature threshold: slows the CPU only when it gets too hot."/>
+                </WrapPanel>
+              </StackPanel>
+            </DockPanel>
+          </Border>
+
+          <!-- readiness checklist: two aligned columns, ✓ green / ✗ amber with a fix link (rows built in ThermalView.UvOverview.cs) -->
+          <TextBlock Text="READY TO TEST" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SubTextBrush}" Margin="2,16,0,6"/>
+          <UniformGrid Name="UvChecks" Columns="2" Margin="0,0,-8,0"/>
+
+          <!-- live readings, as one tidy row -->
+          <Border Margin="0,10,0,0" Padding="14,10" CornerRadius="12" Background="{DynamicResource InputBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+            <StackPanel>
+              <WrapPanel Name="SensorStrip" IsVisibleChanged="SensorVisibility">
+                <TextBlock Text="&#xE9D9;" FontFamily="{DynamicResource IconFont}" FontSize="15" Foreground="{DynamicResource AccentLightBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <TextBlock Text="LIVE NOW" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                <TextBlock Style="{StaticResource Sub}" Text="Voltage " VerticalAlignment="Center"/>
+                <TextBlock Name="TuneVolts" FontWeight="SemiBold" FontSize="16" Foreground="{DynamicResource AccentLightBrush}" Text="Checking…" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
+                <TextBlock Style="{StaticResource Sub}" Text="     Power " VerticalAlignment="Center"/>
+                <TextBlock Name="TuneWatts" FontWeight="SemiBold" FontSize="16" Text="Checking…" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
+                <TextBlock Style="{StaticResource Sub}" Text="     CPU " VerticalAlignment="Center"/>
+                <TextBlock FontWeight="SemiBold" FontSize="16" Text="{Binding Text,ElementName=CpuT}" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
+              </WrapPanel>
+              <TextBlock Name="TuneSource" Style="{StaticResource Sub}" TextWrapping="Wrap" FontSize="12" Margin="0,4,0,0"/>
+            </StackPanel>
+          </Border>
+
+          <!-- 4. Actions -->
+          <WrapPanel Margin="0,14,0,0">
+            <Button Name="UvAuto" Content="Find best offset" Click="AutoFind" Style="{StaticResource Primary}" Margin="0,0,8,6" h:Icon.Glyph="&#xE768;" ToolTip="Baseline, then -5, -10 ... -30 for 60 seconds each. Stops at the first sign of instability and recommends an offset. Every run resets to zero."/>
+            <Button Name="UvChange" Content="Change offset…" Click="UvChangeClick" Margin="0,0,8,6" h:Icon.Glyph="&#xE9E9;" ToolTip="Pick another offset that passed the test. A 2-minute light-load check runs first."/>
+            <Button Name="UvExportBtn" Content="Export" Click="UvExportClick" Margin="0,0,8,6" h:Icon.Glyph="&#xEDE1;"/>
+            <Button Name="UvRestore" Content="Stop" Click="StopCurve" Margin="0,0,8,6" h:Icon.Glyph="&#xE71A;"/>
+          </WrapPanel>
+
+          <!-- Progress of a running finder or check, and the full result of the last finder run -->
+          <Border Name="UvActivity" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,12,0,0"><StackPanel>
+            <TextBlock Name="UvState" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
+            <ProgressBar Name="CurveProgress" Visibility="Collapsed" Height="6" Margin="0,6,0,6" Maximum="60" Foreground="{DynamicResource AccentBrush}"/>
+            <TextBlock Name="UvLive" TextWrapping="Wrap" Foreground="{DynamicResource AccentLightBrush}" Margin="0,4,0,0"/>
+            <ContentControl Name="UvComparison" HorizontalContentAlignment="Stretch"/>
+          </StackPanel></Border>
+
+          <!-- Last run: when, which offset, the result and how long, then the newest runs with their own Export (ThermalView.UvLastRun.cs) -->
+          <Border Margin="0,14,0,0" Padding="16,14" CornerRadius="14" Background="{DynamicResource InputBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+            <StackPanel>
+              <DockPanel>
+                <Border Name="UvLastPillHost" DockPanel.Dock="Right" VerticalAlignment="Center"/>
+                <Image Tag="glass:chart" Width="34" Height="34" Margin="0,0,10,0"/>
+                <TextBlock Text="Last run" Style="{StaticResource CardTitle}" Margin="0" VerticalAlignment="Center"/>
+              </DockPanel>
+              <StackPanel Name="UvLastRun" Margin="0,10,0,0"/>
+            </StackPanel>
+          </Border>
+
+          <!-- how the finder works, in four plain steps (from its own rules) -->
+          <TextBlock Text="How “Find best offset” works" Style="{StaticResource CardTitle}" Margin="0,16,0,8"/>
+          <UniformGrid Columns="4" Margin="0,0,-10,0">
+            <Border Style="{StaticResource Tile}"><StackPanel>
+              <TextBlock Text="1" FontWeight="Bold" Foreground="{DynamicResource GoodBrush}" Margin="0,0,0,4"/>
+              <TextBlock Text="Baseline" Style="{StaticResource RowTitle}"/>
+              <TextBlock Text="stock readings first" Style="{StaticResource Sub}"/>
+            </StackPanel></Border>
+            <Border Style="{StaticResource Tile}"><StackPanel>
+              <TextBlock Text="2" FontWeight="Bold" Foreground="{DynamicResource GoodBrush}" Margin="0,0,0,4"/>
+              <TextBlock Text="Step down" Style="{StaticResource RowTitle}"/>
+              <TextBlock Text="−5, −10 … −30, 60 s each" Style="{StaticResource Sub}"/>
+            </StackPanel></Border>
+            <Border Style="{StaticResource Tile}"><StackPanel>
+              <TextBlock Text="3" FontWeight="Bold" Foreground="{DynamicResource GoodBrush}" Margin="0,0,0,4"/>
+              <TextBlock Text="Stop early" Style="{StaticResource RowTitle}"/>
+              <TextBlock Text="at the first sign of instability" Style="{StaticResource Sub}"/>
+            </StackPanel></Border>
+            <Border Style="{StaticResource Tile}"><StackPanel>
+              <TextBlock Text="4" FontWeight="Bold" Foreground="{DynamicResource GoodBrush}" Margin="0,0,0,4"/>
+              <TextBlock Text="Recommend" Style="{StaticResource RowTitle}"/>
+              <TextBlock Text="every run resets to zero" Style="{StaticResource Sub}"/>
+            </StackPanel></Border>
+          </UniformGrid>
+
+          <!-- 5. Everything for experts, folded away -->
+          <Expander Margin="0,10,0,0" Header="Manual 60-second trial">
+            <StackPanel Margin="0,6,0,0">
+              <TextBlock TextWrapping="Wrap" Text="Try one offset yourself. Start at −1. More negative steps can cause crashes or data loss. Each step adjusts the voltage curve and has no fixed millivolt value."/>
+              <DockPanel Margin="0,7">
+                <TextBlock Width="110" Text="Curve offset" VerticalAlignment="Center"/>
+                <TextBlock Width="82" DockPanel.Dock="Right" TextAlignment="Right" FontWeight="SemiBold" Foreground="{DynamicResource AccentLightBrush}" Text="{Binding ElementName=TuneSteps, Path=Value, StringFormat=Offset {0:0}}"/>
+                <Slider Name="TuneSteps" AutomationProperties.Name="Curve offset" Minimum="-30" Maximum="-1" TickFrequency="1" IsSnapToTickEnabled="True" Value="-1" ValueChanged="TuneChanged"/>
+              </DockPanel>
+              <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Text="Moving the slider changes only the preview. Record a baseline, then review and confirm a 60-second trial. The trial resets to zero at the end." Margin="0,0,0,8"/>
+              <WrapPanel>
+                <Button Name="UvPrepare" Content="Start guided check" Click="PrepareCurve" h:Icon.Glyph="&#xE721;"/>
+                <Button Name="UvBaseline" Content="Repeat baseline" Click="RunCurve" Margin="5,0"/>
+                <Button Name="UvTest" Content="Review trial" Click="RunCurve" Margin="5,0" h:Icon.Glyph="&#xE945;"/>
+              </WrapPanel>
+              <Expander Header="Separate manual stress test results" Margin="0,12,0,0">
+                <TextBlock Name="CompareUv" Text="Waiting for a baseline test." TextWrapping="Wrap" Margin="0,6"/></Expander>
+              <Button Name="ClearCurve" Content="Clear comparison" HorizontalAlignment="Left" Click="ClearUv" Margin="0,8,0,0"/>
+            </StackPanel>
+          </Expander>
+          <Expander Header="History of runs and per-offset chart" Margin="0,8,0,0" Expanded="HistoryOpened">
+            <StackPanel Name="UvHistory"/></Expander>
+          <Expander Name="UvArmouryExpander" Margin="0,8,0,0">
+            <Expander.Header>
+              <DockPanel LastChildFill="False">
+                <TextBlock Text="Armoury Crate controls"/>
+                <TextBlock Name="UvArmourySummary" Style="{StaticResource Sub}" Margin="16,0,0,0"/>
+              </DockPanel>
+            </Expander.Header>
+            <StackPanel Margin="0,6,0,0">
+              <WrapPanel>
+                <TextBlock Text="Armoury Crate desktop app" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,4,14,4"/>
+                <TextBlock Name="ArmouryState" Text="Checking..." VerticalAlignment="Center" Margin="0,4,16,4"/>
+                <Button Name="ArmouryStart" Content="Start app" Click="StartOrChangeArmoury" IsEnabled="False" Margin="0,3,8,3" h:Icon.Glyph="&#xE768;"/>
+                <Button Name="ArmouryClose" Content="Stop app" Click="CloseArmoury" IsEnabled="False" Margin="0,3,8,3" h:Icon.Glyph="&#xE8BB;"/>
+                <Button Name="ArmouryEnd" Content="End task" Click="CloseArmoury" Visibility="Collapsed" Margin="0,3,8,3"/>
+              </WrapPanel>
+              <TextBlock Name="ArmouryHint" TextWrapping="Wrap" Style="{StaticResource Sub}" Margin="0,4,0,8"/>
+              <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource BorderBrush}" Padding="0,10,0,0">
+                <StackPanel>
+                  <WrapPanel>
+                    <TextBlock Text="Armoury Crate Service" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,4,14,4"/>
+                    <TextBlock Name="ArmouryServiceState" Text="Checking…" VerticalAlignment="Center" Margin="0,4,16,4" Foreground="{DynamicResource AccentLightBrush}"/>
+                    <Button Name="ArmouryServiceStart" Content="Start service" Click="StartOrChangeArmoury" IsEnabled="False" Margin="0,3,8,3" h:Icon.Glyph="&#xE768;"/>
+                    <Button Name="ArmouryServiceStop" Content="Stop service" Click="StartOrChangeArmoury" IsEnabled="False" Margin="0,3,8,3" h:Icon.Glyph="&#xE71A;"/>
+                  </WrapPanel>
+                  <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Text="Temporary change. Startup settings stay unchanged. ASUS helpers may remain open or restart the service."/>
+                </StackPanel>
+              </Border>
+              <TextBlock Name="ArmouryHelpers" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{DynamicResource AccentLightBrush}" Margin="0,6"/>
+              <TextBlock Name="ArmouryResult" TextWrapping="Wrap" Foreground="{DynamicResource AccentLightBrush}"/>
+              <c:AsusServicesPanel Margin="0,10,0,0" Changed="AsusServicesChanged"/>
+            </StackPanel>
+          </Expander>
+          <Expander Header="Technical details" Name="CurveDetails" Margin="0,8,0,0"><StackPanel Margin="0,6,0,0">
+            <DockPanel><Button DockPanel.Dock="Right" Content="Refresh profiles" Click="RefreshUv"/>
+            <TextBlock Name="UvProfiles" Foreground="{DynamicResource AccentLightBrush}" TextWrapping="Wrap" VerticalAlignment="Center"/></DockPanel>
+            <TextBlock TextWrapping="Wrap" Margin="0,6" Text="Saved profiles only. Zero means no saved adjustment. Saved offsets do not establish the current voltage."/>
+            <TextBlock TextWrapping="Wrap" Style="{StaticResource Sub}" Text="AMD Curve Optimizer, all cores. 60 seconds per run, gradual load. Plug in and close other tuning tools. The CPU cools below 65–75 &#176;C before each run. A run stops at 90 &#176;C or the enabled guard threshold, whichever is lower. A short test cannot prove stability."/>
+            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource WarnBrush}" Margin="0,8,0,0" Text="Experimental. A crash during a test can prevent the reset to zero; restarting Windows always restores stock."/>
+          </StackPanel></Expander>
         </StackPanel>
       </Border>
+
       <!-- CPU & GPU speed limits -->
       <Border Style="{StaticResource Card}">
         <StackPanel>
-          <TextBlock Text="CPU &amp; GPU speed limits" Style="{StaticResource H2}"/>
-          <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
-                     Text="A lower top speed means less heat and fan noise, at the cost of peak performance. Nothing changes until you press Apply and confirm. Use Check speed to compare the request with Windows readings."/>
-          <TextBlock Text="CPU" FontWeight="SemiBold"/>
-          <WrapPanel Margin="0,4,0,0">
-            <TextBlock Text="Max CPU speed" VerticalAlignment="Center" Width="140" Margin="0,0,0,6"/>
-            <ComboBox x:Name="CpuMax" Width="300" Margin="0,0,6,6"/>
-            <TextBlock Text="Turbo boost" VerticalAlignment="Center" Margin="10,0,8,6"/>
-            <ComboBox x:Name="CpuBoost" Width="265" Margin="0,0,6,6"/>
-            <Button x:Name="CpuApplyBtn" Content="Apply" h:Icon.Glyph="&#xE73E;" Style="{StaticResource Primary}" Margin="0,0,6,6" Click="CpuApply_Click"/>
-            <Button Name="CpuUndoBtn" Content="Restore CPU defaults" Click="LimitsUndo_Click" Margin="0,0,6,6"/>
-          </WrapPanel>
-          <TextBlock Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,4"
-                     Text="Not sure which to pick?  Gaming / heavy work: No limit + turbo On.  Cooler and quieter but still quick: No limit + turbo Off (the biggest heat cut).  Browsing / office / battery: 3.0 GHz + turbo Off.  Speeds your CPU can't reach do nothing."/>
-          <CheckBox Name="StateAssist" Content="Also limit maximum processor state for below-base targets" Margin="0,8,0,4"/>
-          <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Text="If the CPU ignores a frequency request, this also lowers its performance ceiling on AC and battery. The resulting speed is approximate." Margin="0,0,0,8"/>
-          <TextBlock Name="LimitFans" TextWrapping="Wrap" Margin="0,6,0,6" Foreground="{DynamicResource AccentLightBrush}"/>
-          <TextBlock x:Name="CpuLimitNow" Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap"/>
-
-          <DockPanel Margin="0,8,0,2">
-            <Button DockPanel.Dock="Left" Name="ClockCheck" Content="Check speed" Click="CheckClock_Click" Margin="0,0,10,0" h:Icon.Glyph="&#xE9D9;"/>
-            <TextBlock Name="ClockResult" TextWrapping="Wrap" VerticalAlignment="Center" Text="Sample the clock without a stress test."/>
+          <DockPanel>
+            <Border x:Name="LimitPillHost" DockPanel.Dock="Right" VerticalAlignment="Top"/>
+            <TextBlock Text="Quick choices" Style="{StaticResource CardTitle}" Margin="0"/>
           </DockPanel>
-          <TextBlock Text="GPU" FontWeight="SemiBold" Margin="0,12,0,0"/>
-          <WrapPanel x:Name="AsusGpuRow" Margin="0,4,0,0">
-            <TextBlock Text="Temperature target" VerticalAlignment="Center" Width="140" Margin="0,0,0,6"/>
-            <ComboBox x:Name="GpuTemp" Width="160" Margin="0,0,6,6"
-                      ToolTip="The NVIDIA GPU slows itself down to stay under this temperature. Lower = cooler and quieter."/>
-            <TextBlock Text="Dynamic boost" VerticalAlignment="Center" Margin="10,0,8,6"/>
-            <ComboBox x:Name="GpuBoost" Width="170" Margin="0,0,6,6"
-                      ToolTip="Extra power the GPU may borrow from the CPU's budget in games. Lower = cooler GPU, slightly lower FPS."/>
-          </WrapPanel>
-          <WrapPanel x:Name="NvClockRow">
-            <TextBlock Text="Max GPU clock" VerticalAlignment="Center" Width="140" Margin="0,0,0,6"/>
-            <ComboBox x:Name="GpuClock" Width="160" Margin="0,0,6,6"
-                      ToolTip="The highest speed the NVIDIA GPU may run at (nvidia-smi). Wakes the GPU once when applied."/>
-          </WrapPanel>
+          <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,2,0,10"
+                     Text="Lower speeds can reduce heat and fan noise at the cost of peak performance. A choice only fills in the settings below – nothing changes until you press Apply."/>
+          <!-- preview cards (built in ThermalView.Cards.cs); Tag is read by PreviewCpu -->
+          <UniformGrid x:Name="LimitPresets" Columns="3" Margin="0,0,-12,0">
+            <Button Content="Cool" Click="PreviewCpu" Tag="cool" ToolTip="Preview up to 2.5 GHz with boost off"/>
+            <Button Content="Balanced" Click="PreviewCpu" Tag="balanced" ToolTip="Preview the base clock with boost off"/>
+            <Button Content="Performance" Click="PreviewCpu" Tag="fast" ToolTip="Preview unrestricted speed with boost on"/>
+          </UniformGrid>
+          <TextBlock Name="PreviewNote" TextWrapping="Wrap" Style="{StaticResource Sub}" Text="Choose a preset or adjust the settings below. Review your choices before applying."/>
+
+          <DockPanel Margin="0,18,0,2">
+            <Image Tag="glass:gauge" Width="34" Height="34" Margin="0,0,10,0"/>
+            <TextBlock Text="CPU" Style="{StaticResource CardTitle}" Margin="0" VerticalAlignment="Center"/>
+          </DockPanel>
+          <Border Style="{StaticResource RowLine}">
+            <DockPanel>
+              <ComboBox x:Name="CpuMax" DockPanel.Dock="Right" Width="295" VerticalAlignment="Center" AutomationProperties.Name="Max CPU speed" SelectionChanged="LimitInput_Changed"/>
+              <Image Tag="glass:gauge" Width="36" Height="36" Margin="0,0,12,0"/>
+              <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                <TextBlock Text="Max CPU speed" Style="{StaticResource RowTitle}"/>
+                <TextBlock Style="{StaticResource Sub}" Text="The highest speed Windows lets the CPU reach."/>
+              </StackPanel>
+            </DockPanel>
+          </Border>
+          <Border Style="{StaticResource RowLine}">
+            <DockPanel>
+              <ComboBox x:Name="CpuBoost" DockPanel.Dock="Right" Width="210" VerticalAlignment="Center" AutomationProperties.Name="Turbo boost" SelectionChanged="LimitInput_Changed"/>
+              <Image Tag="glass:bolt" Width="36" Height="36" Margin="0,0,12,0"/>
+              <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                <TextBlock Text="Turbo boost" Style="{StaticResource RowTitle}"/>
+                <TextBlock Style="{StaticResource Sub}" Text="Short bursts above the base speed. Off runs cooler."/>
+              </StackPanel>
+            </DockPanel>
+          </Border>
+          <Border Style="{StaticResource RowLine}">
+            <DockPanel>
+              <CheckBox Name="StateAssist" DockPanel.Dock="Right" VerticalAlignment="Center" AutomationProperties.Name="Also limit maximum processor state for below-base targets" Click="LimitInput_Changed"/>
+              <Image Tag="glass:sliders" Width="36" Height="36" Margin="0,0,12,0"/>
+              <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                <TextBlock Text="Also limit maximum processor state" Style="{StaticResource RowTitle}"/>
+                <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Text="For targets below base speed. Adds an approximate Windows limit on AC and battery if the CPU ignores the selected speed."/>
+              </StackPanel>
+            </DockPanel>
+          </Border>
+          <!-- what this CPU can do; turns into a warning card when turbo is off -->
+          <Border x:Name="CpuTopBox" Margin="0,10,0,8" Padding="0" CornerRadius="12" BorderThickness="0">
+            <DockPanel>
+              <TextBlock x:Name="CpuTopIcon" Text="&#xE7BA;" FontFamily="{DynamicResource IconFont}" FontSize="18" Foreground="{DynamicResource WarnBrush}" VerticalAlignment="Top" Margin="0,1,10,0" Visibility="Collapsed"/>
+              <TextBlock x:Name="CpuTop" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
+            </DockPanel>
+          </Border>
           <WrapPanel>
+            <Button x:Name="CpuApplyBtn" Content="Apply" h:Icon.Glyph="&#xE73E;" Style="{StaticResource Primary}" Margin="0,0,6,6" Click="CpuApply_Click"
+                    AutomationProperties.Name="Apply CPU speed settings"/>
+            <Button Name="CpuUndoBtn" Content="Restore CPU defaults" h:Icon.Glyph="&#xE7A7;" Click="LimitsUndo_Click" Margin="0,0,6,6"/>
+            <Border x:Name="CpuPendingHost" VerticalAlignment="Center" Margin="4,0,0,6"/>
+          </WrapPanel>
+
+          <!-- what is set and measured right now -->
+          <Border Margin="0,8,0,0" Padding="16,12" CornerRadius="12" Background="{DynamicResource InputBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+            <StackPanel>
+              <TextBlock Text="RIGHT NOW" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource SubTextBrush}" Margin="0,0,0,6"/>
+              <TextBlock x:Name="CpuLimitNow" FontWeight="SemiBold" TextWrapping="Wrap"/>
+              <TextBlock Name="LimitFans" TextWrapping="Wrap" Margin="0,6,0,6" Foreground="{DynamicResource AccentLightBrush}"/>
+              <DockPanel Margin="0,4,0,0">
+                <Button DockPanel.Dock="Left" Name="ClockCheck" Content="Check speed" Click="CheckClock_Click" Margin="0,0,10,0" h:Icon.Glyph="&#xE9D9;" VerticalAlignment="Center"/>
+                <TextBlock Name="ClockResult" TextWrapping="Wrap" VerticalAlignment="Center" Text="Sample the clock without a stress test."/>
+              </DockPanel>
+            </StackPanel>
+          </Border>
+
+          <!-- GPU: the same pattern as the CPU – what it does, what this GPU offers, quick choices, the settings, then what is on right now -->
+          <DockPanel Margin="0,22,0,2">
+            <Border x:Name="GpuPillHost" DockPanel.Dock="Right" VerticalAlignment="Center"/>
+            <Image Tag="glass:chip" Width="34" Height="34" Margin="0,0,10,0"/>
+            <TextBlock Text="GPU" Style="{StaticResource CardTitle}" Margin="0" VerticalAlignment="Center"/>
+          </DockPanel>
+          <Border Margin="0,8,0,10" Padding="14,10" CornerRadius="12" Background="{DynamicResource InputBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+            <StackPanel>
+              <TextBlock TextWrapping="Wrap" FontSize="13.5" Foreground="{DynamicResource TextBrush}"
+                         Text="Works like the CPU limit: a lower top clock means less heat and fan noise, at the cost of lower FPS in games. Desktop work, video and browsing barely notice it."/>
+              <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,6,0,0"
+                         Text="Use it for long gaming sessions where quiet or cool matters more than the last frames, or on a soft surface. Leave “No limit” for the best FPS. The GPU still slows itself down near its own heat limit either way."/>
+              <TextBlock x:Name="GpuSupport" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+            </StackPanel>
+          </Border>
+          <!-- GPU preview cards (built in ThermalView.Cards.cs); Tag is read by PreviewGpu. They only fill in the rows below. -->
+          <UniformGrid x:Name="GpuPresets" Columns="3" Margin="0,0,-12,0">
+            <Button Content="Cool" Click="PreviewGpu" Tag="gcool" ToolTip="Preview a 1200 MHz top clock (and the coolest firmware targets this laptop offers)"/>
+            <Button Content="Balanced" Click="PreviewGpu" Tag="gbal" ToolTip="Preview a 1600 MHz top clock (and middle firmware targets)"/>
+            <Button Content="Full speed" Click="PreviewGpu" Tag="gfull" ToolTip="Preview no clock limit and the laptop's defaults"/>
+          </UniformGrid>
+          <TextBlock x:Name="GpuPreviewNote" TextWrapping="Wrap" Style="{StaticResource Sub}" Text="A choice only fills in the settings below – nothing changes until you press Apply GPU limits."/>
+          <StackPanel x:Name="AsusGpuRow">
+            <Border Style="{StaticResource RowLine}">
+              <DockPanel>
+                <ComboBox x:Name="GpuTemp" DockPanel.Dock="Right" Width="180" VerticalAlignment="Center" AutomationProperties.Name="GPU temperature target" SelectionChanged="LimitInput_Changed"
+                          ToolTip="The NVIDIA GPU slows itself down to stay under this temperature. Lower = cooler and quieter."/>
+                <Image Tag="glass:therm" Width="36" Height="36" Margin="0,0,12,0"/>
+                <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                  <TextBlock Text="Temperature target" Style="{StaticResource RowTitle}"/>
+                  <TextBlock Style="{StaticResource Sub}" Text="The GPU slows itself down to stay under this. Lower = cooler and quieter."/>
+                </StackPanel>
+              </DockPanel>
+            </Border>
+            <Border Style="{StaticResource RowLine}">
+              <DockPanel>
+                <ComboBox x:Name="GpuBoost" DockPanel.Dock="Right" Width="180" VerticalAlignment="Center" AutomationProperties.Name="GPU dynamic boost" SelectionChanged="LimitInput_Changed"
+                          ToolTip="Extra power the GPU may borrow from the CPU's budget in games. Lower = cooler GPU, slightly lower FPS."/>
+                <Image Tag="glass:plug" Width="36" Height="36" Margin="0,0,12,0"/>
+                <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                  <TextBlock Text="Dynamic boost" Style="{StaticResource RowTitle}"/>
+                  <TextBlock Style="{StaticResource Sub}" Text="Extra power the GPU may borrow from the CPU in games."/>
+                </StackPanel>
+              </DockPanel>
+            </Border>
+          </StackPanel>
+          <Border x:Name="NvClockRow" Style="{StaticResource RowLine}">
+            <DockPanel>
+              <ComboBox x:Name="GpuClock" DockPanel.Dock="Right" Width="180" VerticalAlignment="Center" AutomationProperties.Name="Max GPU clock" SelectionChanged="LimitInput_Changed"
+                        ToolTip="The highest speed the NVIDIA GPU may run at (nvidia-smi). Wakes the GPU once when applied."/>
+              <Image Tag="glass:chip" Width="36" Height="36" Margin="0,0,12,0"/>
+              <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                <TextBlock Text="Max GPU clock" Style="{StaticResource RowTitle}"/>
+                <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Text="The highest speed the NVIDIA GPU may run at. Lower = cooler and quieter, lower FPS. Wakes the GPU once when applied."/>
+              </StackPanel>
+            </DockPanel>
+          </Border>
+          <WrapPanel Margin="0,10,0,0">
             <Button x:Name="GpuApplyBtn" Content="Apply GPU limits" h:Icon.Glyph="&#xE73E;" Style="{StaticResource Primary}" Margin="0,0,6,6" Click="GpuApply_Click"/>
             <Button x:Name="LimitsUndoBtn" Content="Restore GPU defaults" h:Icon.Glyph="&#xE7A7;" Margin="0,0,6,6" Click="LimitsUndo_Click"/>
+            <Border x:Name="GpuPendingHost" VerticalAlignment="Center" Margin="4,0,0,6"/>
           </WrapPanel>
-          <TextBlock x:Name="GpuLimitNow" Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap"/>
+
+          <!-- what is set for the GPU and what is read right now (no clock or power reading: FusionDeck doesn't read them) -->
+          <Border Margin="0,8,0,0" Padding="16,12" CornerRadius="12" Background="{DynamicResource InputBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+            <StackPanel>
+              <TextBlock Text="RIGHT NOW" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource SubTextBrush}" Margin="0,0,0,8"/>
+              <UniformGrid Columns="4" Margin="0,0,0,8">
+                <StackPanel Margin="0,0,10,0"><TextBlock Text="Temperature" Style="{StaticResource Sub}"/><TextBlock Text="{Binding Text,ElementName=GpuT}" FontSize="18" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"/></StackPanel>
+                <StackPanel Margin="0,0,10,0"><TextBlock Text="GPU fan (RPM)" Style="{StaticResource Sub}"/><TextBlock Text="{Binding Text,ElementName=GpuF}" FontSize="18" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"/></StackPanel>
+                <StackPanel Margin="0,0,10,0"><TextBlock Text="Clock" Style="{StaticResource Sub}"/><TextBlock Text="not read" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource SubTextBrush}" ToolTip="FusionDeck doesn't read the GPU clock, so it isn't shown."/></StackPanel>
+                <StackPanel><TextBlock Text="Power" Style="{StaticResource Sub}"/><TextBlock Text="not read" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource SubTextBrush}" ToolTip="FusionDeck doesn't read the GPU power draw, so it isn't shown."/></StackPanel>
+              </UniformGrid>
+              <WrapPanel x:Name="GpuActivePills" Margin="0,0,0,4"/>
+              <TextBlock x:Name="GpuLimitNow" Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap"/>
+            </StackPanel>
+          </Border>
         </StackPanel>
       </Border>
 
+      <!-- CPU stress test: a big start card, then live readouts and the chart -->
       <Border Style="{StaticResource Card}">
         <StackPanel>
-          <TextBlock Text="CPU stress test – is the CPU being limited?" Style="{StaticResource H2}"/>
-          <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
-                     Text="Gradual starts at 20% worker duty and reaches 100% in 40 seconds. Actual CPU use varies. The test monitors clock speed, temperature and performance limits. It stops at 98 °C or if temperature readings are lost."/>
-          <WrapPanel>
-            <ComboBox x:Name="StressDur" Width="120" Margin="0,0,6,6" VerticalAlignment="Center"/>
-            <ComboBox x:Name="StressMode" SelectedIndex="0" Width="188" Margin="0,0,6,6" ToolTip="CPU load profile"><ComboBoxItem Content="Gradual • 20 to 100%"/><ComboBoxItem Content="Immediate • 100%"/></ComboBox>
-            <Button x:Name="StressBtn" Content="Start stress test" h:Icon.Glyph="&#xE945;" Style="{StaticResource Primary}" Click="Stress_Click"/>
-            <TextBlock x:Name="StressLive" Style="{StaticResource Sub}" VerticalAlignment="Center" Margin="6,0,0,6" TextWrapping="Wrap"/>
+          <DockPanel>
+            <Button x:Name="StressBtn" DockPanel.Dock="Right" Content="Start stress test" h:Icon.Glyph="&#xE945;" Style="{StaticResource Primary}" Click="Stress_Click"
+                    VerticalAlignment="Center" Padding="22,10" FontSize="15" Margin="12,0,0,0"/>
+            <Image Tag="glass:flame" Width="56" Height="56" Margin="0,0,14,0" VerticalAlignment="Top"/>
+            <StackPanel VerticalAlignment="Center">
+              <!-- the search jumps to this exact text -->
+              <TextBlock Text="CPU stress test – is the CPU being limited?" Style="{StaticResource CardTitle}" Margin="0,0,0,2"/>
+              <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap"
+                         Text="Loads the CPU and watches clock speed, temperature and performance limits."/>
+            </StackPanel>
+          </DockPanel>
+          <WrapPanel Margin="0,14,0,0">
+            <StackPanel Margin="0,0,14,6">
+              <TextBlock Text="LENGTH" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource SubTextBrush}" Margin="0,0,0,4"/>
+              <ComboBox x:Name="StressDur" Width="140" AutomationProperties.Name="Stress test length"/>
+            </StackPanel>
+            <StackPanel Margin="0,0,14,6">
+              <TextBlock Text="LOAD" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource SubTextBrush}" Margin="0,0,0,4"/>
+              <ComboBox x:Name="StressMode" SelectedIndex="0" Width="200" ToolTip="CPU load profile" AutomationProperties.Name="CPU load profile"><ComboBoxItem Content="Gradual • 20 to 100%"/><ComboBoxItem Content="Immediate • 100%"/></ComboBox>
+            </StackPanel>
           </WrapPanel>
-          <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6" Height="130" Margin="0,4,0,4" ClipToBounds="True">
+          <Border Margin="0,6,0,0" Padding="14,10" CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource WarnBrush}">
+            <DockPanel>
+              <TextBlock Text="&#xE946;" FontFamily="{DynamicResource IconFont}" FontSize="16" Foreground="{DynamicResource WarnBrush}" VerticalAlignment="Top" Margin="0,1,10,0"/>
+              <TextBlock TextWrapping="Wrap" Text="Gradual starts at 20 % worker duty and reaches 100 % in 40 seconds; actual CPU use varies. It stops by itself at 98 °C or the enabled guard threshold, whichever is lower, or if temperature readings are lost. Save your work first."/>
+            </DockPanel>
+          </Border>
+
+          <!-- live readouts while a test runs; the last run's summary otherwise (ThermalView.Cards.cs) -->
+          <DockPanel Margin="2,16,0,6">
+            <Border x:Name="StressPillHost" DockPanel.Dock="Right" VerticalAlignment="Center"/>
+            <TextBlock x:Name="StressTilesNote" Text="NO RUN YET" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SubTextBrush}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+          </DockPanel>
+          <UniformGrid Columns="5" Margin="0,0,-10,0">
+            <Border Style="{StaticResource Tile}"><StackPanel>
+              <TextBlock x:Name="StressTime" Text="—" Style="{StaticResource TileValue}"/>
+              <TextBlock x:Name="StressTimeLbl" Text="elapsed" Style="{StaticResource Sub}"/>
+            </StackPanel></Border>
+            <Border Style="{StaticResource Tile}"><StackPanel>
+              <TextBlock x:Name="StressLoad" Text="—" Style="{StaticResource TileValue}"/>
+              <TextBlock x:Name="StressLoadLbl" Text="CPU load" Style="{StaticResource Sub}"/>
+            </StackPanel></Border>
+            <Border Style="{StaticResource Tile}"><StackPanel>
+              <TextBlock x:Name="StressClock" Text="—" Style="{StaticResource TileValue}"/>
+              <TextBlock x:Name="StressClockLbl" Text="clock speed" Style="{StaticResource Sub}"/>
+            </StackPanel></Border>
+            <Border Style="{StaticResource Tile}"><StackPanel>
+              <TextBlock x:Name="StressTemp" Text="—" Style="{StaticResource TileValue}"/>
+              <TextBlock x:Name="StressPeak" Text="temperature" Style="{StaticResource Sub}"/>
+            </StackPanel></Border>
+            <Border Style="{StaticResource Tile}"><StackPanel>
+              <TextBlock x:Name="StressPerf" Text="—" Style="{StaticResource TileValue}"/>
+              <TextBlock x:Name="StressPerfLbl" Text="performance limit" Style="{StaticResource Sub}"/>
+            </StackPanel></Border>
+          </UniformGrid>
+          <TextBlock x:Name="StressLive" Style="{StaticResource Sub}" Margin="0,0,0,6" TextWrapping="Wrap"/>
+          <Border BorderBrush="{DynamicResource BorderBrush}" Background="{DynamicResource InputBrush}" BorderThickness="1" CornerRadius="12" Height="150" Margin="0,4,0,4" ClipToBounds="True">
             <Grid>
               <Canvas x:Name="StressChart" SizeChanged="StressChart_SizeChanged">
                 <Polyline x:Name="ClockLine" Stroke="{DynamicResource AccentBrush}" StrokeThickness="2"/>
                 <Polyline x:Name="TempLine" Stroke="{DynamicResource WarnBrush}" StrokeThickness="2"/>
               </Canvas>
-              <TextBlock HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,8,0" FontSize="12">
+              <TextBlock HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,10,0" FontSize="12">
                 <Run Text="━ clock" Foreground="{DynamicResource AccentLightBrush}"/><Run Text="   "/><Run Text="━ temperature (30–100 °C)" Foreground="{DynamicResource WarnBrush}"/>
               </TextBlock>
             </Grid>
           </Border>
-          <TextBlock x:Name="StressVerdict" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,6,0,2"/>
+          <TextBlock x:Name="StressVerdict" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap" Margin="0,8,0,2"/>
           <TextBlock x:Name="StressDetails" Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap"/>
         </StackPanel>
       </Border>
     </StackPanel>
   </ScrollViewer>
 </UserControl>
-

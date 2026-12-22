@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup><OutputType>Exe</OutputType><UseWPF>true</UseWPF><TargetFramework>net8.0-windows</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+<ItemGroup><Reference Include="FusionDeck"><HintPath>../PCOptimizer/bin/Release/net8.0-windows/win-x64/FusionDeck.dll</HintPath></Reference><Reference Include="System.CodeDom"><HintPath>../PCOptimizer/bin/Release/net8.0-windows/win-x64/System.CodeDom.dll</HintPath></Reference><Reference Include="System.Threading.AccessControl"><HintPath>../PCOptimizer/bin/Release/net8.0-windows/win-x64/System.Threading.AccessControl.dll</HintPath></Reference><Reference Include="System.Management"><HintPath>../PCOptimizer/bin/Release/net8.0-windows/win-x64/System.Management.dll</HintPath></Reference></ItemGroup>
+</Project>

@@ -29,6 +29,8 @@ public partial class TorVpnView : UserControl
         CustomPanel.Visibility = S.TorBridges == "custom" ? Visibility.Visible : Visibility.Collapsed;
         _loading = false;
         ShowBridgeHelp();
+        MarkModes();
+        UpdateTopPill();
 
         TorService.Changed += OnTorChanged;
         Unloaded += (_, _) => TorService.Changed -= OnTorChanged;
@@ -58,8 +60,11 @@ public partial class TorVpnView : UserControl
         if (TorService.State == TorState.On) parts.Add(TorService.Mode == "pc" ? "Tor (whole PC)" : "Tor (browsers & apps)");
         parts.AddRange(tunnels.Where(t => !t.StartsWith(TorService.TunName + " ", StringComparison.OrdinalIgnoreCase)));
         if (PsiphonService.IsRunning) parts.Add("Psiphon");
-        NowState.Text = parts.Count > 0 ? "🔒 Protected by: " + string.Join(", ", parts) : "No VPN or Tor is on – your traffic goes out through your normal connection.";
+        NowState.Text = parts.Count > 0 ? "Protected by: " + string.Join(", ", parts) : "No VPN or Tor is on – your traffic goes out through your normal connection.";
         NowState.Foreground = B(parts.Count > 0 ? "GoodBrush" : "SubTextBrush");
+        _protected = parts.Count > 0;
+        if (!_protected) _exitCountryName = "";
+        UpdateTopPill();
         // something is on → show which country it puts you in (when nothing is on, only when you press the button)
         var sig = string.Join("|", parts);
         if (parts.Count > 0 && sig != _exitFor) { _exitFor = sig; _ = ShowExit(retry: true); }
@@ -89,6 +94,10 @@ public partial class TorVpnView : UserControl
         if (run != _exitRun) return;
         ExitCountry.Text = text;
         ExitCountry.Foreground = B(text.Contains("⚠") ? "WarnBrush" : "TextBrush");
+        var m = System.Text.RegularExpressions.Regex.Match(text, @"([A-Z][\p{L} .'’-]+?) \(([A-Z]{2})\)");
+        _exitCountryName = m.Success ? m.Groups[1].Value.Trim() : "";
+        if (text.Contains("⚠") && ExitCountry.Parent is FrameworkElement) PCOptimizer.Helpers.ListUi.Attention(ExitCountry);
+        UpdateTopPill();
         ActivityLog.Add("VPN", "Exit check: " + text.Split('\n')[0]);
     }
 
@@ -181,7 +190,8 @@ public partial class TorVpnView : UserControl
         var st = TorService.State;
         bool hasTor = TorService.TorExe() != null;
         EngineState.Text = TorService.EngineText();
-        TunState.Text = TorService.TunReady ? "Whole-PC parts ready (Wintun 0.14.1 + tun2socks 2.6.0)." : "Whole-PC mode also needs Wintun (virtual adapter, by the WireGuard team) and tun2socks – about 5 MB, downloaded on first use and checked against fixed checksums.";
+        TunState.Text = TorService.TunReady ? "Whole-PC parts ready (Wintun 0.14.1 + tun2socks 2.6.0)." : "Whole-PC mode needs two small extra parts (about 5 MB).";
+        TunTip.Text = TorService.TunReady ? "" : "Wintun (virtual network adapter, by the WireGuard team) and tun2socks – about 5 MB in all, downloaded on first use and checked against fixed checksums.";
         GetTorBtn.Content = hasTor ? "Update Tor" : "Download Tor";
         GetTunBtn.Visibility = TorService.TunReady ? Visibility.Collapsed : Visibility.Visible;
         bool idle = st == TorState.Off;
@@ -200,6 +210,37 @@ public partial class TorVpnView : UserControl
         if (st == TorState.On)
             PortsText.Text = $"For apps with their own proxy setting (Telegram, qBittorrent, Discord…): SOCKS5 127.0.0.1:{TorService.SocksPort}  ·  HTTP CONNECT 127.0.0.1:{TorService.HttpPort}";
         if (ShowLog.IsChecked == true) LogBox.Text = TorService.RecentLog();
+        TorPill.Content = st switch
+        {
+            TorState.On => PCOptimizer.Helpers.ListUi.Pill("\u25CF Connected" + (_exitCountryName.Length > 0 ? " · " + _exitCountryName : ""), PCOptimizer.Helpers.ListUi.Tone.Good, 12.5),
+            TorState.Starting => PCOptimizer.Helpers.ListUi.Pill($"\u25CF Connecting… {TorService.Percent}%", PCOptimizer.Helpers.ListUi.Tone.Warn, 12.5),
+            TorState.Stopping => PCOptimizer.Helpers.ListUi.Pill("\u25CF Stopping…", PCOptimizer.Helpers.ListUi.Tone.Warn, 12.5),
+            _ => PCOptimizer.Helpers.ListUi.Pill("\u25CB Off", PCOptimizer.Helpers.ListUi.Tone.Neutral, 12.5),
+        };
+        UpdateTopPill();
+    }
+
+    // ---------- coloured state pills and the chosen mode ----------
+
+    private bool _protected;
+    private string _exitCountryName = "";
+
+    /// <summary>Off (grey) / Connecting (amber) / Connected (green, with the exit country once known).</summary>
+    private void UpdateTopPill()
+    {
+        if (StatePill == null) return;
+        var st = TorService.State;
+        StatePill.Content = _protected
+            ? PCOptimizer.Helpers.ListUi.Pill("\u25CF Connected" + (_exitCountryName.Length > 0 ? " · " + _exitCountryName : ""), PCOptimizer.Helpers.ListUi.Tone.Good, 13)
+            : st is TorState.Starting
+                ? PCOptimizer.Helpers.ListUi.Pill("\u25CF Connecting…", PCOptimizer.Helpers.ListUi.Tone.Warn, 13)
+                : PCOptimizer.Helpers.ListUi.Pill("\u25CB Off", PCOptimizer.Helpers.ListUi.Tone.Neutral, 13);
+    }
+
+    private void MarkModes()
+    {
+        PCOptimizer.Helpers.ListUi.MarkActive(ModeProxyCard, ModeProxy.IsChecked == true);
+        PCOptimizer.Helpers.ListUi.MarkActive(ModePcCard, ModePc.IsChecked == true);
     }
 
     private void Option_Changed(object s, RoutedEventArgs e)
@@ -212,6 +253,7 @@ public partial class TorVpnView : UserControl
         S.Save();
         CustomPanel.Visibility = S.TorBridges == "custom" ? Visibility.Visible : Visibility.Collapsed;
         ShowBridgeHelp();
+        MarkModes();
     }
 
     private static readonly Dictionary<string, (string title, string text)> BridgeInfo = new()

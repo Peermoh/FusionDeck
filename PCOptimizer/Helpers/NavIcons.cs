@@ -15,9 +15,10 @@ public static class NavIcons
     // one hue per page, grouped by menu section; (on dark background, on light background / tile)
     private static readonly Dictionary<string, (string Light, string Deep)> Hues = new()
     {
+        ["cooling"]=("#54E5EB","#007E89"),["gaming"]=("#F78BE0","#A21CAF"),["battery"]=("#A3E635","#477310"),
         ["speed"]=("#FBBF24","#B45309"),["hardware"]=("#C4B5FD","#7C3AED"),["connections"]=("#22D3EE","#0369A1"),
         ["care"]=("#34D399","#047857"),["protect"]=("#FB7185","#BE123C"),["insight"]=("#93C5FD","#1D4ED8"),
-        ["dashboard"] = ("#60A5FA", "#2563EB"), ["cleaner"] = ("#34D399", "#047857"), ["startup"] = ("#FBBF24", "#B45309"),
+        ["dashboard"] = ("#60A5FA", "#2563EB"), ["insights"] = ("#FDE68A", "#B45309"), ["cleaner"] = ("#34D399", "#047857"), ["startup"] = ("#FBBF24", "#B45309"),
         ["privacy"] = ("#C084FC", "#7E22CE"), ["tools"] = ("#22D3EE", "#0E7490"),
         ["sysinfo"] = ("#93C5FD", "#1D4ED8"), ["performance"] = ("#FB923C", "#C2410C"), ["thermal"] = ("#F87171", "#B91C1C"),
         ["asus"] = ("#F472B6", "#BE185D"),
@@ -73,10 +74,10 @@ public static class NavIcons
         }
         var plate = rb.Template.FindName("plate", rb) as Border;
         if(rb.Template.FindName("art",rb) is Image art && Icon.GetGlyph(rb) is {Length:>0} mark){
-            var label=tag switch{"speed"=>"CPU Monitor","hardware"=>"Live Sensors","insight"=>"Performance timeline",_=>tag};
-            var color=((SolidColorBrush)Solid(LightBackground()?hue.Deep:hue.Light)).Color;
+            var label=tag;
+            Color? color=null;
             if(Aurora.Style.Icons!="Theme"&&rb.TryFindResource(Aurora.Style.Icons=="Accent"?"AccentBrush":"TextBrush") is SolidColorBrush tint)color=tint.Color;
-            art.Source=LauncherArt.Picture(new MainWindow.LaunchItem(label,tag,mark),color,glyph.FontFamily,new());
+            art.Source=LauncherArt.Picture(new MainWindow.LaunchItem(label,tag,mark),color,glyph.FontFamily);
             glyph.Visibility=Visibility.Collapsed;
             return;
         }

@@ -2,117 +2,190 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:h="clr-namespace:PCOptimizer.Helpers"
-             xmlns:c="clr-namespace:PCOptimizer.Controls">
+             xmlns:c="clr-namespace:PCOptimizer.Controls"
+             xmlns:v="clr-namespace:PCOptimizer.Views">
+  <UserControl.Resources>
+    <v:InitialConverter x:Key="Initial"/>
+    <v:InitialBrushConverter x:Key="InitialBrush"/>
+    <v:PathPartConverter x:Key="PathPart"/>
+  </UserControl.Resources>
   <DockPanel>
     <StackPanel DockPanel.Dock="Top">
-      <c:PageHeader Glyph="&#xE928;" Title="Privacy" Reset="privacy"/>
-      <Border Style="{StaticResource TabBar}" Margin="0,4,0,10"><WrapPanel>
+      <c:PageHeader x:Name="ToolPageHeading" Tag="Privacy" Glyph="&#xE928;" Title="Privacy" Reset="privacy"/>
+      <Border x:Name="FeatureTabs" Style="{StaticResource TabBar}" Margin="0,4,0,10"><WrapPanel>
         <RadioButton x:Name="TEraser" Style="{StaticResource Tab}" GroupName="ptab" Content="Privacy eraser" IsChecked="True" Checked="Tab_Changed"/>
         <RadioButton x:Name="TSwitches" Style="{StaticResource Tab}" GroupName="ptab" Content="Privacy switches" Checked="Tab_Changed"/>
         <RadioButton x:Name="TShred" Style="{StaticResource Tab}" GroupName="ptab" Content="File shredder" Checked="Tab_Changed"/>
         <RadioButton x:Name="TPass" Style="{StaticResource Tab}" GroupName="ptab" Content="Password generator" Checked="Tab_Changed"/>
       </WrapPanel></Border>
+      <!-- summary strip: real counts for the open tab -->
+      <WrapPanel x:Name="PSummary" Margin="0,0,0,4"/>
       <TextBlock x:Name="Status" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"/>
     </StackPanel>
 
     <Grid>
       <!-- eraser -->
-      <DockPanel x:Name="PEraser">
-        <StackPanel DockPanel.Dock="Top">
-          <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
+      <Border x:Name="PEraser" Style="{StaticResource Card}" Padding="16,14">
+        <DockPanel>
+          <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+              <Button x:Name="EScanBtn" Content="Scan" h:Icon.Glyph="&#xE721;" Style="{StaticResource Primary}" Click="EScan_Click"/>
+              <Button x:Name="EClearBtn" Content="Erase selected" h:Icon.Glyph="&#xE74D;" IsEnabled="False" Click="EClear_Click" Margin="0,0,0,8"/>
+            </WrapPanel>
+            <ContentControl x:Name="EraserHead" Focusable="False" VerticalAlignment="Center"/>
+          </DockPanel>
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,10"
                      Text="Removes traces of what you did: browser history and cookies, and Windows' recent-files lists. Nothing is ticked until you choose. Bookmarks, saved passwords and autofill are never touched. Close the browser first."/>
-          <WrapPanel>
-            <Button x:Name="EScanBtn" Content="Scan" h:Icon.Glyph="&#xE721;" Style="{StaticResource Primary}" Click="EScan_Click"/>
-            <Button x:Name="EClearBtn" Content="Erase selected" h:Icon.Glyph="&#xE74D;" IsEnabled="False" Click="EClear_Click"/>
-          </WrapPanel>
-        </StackPanel>
-        <Border Style="{StaticResource Card}" Padding="8">
-          <ListBox x:Name="EList">
+          <Grid DockPanel.Dock="Top" Margin="6,0,24,6">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="48"/><ColumnDefinition Width="*"/><ColumnDefinition Width="190"/><ColumnDefinition Width="60"/></Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="1" Text="WHAT" Style="{StaticResource Sub}" FontSize="11.5" FontWeight="SemiBold"/>
+            <TextBlock Grid.Column="2" Text="FOUND" Style="{StaticResource Sub}" FontSize="11.5" FontWeight="SemiBold"/>
+            <TextBlock Grid.Column="3" Text="ERASE" Style="{StaticResource Sub}" FontSize="11.5" FontWeight="SemiBold"/>
+          </Grid>
+          <ListBox h:RowClick.Off="True" x:Name="EList" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
             <ListBox.ItemTemplate>
               <DataTemplate>
-                <Grid>
+                <Grid Margin="0,5">
                   <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="48"/><ColumnDefinition Width="*"/><ColumnDefinition Width="190"/><ColumnDefinition Width="60"/>
                   </Grid.ColumnDefinitions>
-                  <CheckBox IsChecked="{Binding IsSelected}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                  <StackPanel Grid.Column="1">
-                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
-                    <TextBlock Text="{Binding Description}" Style="{StaticResource RowDetail}"/>
+                  <Border Width="36" Height="36" CornerRadius="10" HorizontalAlignment="Left" Background="{Binding Group, Converter={StaticResource InitialBrush}}">
+                    <TextBlock Text="{Binding Name, Converter={StaticResource Initial}}" Foreground="White" FontWeight="Bold" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Border>
+                  <StackPanel Grid.Column="1" Margin="0,0,10,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding Description}" Style="{StaticResource RowDetail}" FontSize="12"/>
                   </StackPanel>
-                  <TextBlock Grid.Column="2" Text="{Binding SizeText}" VerticalAlignment="Center" Margin="12,0,4,0"/>
+                  <Grid Grid.Column="2" HorizontalAlignment="Left" VerticalAlignment="Center">
+                    <Border CornerRadius="9" Background="{DynamicResource AccentLightBrush}" Opacity="0.14"/>
+                    <TextBlock Text="{Binding SizeText}" FontSize="12.5" FontWeight="SemiBold" Margin="10,3,10,4" Foreground="{DynamicResource AccentLightBrush}" TextWrapping="Wrap"/>
+                  </Grid>
+                  <CheckBox Grid.Column="3" IsChecked="{Binding IsSelected}" VerticalAlignment="Center" AutomationProperties.Name="{Binding Name}" ToolTip="On = erase this"/>
                 </Grid>
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
-        </Border>
-      </DockPanel>
+        </DockPanel>
+      </Border>
 
       <!-- switches -->
-      <DockPanel x:Name="PSwitches" Visibility="Collapsed">
-        <TextBlock DockPanel.Dock="Top" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
-                   Text="Each switch changes one documented Windows setting for your account only. FusionDeck remembers what was there before; switching off (or Reset to defaults) puts it back."/>
-        <Border Style="{StaticResource Card}" Padding="8">
-          <ListBox x:Name="SList">
+      <Border x:Name="PSwitches" Style="{StaticResource Card}" Padding="16,14" Visibility="Collapsed">
+        <DockPanel>
+          <ContentControl x:Name="SwitchHead" DockPanel.Dock="Top" Focusable="False"/>
+          <Expander DockPanel.Dock="Top" Header="About these preferences" Margin="0,0,0,8"><TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
+                     Text="Each switch changes one documented Windows setting for your account only. FusionDeck remembers what was there before; switching off (or Reset to defaults) puts it back."/></Expander>
+          <ListBox h:RowClick.Off="True" x:Name="SList" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
             <ListBox.ItemTemplate>
               <DataTemplate>
-                <Grid>
+                <Grid Margin="0,7">
                   <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="60"/>
                   </Grid.ColumnDefinitions>
-                  <CheckBox IsChecked="{Binding IsOn, Mode=OneWay}" Click="Switch_Click" Tag="{Binding}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                  <StackPanel Grid.Column="1">
-                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
-                    <TextBlock Text="{Binding Description}" Style="{StaticResource RowDetail}"/>
+                  <StackPanel Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding Description}" Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap"/>
                   </StackPanel>
+                  <Grid Grid.Column="1" VerticalAlignment="Center" Margin="0,0,14,0">
+                    <Border x:Name="Wash" CornerRadius="9" Background="{DynamicResource SubTextBrush}" Opacity="0.16"/>
+                    <TextBlock x:Name="PillText" Text="Off" FontSize="12.5" FontWeight="SemiBold" Margin="10,3,10,4" Foreground="{DynamicResource SubTextBrush}"/>
+                  </Grid>
+                  <CheckBox Grid.Column="2" IsChecked="{Binding IsOn, Mode=OneWay}" Click="Switch_Click" Tag="{Binding}" VerticalAlignment="Center" AutomationProperties.Name="{Binding Name}"/>
                 </Grid>
+                <DataTemplate.Triggers>
+                  <DataTrigger Binding="{Binding IsOn}" Value="True">
+                    <Setter TargetName="Wash" Property="Background" Value="{DynamicResource GoodBrush}"/>
+                    <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource GoodBrush}"/>
+                    <Setter TargetName="PillText" Property="Text" Value="On"/>
+                  </DataTrigger>
+                </DataTemplate.Triggers>
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
-        </Border>
-      </DockPanel>
+        </DockPanel>
+      </Border>
 
       <!-- shredder -->
-      <StackPanel x:Name="PShred" Visibility="Collapsed">
-        <Border Style="{StaticResource Card}">
-          <StackPanel>
-            <TextBlock Text="Delete files so they can't be recovered" Style="{StaticResource H2}"/>
-            <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,10"
-                       Text="Overwrites each file with random data, renames it, then deletes it – it does NOT go to the Recycle Bin and can't be undone. On SSDs (like yours) the drive may keep old copies internally, so shredding is strongest on hard disks and USB sticks; on an SSD, BitLocker/device encryption is the reliable protection. Windows and program folders are refused."/>
-            <WrapPanel>
-              <Button Content="Add files…" h:Icon.Glyph="&#xE8E5;" Click="ShredAdd_Click"/>
-              <Button Content="Clear list" Click="ShredClear_Click"/>
-              <Button x:Name="ShredBtn" Content="Shred these files" h:Icon.Glyph="&#xE74D;" Style="{StaticResource Danger}" IsEnabled="False" Click="Shred_Click"/>
-            </WrapPanel>
-            <ListBox x:Name="ShredList" MinHeight="120" MaxHeight="300" Margin="0,8,0,0"/>
-          </StackPanel>
-        </Border>
-      </StackPanel>
+      <Border x:Name="PShred" Style="{StaticResource Card}" Padding="16,14" Visibility="Collapsed">
+        <DockPanel>
+          <ContentControl x:Name="ShredHead" DockPanel.Dock="Top" Focusable="False"/>
+          <TextBlock DockPanel.Dock="Top" Text="Delete files so they can't be recovered" FontWeight="SemiBold" Margin="0,0,0,4"/>
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,10"
+                     Text="Overwrites each file with random data, renames it, then deletes it – it does NOT go to the Recycle Bin and can't be undone. On SSDs the drive may keep old copies internally, so shredding is strongest on hard disks and USB sticks; on an SSD, BitLocker/device encryption is the reliable protection. Windows and program folders are refused."/>
+          <WrapPanel DockPanel.Dock="Top">
+            <Button Content="Add files…" h:Icon.Glyph="&#xE8E5;" Click="ShredAdd_Click"/>
+            <Button Content="Clear list" Click="ShredClear_Click"/>
+            <Button x:Name="ShredBtn" Content="Shred these files" h:Icon.Glyph="&#xE74D;" Style="{StaticResource Danger}" IsEnabled="False" Click="Shred_Click"/>
+          </WrapPanel>
+          <Grid DockPanel.Dock="Top" Margin="6,6,24,6">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="48"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="1" Text="FILES TO SHRED" Style="{StaticResource Sub}" FontSize="11.5" FontWeight="SemiBold"/>
+          </Grid>
+          <Grid>
+            <ListBox x:Name="ShredList" MinHeight="120" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <Grid Margin="0,4">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="48"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <Border Width="34" Height="34" CornerRadius="10" HorizontalAlignment="Left" Background="{Binding Converter={StaticResource InitialBrush}}">
+                      <TextBlock Text="&#xE8A5;" FontFamily="{StaticResource IconFont}" Foreground="White" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Converter={StaticResource PathPart}}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                      <TextBlock Text="{Binding Converter={StaticResource PathPart}, ConverterParameter=dir}" Style="{StaticResource RowDetail}" FontSize="12"/>
+                    </StackPanel>
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <TextBlock x:Name="ShredEmpty" Style="{StaticResource Sub}" Margin="6,8" IsHitTestVisible="False" VerticalAlignment="Top"
+                       Text="No files added yet. Use Add files… to choose what to shred."/>
+          </Grid>
+        </DockPanel>
+      </Border>
 
       <!-- passwords -->
-      <StackPanel x:Name="PPass" Visibility="Collapsed">
-        <Border Style="{StaticResource Card}">
+      <ScrollViewer x:Name="PPass" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+        <Border Style="{StaticResource Card}" Padding="16,14">
           <StackPanel>
-            <TextBlock Text="Strong password" Style="{StaticResource H2}"/>
-            <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,10"
-                       Text="Made on this PC with Windows' secure random generator. Nothing is saved or sent anywhere. Look-alike characters (0/O, 1/l/I) are left out."/>
-            <WrapPanel Margin="0,0,0,8">
-              <TextBlock Text="LENGTH" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-              <Slider x:Name="PLen" Margin="0,0,6,6" Minimum="8" Maximum="64" Value="20" Width="220" IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center" ValueChanged="PassOpt_Changed"/>
-              <TextBlock x:Name="PLenText" Width="30" Margin="8,0,16,0" VerticalAlignment="Center"/>
-              <CheckBox x:Name="PUp" Content="A–Z" IsChecked="True" Margin="0,0,12,0" VerticalAlignment="Center" Click="PassOpt_Changed"/>
-              <CheckBox x:Name="PLow" Content="a–z" IsChecked="True" Margin="0,0,12,0" VerticalAlignment="Center" Click="PassOpt_Changed"/>
-              <CheckBox x:Name="PDig" Content="2–9" IsChecked="True" Margin="0,0,12,0" VerticalAlignment="Center" Click="PassOpt_Changed"/>
-              <CheckBox x:Name="PSym" Content="!@#…" IsChecked="True" VerticalAlignment="Center" Click="PassOpt_Changed"/>
-            </WrapPanel>
-            <TextBox x:Name="PassBox" IsReadOnly="True" FontFamily="Consolas" FontSize="18" Padding="8,6" Margin="0,0,0,8"
+            <ContentControl x:Name="PassHead" Focusable="False"/>
+            <TextBlock Text="Strong password" FontWeight="SemiBold" Margin="0,0,0,4"/>
+            <Expander Header="How passwords are generated" Margin="0,3,0,7"><TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,10"
+                       Text="Made on this PC with Windows' secure random generator. Nothing is saved or sent anywhere. Look-alike characters (0/O, 1/l/I) are left out."/></Expander>
+            <TextBox x:Name="PassBox" IsReadOnly="True" FontFamily="Consolas" FontSize="20" Padding="12,10" Margin="0,0,0,8" AutomationProperties.Name="Generated password"
                      Background="{DynamicResource InputBrush}" Foreground="{DynamicResource TextBrush}" BorderBrush="{DynamicResource BorderBrush}"/>
-            <WrapPanel>
+            <WrapPanel x:Name="PassFacts" Margin="0,0,0,8"/>
+            <WrapPanel Margin="0,0,0,8">
               <Button Content="New password" h:Icon.Glyph="&#xE72C;" Style="{StaticResource Primary}" Click="PassNew_Click"/>
               <Button Content="Copy" h:Icon.Glyph="&#xE8C8;" Click="PassCopy_Click"/>
             </WrapPanel>
+            <TextBlock Text="OPTIONS" Style="{StaticResource Sub}" FontSize="11.5" FontWeight="SemiBold" Margin="0,6,0,6"/>
+            <DockPanel Margin="0,4">
+              <TextBlock x:Name="PLenText" DockPanel.Dock="Right" Width="40" TextAlignment="Right" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+              <StackPanel DockPanel.Dock="Left" Width="200" VerticalAlignment="Center">
+                <TextBlock Text="Length" FontWeight="SemiBold"/>
+                <TextBlock Text="Longer is stronger" Style="{StaticResource Sub}" FontSize="12"/>
+              </StackPanel>
+              <Slider x:Name="PLen" Minimum="8" Maximum="64" Value="20" IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center" ValueChanged="PassOpt_Changed" AutomationProperties.Name="Password length"/>
+            </DockPanel>
+            <DockPanel Margin="0,6">
+              <CheckBox x:Name="PUp" DockPanel.Dock="Right" IsChecked="True" VerticalAlignment="Center" Click="PassOpt_Changed" AutomationProperties.Name="Capital letters A to Z"/>
+              <StackPanel><TextBlock Text="A–Z" FontWeight="SemiBold"/><TextBlock Text="Capital letters" Style="{StaticResource Sub}" FontSize="12"/></StackPanel>
+            </DockPanel>
+            <DockPanel Margin="0,6">
+              <CheckBox x:Name="PLow" DockPanel.Dock="Right" IsChecked="True" VerticalAlignment="Center" Click="PassOpt_Changed" AutomationProperties.Name="Small letters a to z"/>
+              <StackPanel><TextBlock Text="a–z" FontWeight="SemiBold"/><TextBlock Text="Small letters" Style="{StaticResource Sub}" FontSize="12"/></StackPanel>
+            </DockPanel>
+            <DockPanel Margin="0,6">
+              <CheckBox x:Name="PDig" DockPanel.Dock="Right" IsChecked="True" VerticalAlignment="Center" Click="PassOpt_Changed" AutomationProperties.Name="Digits 2 to 9"/>
+              <StackPanel><TextBlock Text="2–9" FontWeight="SemiBold"/><TextBlock Text="Digits" Style="{StaticResource Sub}" FontSize="12"/></StackPanel>
+            </DockPanel>
+            <DockPanel Margin="0,6">
+              <CheckBox x:Name="PSym" DockPanel.Dock="Right" IsChecked="True" VerticalAlignment="Center" Click="PassOpt_Changed" AutomationProperties.Name="Symbols"/>
+              <StackPanel><TextBlock Text="!@#…" FontWeight="SemiBold"/><TextBlock Text="Symbols" Style="{StaticResource Sub}" FontSize="12"/></StackPanel>
+            </DockPanel>
           </StackPanel>
         </Border>
-      </StackPanel>
+      </ScrollViewer>
     </Grid>
   </DockPanel>
 </UserControl>

@@ -47,7 +47,7 @@ public static class NetworkGuard
         if (_timer != null) return;
         _ = LiftTemporaryBlocksAsync();
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) }; // fast, so new apps are caught (and held) quickly
-        _timer.Tick += async (_, _) => await TickAsync();
+        _timer.Tick += async (_, _) => await PCOptimizer.Helpers.SafeTick.Run("App firewall", TickAsync);
         _timer.Start();
         _ = TickAsync();
     }

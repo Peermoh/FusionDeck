@@ -23,16 +23,15 @@ public sealed class LightWave:FrameworkElement
     {
         ClipToBounds=true;IsHitTestVisible=false;
         timer.Tick+=(_,_)=>Tick();
-        Loaded+=(_,_)=>{timer.Interval=TimeSpan.FromMilliseconds(80);timer.Start();};
-        Unloaded+=(_,_)=>timer.Stop();
-        IsVisibleChanged+=(_,_)=>{if(IsVisible)timer.Start();else timer.Stop();};
+        timer.Interval=TimeSpan.FromMilliseconds(80);
+        DisplayTimer.Bind(this, timer);
     }
     int Level=>SystemParameters.ClientAreaAnimation?(PreviewLevel??Aurora.Level):0;
     void Tick()
     {
         if(Environment.TickCount64<resumeAt){timer.Interval=TimeSpan.FromMilliseconds(90);return;}
         var level=Level;
-        bool stop=level<2||!IsVisible||Window.GetWindow(this) is {WindowState:WindowState.Minimized} or {IsVisible:false};
+        bool stop=level<2||!IsVisible||(!PCOptimizer.Helpers.Motion.AppActive&&PreviewLevel==null)||Window.GetWindow(this) is {WindowState:WindowState.Minimized} or {IsVisible:false};
         timer.Interval=TimeSpan.FromMilliseconds(stop?800:level==3?42:Sky?135:75);
         if(stop){if(!paused)InvalidateVisual();paused=true;return;}
         paused=false;phase+=timer.Interval.TotalSeconds*(Preview??Aurora.Style).Speed;

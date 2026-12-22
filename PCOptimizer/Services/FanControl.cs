@@ -25,6 +25,40 @@ public static class DeviceInfo
         catch { return ("", ""); }
     });
 
+    /// <summary>A short, readable name such as "ASUS TUF Gaming A15 (FA506QM)" instead of the raw firmware strings.</summary>
+    public static string Friendly => Tidy(Current.Value.Maker, Current.Value.Model);
+
+    internal static string Tidy(string maker, string model)
+    {
+        string m = maker.Trim();
+        string lower = m.ToLowerInvariant();
+        m = lower.Contains("asustek") || lower.StartsWith("asus") ? "ASUS"
+          : lower.StartsWith("lenovo") ? "Lenovo"
+          : lower.Contains("hewlett") || lower == "hp" ? "HP"
+          : lower.StartsWith("dell") ? "Dell"
+          : lower.Contains("micro-star") ? "MSI"
+          : lower.StartsWith("acer") ? "Acer"
+          : System.Text.RegularExpressions.Regex.Replace(m, @"[,\.]?\s+(inc|corp|corporation|co|ltd|limited|gmbh)\.?$", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase).Trim();
+        string d = model.Trim();
+        // Firmware often repeats the code: "… FA506QM_FA506QM".
+        int us = d.LastIndexOf('_');
+        if (us > 0)
+        {
+            string tail = d[(us + 1)..], head = d[..us];
+            if (tail.Length > 0 && head.EndsWith(tail, StringComparison.OrdinalIgnoreCase)) d = head;
+        }
+        // Put a trailing model code in brackets when there is a readable name before it.
+        var words = d.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length >= 3)
+        {
+            string last = words[^1];
+            if (last.Length >= 5 && last.Any(char.IsDigit) && last.Any(char.IsLetter) && last.All(char.IsLetterOrDigit))
+                d = string.Join(' ', words[..^1]) + $" ({last})";
+        }
+        if (m.Length == 0) return d.Length > 0 ? d : "this PC";
+        return d.StartsWith(m, StringComparison.OrdinalIgnoreCase) ? d : $"{m} {d}".Trim();
+    }
+
     public static bool IsAsus => Current.Value.Maker.Contains("ASUS", StringComparison.OrdinalIgnoreCase);
     public static bool IsDell => Current.Value.Maker.Contains("Dell", StringComparison.OrdinalIgnoreCase);
 }
@@ -62,14 +96,19 @@ public sealed class AsusAcpi
     });
     public static AsusAcpi? Instance => _instance.Value;
 
-    private byte[] Call(uint method, byte[] args)
+    private byte[] Call(uint method,byte[] args)=>Call(method,args,out _);
+    private byte[] Call(uint method, byte[] args,out string issue)
     {
         var inBuf = new byte[8 + args.Length];
         BitConverter.GetBytes(method).CopyTo(inBuf, 0);
         BitConverter.GetBytes((uint)args.Length).CopyTo(inBuf, 4);
         args.CopyTo(inBuf, 8);
         var outBuf = new byte[16];
-        lock (_gate) DeviceIoControl(_h, ControlCode, inBuf, (uint)inBuf.Length, outBuf, (uint)outBuf.Length, out _, IntPtr.Zero);
+        lock (_gate){
+            bool ok=DeviceIoControl(_h, ControlCode, inBuf, (uint)inBuf.Length, outBuf, (uint)outBuf.Length, out uint received, IntPtr.Zero);
+            issue=!ok?$"ASUS driver read failed (Windows error {Marshal.GetLastWin32Error()}).":
+                received<4?"The driver returned an incomplete reply.":"";
+        }
         return outBuf;
     }
 
@@ -80,6 +119,13 @@ public sealed class AsusAcpi
     {
         int raw=BitConverter.ToInt32(Call(DSTS,Args(device,new byte[4])),0);
         return device==PerformanceMode ? DecodeMode(raw) : raw-65536;
+    }
+    internal (int Mode,string Reason) ProbePreset(){
+        var bytes=Call(DSTS,Args(PerformanceMode,new byte[4]),out var error);
+        if(error.Length>0)return (-1,error);
+        int raw=BitConverter.ToInt32(bytes);
+        int mode=DecodeMode(raw);
+        return (mode,mode>=0?"":(raw&0x10000)==0?$"ASUS did not flag the preset as available (0x{raw:X8}).":$"This laptop's BIOS doesn't report the active preset (it answers 0x{raw:X8}: “supported”, not which one). Windows can't see it either, so FusionDeck remembers the one you pick.");
     }
     internal static int DecodeMode(int raw)
     {
@@ -105,17 +151,38 @@ public sealed class AsusAcpi
     public int? GpuTempC() => Get(GpuTemp) is var t and > 0 and < 120 ? t : null;
     public int? FanRpm(uint fan) => Get(fan) is var f and >= 0 and < 200 ? f * 100 : null;
 
+    /// <summary>
+    /// The fan mode to show and use: what the BIOS reports, or – on laptops whose BIOS never reports it (e.g. FA506QM) –
+    /// the one FusionDeck last set. Remembered = true in the second case. Mode -1 when neither is known.
+    /// </summary>
+    public (int Mode,bool Remembered) EffectiveMode()
+    {
+        int back=-1;
+        try{back=Get(PerformanceMode);}catch{}
+        if(back is >=0 and <=2)return (back,false);
+        int saved=AppSettings.Current.AsusFanMode;
+        return saved is >=0 and <=2 ? (saved,true) : (-1,false);
+    }
+    public static string ModeLabel(int mode,bool remembered)=>mode<0?"Not set yet":ModeName(mode)+(remembered?" (set by FusionDeck)":"");
+
+    /// <summary>False when the last mode change was accepted but the BIOS can't report which preset is active.</summary>
+    public bool ModeReadBack { get; private set; } = true;
     public bool SetMode(int mode)
     {
         if (mode is < 0 or > 2 || (mode == ModeTurbo && !AsusControl.OnCharger))return false;
-        if (Get(PerformanceMode)<0)return false;
-        Set(PerformanceMode, mode);
-        if (Get(PerformanceMode)!=mode)return false;
-        ActivityLog.Add("Fans", "Fan mode → " + ModeName(mode));
+        // Presence bit only: some BIOSes (e.g. FA506QM reporting mode 3) never read back a Silent/Balanced/Turbo value,
+        // so "Get<0" would wrongly block every mode change.
+        int raw=BitConverter.ToInt32(Call(DSTS,Args(PerformanceMode,new byte[4])),0);
+        if (raw<0 || (raw & 0x10000)==0)return false;
+        int status=Set(PerformanceMode, mode);
+        int back=Get(PerformanceMode);
+        if (back!=mode && !(back<0 && status!=unchecked((int)0xFFFFFFFE)))return false;   // 0xFFFFFFFE = ASUS "unsupported"   // accepted by the firmware even if it can't report it back
+        ModeReadBack = back==mode;
+        ActivityLog.Add("Fans", "Fan mode → " + ModeName(mode)+(ModeReadBack?"":" (firmware accepted; it does not report the active preset)"));
         return true;
     }
 
-    public static string ModeName(int m) => m switch { ModeBalanced => "Balanced", ModeSilent => "Silent", ModeTurbo => "Turbo", _ => $"Unknown ({m})" };
+    public static string ModeName(int m) => m switch { ModeBalanced => "Balanced", ModeSilent => "Silent", ModeTurbo => "Turbo", _ => "not set" };
 
     /// <summary>The BIOS default curve for a mode: 8 temperatures then 8 fan percentages. Null if unsupported.</summary>
     public int[]? ReadCurve(uint fanCurveDevice, int mode)
@@ -169,121 +236,120 @@ public static class DellThermal
 /// <summary>Switches to a cooling mode while the CPU stays above a threshold, then switches back.</summary>
 public static class ThermalGuard
 {
-    // Levels: 1 = fans to maximum + CPU turbo off; 2.. = Windows' "maximum processor state" 90 → 50 %.
-    private static readonly int[] StatePct = { 99, 90, 80, 70, 60, 50 };
     private static System.Windows.Threading.DispatcherTimer? _timer;
-    private static int _level, _hotTicks, _coolTicks;
-    private static bool _busy;
+    private static int _level, _coolTicks;
+    private static bool _busy, _retry;
     private static string? _dellBefore;
     public static event Action<string>? Notify;
     public static int Level => _level;
-    public static string Describe => _level <= 0 ? "not limiting"
-        : _level == 1 ? "CPU turbo off"
-        : $"CPU turbo off, limited to {StatePct[Math.Min(_level, StatePct.Length) - 1]} %";
+    public static string Describe { get; private set; } = "Monitoring";
+    internal static bool Active => _level>0 || _retry || AppSettings.Current.GuardCpuOriginal.Length!=0;
 
-    public static void Start()
+    public static async void Start()
     {
-        _ = RestoreAfterCrashAsync();
-        _timer ??= new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) }; // Ryzen laptops heat up in seconds
-        _timer.Tick += async (_, _) => { if (_busy) return; _busy = true; try { await Tick(); } finally { _busy = false; } };
+        if (_timer!=null) return;
+        _timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        _timer.Tick += async (_, _) =>
+        {
+            if (_busy) return;
+            _busy=true;
+            try { await Tick(); }
+            catch(Exception ex){ Describe="Guard check failed: "+ex.Message; }
+            finally { _busy=false; }
+        };
+        if (AppSettings.Current.GuardCpuOriginal.Length!=0) await StepTo(0,null);
         _timer.Start();
     }
 
-    /// <summary>The app was closed (or crashed) while the CPU was limited: put the power plan back.</summary>
-    private static async Task RestoreAfterCrashAsync()
+    /// <summary>On exit / Windows shutdown: stop watching and give the power plan its own CPU limits back,
+    /// so the PC is never left slowed down while FusionDeck isn't running.</summary>
+    public static async Task StopForExit()
     {
-        if (AppSettings.Current.GuardCpuOriginal.Length == 0) return;
-        try { await RestoreCpuAsync(); ActivityLog.Add("Fans", "Restored the CPU settings the temperature guard had limited before FusionDeck closed"); }
-        catch (Exception ex) { ActivityLog.Add("Fans", ex.Message); }
+        _timer?.Stop(); _timer=null;
+        if(!Active)return;
+        _coolTicks=0;
+        await StepTo(0,null);
+    }
+
+    internal static int NextLevel(int level,double temp,int threshold,int coolTicks)
+    {
+        if(temp>=threshold)return Math.Min(5,level+1);
+        return temp<=threshold-10 && coolTicks>=15 ? Math.Max(0,level-1) : level;
     }
 
     private static async Task Tick()
     {
-        var s = AppSettings.Current;
-        if (!s.ThermalGuardEnabled) { if (_level > 0) await StepTo(0, null); return; }
-        var t = await Task.Run(TemperatureService.ReadCelsius);
-        if (t is not { } temp) return;
-        int limit = s.ThermalThreshold;
-
-        if (temp >= limit)
+        var s=AppSettings.Current;
+        if(!s.ThermalGuardEnabled)
         {
-            _coolTicks = 0;
-            _hotTicks++;
-            bool emergency = temp >= limit + 5;                    // well over: act on every reading (every 2 s)
-            if (_level < StatePct.Length && (emergency || _hotTicks >= 3)) // otherwise every 6 s above the limit
-            {
-                _hotTicks = 0;
-                await StepTo(_level + 1, (int)Math.Round(temp));
-            }
-        }
-        else if (temp <= limit - 10 && _level > 0)
-        {
-            _hotTicks = 0;
-            if (++_coolTicks >= 15) { _coolTicks = 0; await StepTo(_level - 1, (int)Math.Round(temp)); } // one step back every 30 s cool
-        }
-        else { _hotTicks = 0; _coolTicks = 0; }
-    }
-
-    private static async Task StepTo(int level, int? temp)
-    {
-        level = Math.Clamp(level, 0, StatePct.Length);
-        if (level == _level) return;
-        var s = AppSettings.Current;
-        int old = _level;
-        _level = level;
-
-        if (old == 0 && level > 0)
-        {
-            // fans: on Dell, the BIOS "Cool" mode. Not on ASUS: its Turbo mode also raises the CPU's power limit,
-            // which makes more heat – the fans already run near full speed at these temperatures in any mode.
-            if (DellThermal.CctkPath != null && AsusAcpi.Instance == null) { _dellBefore = await DellThermal.GetModeAsync(); await DellThermal.SetModeAsync("Cool", null); }
-            // remember the plan's CPU values before touching them (kept in settings in case the app closes)
-            var st = await CpuLimits.ReadAsync("PROCTHROTTLEMAX");
-            var bo = await CpuLimits.ReadAsync("PERFBOOSTMODE");
-            s.GuardCpuOriginal = $"{st?.ac ?? 100},{st?.dc ?? 100},{bo?.ac ?? -1},{bo?.dc ?? -1}";
-            s.Save();
-        }
-
-        if (level > 0)
-        {
-            int pct = StatePct[level - 1];
-            await CpuLimits.WriteAsync("PERFBOOSTMODE", 0, 0);       // turbo off
-            var saved = s.GuardCpuOriginal.Split(',');
-            int GuardLimit(int index) => saved.Length > index && int.TryParse(saved[index], out int limit) && limit >= 0 ? Math.Min(limit, pct) : pct;
-            await CpuLimits.WriteAsync("PROCTHROTTLEMAX", GuardLimit(0), GuardLimit(1));  // 99 % also stops turbo on most CPUs
-            await CpuLimits.ActivateAsync();
-            string what = Describe;
-            ActivityLog.Add("Fans", (temp is { } tt ? $"CPU at {tt} °C – " : "") + what);
-            if (level > old) Notify?.Invoke((temp is { } t2 ? $"CPU reached {t2} °C – " : "") + what + ".");
+            _coolTicks=0;
+            if(Active)await StepTo(0,null);
             return;
         }
-
-        // level 0: everything back
-        await RestoreCpuAsync();
-        if (DellThermal.CctkPath != null && AsusAcpi.Instance == null)
-            await DellThermal.SetModeAsync(DellThermal.Modes.FirstOrDefault(m => m.Equals(_dellBefore, StringComparison.OrdinalIgnoreCase)) ?? s.DellThermalMode, null);
-        ActivityLog.Add("Fans", "Temperature back to normal – CPU speed restored");
+        var t=await Task.Run(TemperatureService.ReadCelsius);
+        if(!s.ThermalGuardEnabled)return;
+        if(t is not double temp || !double.IsFinite(temp) || temp<=0)
+        {
+            _coolTicks=0;
+            Describe="Temperature unavailable. Existing limits retained.";
+            return;
+        }
+        int limit=s.ThermalThreshold;
+        if(temp>=limit)StressTest.StopForHeat(temp,limit);
+        _coolTicks=temp<=limit-10 && _level>0 ? _coolTicks+1 : 0;
+        int target=NextLevel(_level,temp,limit,_coolTicks);
+        if(target!=_level || _retry)
+        {
+            _coolTicks=0;
+            await StepTo(target,(int)Math.Round(temp));
+        }
+        else Describe=_verified;
     }
 
-    private static async Task RestoreCpuAsync()
+    /// <summary>Gives the CPU its plan's own limits (boost, maximum speed) back right away. If it's still at the trigger
+    /// temperature the guard steps in again on its next check, so this is safe to offer as a button.</summary>
+    public static async Task<string> ReleaseNow()
     {
-        var s = AppSettings.Current;
-        var p = s.GuardCpuOriginal.Split(',');
-        if (p.Length == 4 && p.All(x => int.TryParse(x, out _)))
+        _coolTicks=0;
+        await StepTo(0,null);
+        return _retry?Describe:"Temperature guard released its limits – CPU boost and full speed are back.";
+    }
+    static string _verified="Monitoring";
+    private static async Task StepTo(int level,int? temp)
+    {
+        int old=_level;
+        Describe=level==0?"Restoring CPU limits...":"Requesting lower CPU power...";
+        try
         {
-            var v = p.Select(int.Parse).ToArray();
-            await CpuLimits.WriteAsync("PROCTHROTTLEMAX", v[0], v[1]);
-            if (v[2] >= 0) await CpuLimits.WriteAsync("PERFBOOSTMODE", v[2], v[3]);
-            await CpuLimits.ActivateAsync();
+            string result=await CpuLimits.SetGuardAsync(level);
+            _level=level;
+            _retry=false;
+            _verified=Describe=level==0?"Monitoring":result;
+            string message=level==0?"Original CPU plan settings restored":$"CPU at {temp} °C - {result}";
+            ActivityLog.Add("Fans",message);
+            if(level>old && old==0) Notify?.Invoke(message);
         }
-        s.GuardCpuOriginal = ""; s.Save();
+        catch(Exception ex)
+        {
+            Describe="Limit unverified. "+ex.Message;
+            if(!_retry){ActivityLog.Add("Fans",Describe);Notify?.Invoke(Describe);}
+            _retry=true;
+            return;
+        }
+        if(DellThermal.CctkPath!=null && AsusAcpi.Instance==null)
+        {
+            if(old==0 && level>0){_dellBefore=await DellThermal.GetModeAsync();await DellThermal.SetModeAsync("Cool",null);}
+            else if(old>0 && level==0)await DellThermal.SetModeAsync(
+                DellThermal.Modes.FirstOrDefault(m=>m.Equals(_dellBefore,StringComparison.OrdinalIgnoreCase))??AppSettings.Current.DellThermalMode,null);
+        }
     }
 }
 
 public static class FanSettings
 {
     /// <summary>ASUS models where the BIOS is known to ignore custom curves (user report: FA506QM) – "modes only" by default.</summary>
-    private static readonly string[] CurvesIgnored = { "FA506Q" };
+    // Models whose BIOS is known to ignore custom curves. (FA506Q was listed before 1.4.44, but its curves do take effect.)
+    private static readonly string[] CurvesIgnored = Array.Empty<string>();
 
     public static bool BiosIgnoresCurves =>
         CurvesIgnored.Any(m => DeviceInfo.Current.Value.Model.Contains(m, StringComparison.OrdinalIgnoreCase));

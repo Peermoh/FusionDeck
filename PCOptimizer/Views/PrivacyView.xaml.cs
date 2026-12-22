@@ -11,15 +11,26 @@ public partial class PrivacyView : UserControl
 {
     private List<JunkCategory> _cats = PrivacyService.BuildCategories();
     private readonly ObservableCollection<string> _shred = new();
+    private volatile bool _summaryQueued;
+    private readonly List<PrivacyTweak> _tweaks = PrivacyService.BuildTweaks();
 
     public PrivacyView()
     {
         InitializeComponent();
         EList.ItemsSource = _cats;
-        SList.ItemsSource = PrivacyService.BuildTweaks();
+        SList.ItemsSource = _tweaks;
         ShredList.ItemsSource = _shred;
-        _shred.CollectionChanged += (_, _) => ShredBtn.IsEnabled = _shred.Count > 0;
+        _shred.CollectionChanged += (_, _) => { ShredBtn.IsEnabled = _shred.Count > 0; ShowSummary(); };
+        // sizes are set by the scan on a background thread: update the pills on the UI thread, once per burst
+        foreach (var c in _cats) c.PropertyChanged += (_, _) =>
+        {
+            if (_summaryQueued) return;
+            _summaryQueued = true;
+            Dispatcher.BeginInvoke(() => { _summaryQueued = false; ShowSummary(); }, System.Windows.Threading.DispatcherPriority.Background);
+        };
+        BuildHeads();
         NewPassword();
+        ShowSummary();
         Status.Text = "Press Scan to see what can be erased. Nothing is erased until you press Erase selected and confirm.";
     }
 
@@ -31,6 +42,7 @@ public partial class PrivacyView : UserControl
         PShred.Visibility = TShred.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PPass.Visibility = TPass.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         Status.Text = "";
+        ShowSummary();
     }
 
     // ---------- eraser ----------
@@ -73,8 +85,12 @@ public partial class PrivacyView : UserControl
     private void Switch_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not CheckBox { Tag: PrivacyTweak t } box) return;
-        Status.Text = PrivacyService.Set(t, box.IsChecked == true);
+        bool want = box.IsChecked == true;
+        if (SkinDialog.Show(Window.GetWindow(this), $"{(want ? "Turn on" : "Turn off")}: \"{t.Name}\"?\n\nThis changes a Windows setting. You can switch it back here any time.",
+                "Privacy switches", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) { box.IsChecked = t.IsOn; return; }
+        Status.Text = PrivacyService.Set(t, want);
         box.IsChecked = t.IsOn;
+        ShowSummary();
     }
 
     // ---------- shredder ----------
@@ -105,15 +121,23 @@ public partial class PrivacyView : UserControl
         foreach (var r in results.Where(r => !r.StartsWith("Shredded"))) _shred.Add("⚠ " + r);
         int ok = results.Count(r => r.StartsWith("Shredded"));
         Status.Text = $"Shredded {ok} of {files.Count} file(s)." + (ok < files.Count ? " The ones left are listed with the reason." : "");
+        // a clear "it's done" message, with anything that couldn't be shredded
+        var failed = results.Where(r => !r.StartsWith("Shredded")).ToList();
+        var done = ok == files.Count
+            ? $"Shredded {ok} of {files.Count} file(s).\n\nThey were overwritten and deleted – they can't be recovered."
+            : $"Shredded {ok} of {files.Count} file(s).\n\nThese couldn't be shredded and are still there:\n• " + string.Join("\n• ", failed.Take(15)) +
+              (failed.Count > 15 ? $"\n…and {failed.Count - 15} more (listed on the page)." : "");
+        SkinDialog.Show(Window.GetWindow(this), done, "File shredder", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     // ---------- passwords ----------
 
     private void NewPassword()
     {
-        if (PassBox == null) return;
+        if (PassBox == null || PLen == null || PLenText == null || PSym == null) return;
         PLenText.Text = ((int)PLen.Value).ToString();
         PassBox.Text = PrivacyService.GeneratePassword((int)PLen.Value, PUp.IsChecked == true, PLow.IsChecked == true, PDig.IsChecked == true, PSym.IsChecked == true);
+        ShowPassFacts();
     }
 
     private void PassOpt_Changed(object sender, RoutedEventArgs e) => NewPassword();

@@ -1,21 +1,34 @@
 <UserControl xmlns:c="clr-namespace:PCOptimizer.Controls" x:Class="PCOptimizer.Controls.HardwarePanel" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 <Border Style="{StaticResource Card}"><StackPanel>
 <TextBlock Style="{StaticResource H2}" Tag="Jump:Keyboard effects" Text="Keyboard effects"/>
-<TextBlock Text="ASUS TUF   /   Built-in keyboard" FontWeight="SemiBold"/>
+<Expander Header="Windows Dynamic Lighting" Margin="0,6"><StackPanel>
+<TextBlock x:Name="LampInfo" Style="{StaticResource Sub}" TextWrapping="Wrap" Text="Checking for Dynamic Lighting devices..."/>
+<WrapPanel Margin="0,6"><Button Content="Open Dynamic Lighting settings" Click="OpenLighting"/><Button Content="Check again" Click="CheckLamps"/></WrapPanel></StackPanel></Expander>
+<Border Background="{DynamicResource InputBrush}" Padding="16" CornerRadius="14" Margin="0,10">
+<StackPanel>
+<TextBlock Text="ASUS TUF    /    Built-in keyboard" FontSize="17" FontWeight="SemiBold"/>
+<Border Margin="0,12" CornerRadius="10" Padding="10" Background="#101321" MaxWidth="630" HorizontalAlignment="Left">
+<StackPanel>
+<UniformGrid Name="KeysPreview" Rows="4" Columns="14" Width="308" Height="88"/>
+<TextBlock Name="PreviewLabel" Foreground="#D6DCEA" FontSize="12" Margin="4,6,0,0" TextWrapping="Wrap"/>
+</StackPanel>
+</Border>
+<WrapPanel Name="Palette" Margin="0,2,0,8"/>
 <WrapPanel x:Name="Native" Margin="0,6">
-<ComboBox x:Name="TufMode" Width="142" SelectedIndex="0"><ComboBoxItem Content="Static"/><ComboBoxItem Content="Breathing"/><ComboBoxItem Content="Color cycle"/><ComboBoxItem Content="Strobe"/></ComboBox>
-<TextBox Width="92" x:Name="Hex" Text="24DCD1" ToolTip="RGB hex code"/>
-<ComboBox Width="118" x:Name="Tempo" SelectedIndex="1"><ComboBoxItem Content="Slow"/><ComboBoxItem Content="Medium"/><ComboBoxItem Content="Fast"/></ComboBox>
-<Button Content="Apply TUF lighting" Click="SetNative"/></WrapPanel>
-<TextBlock x:Name="NativeInfo" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
-<TextBlock Text="OpenRGB   /   Compatible keyboards" Margin="0,12,0,3" FontWeight="SemiBold"/>
+<StackPanel Margin="0,0,10,6"><TextBlock Style="{StaticResource Sub}" Text="Effect" Margin="0,0,0,4"/><ComboBox x:Name="TufMode" Width="142" SelectedIndex="0"><ComboBoxItem Content="Static"/><ComboBoxItem Content="Breathing"/><ComboBoxItem Content="Color cycle"/><ComboBoxItem Content="Strobe"/></ComboBox></StackPanel>
+<StackPanel Margin="0,0,10,6"><TextBlock Style="{StaticResource Sub}" Text="Colour (hex)" Margin="0,0,0,4"/><TextBox Width="92" x:Name="Hex" Text="24DCD1" ToolTip="RGB hex code"/></StackPanel>
+<StackPanel Margin="0,0,10,6"><TextBlock Style="{StaticResource Sub}" Text="Speed" Margin="0,0,0,4"/><ComboBox Width="118" x:Name="Tempo" SelectedIndex="1"><ComboBoxItem Content="Slow"/><ComboBoxItem Content="Medium"/><ComboBoxItem Content="Fast"/></ComboBox></StackPanel>
+<Button VerticalAlignment="Bottom" Margin="0,0,0,6" Style="{StaticResource Primary}" Content="Apply TUF lighting" Click="SetNative"/></WrapPanel>
+<TextBlock x:Name="NativeInfo" Style="{StaticResource Sub}" TextWrapping="Wrap"/></StackPanel></Border>
+<Expander Header="OpenRGB   /   Other devices"><StackPanel>
 <c:OptionalSetup Feature="RGB" Refreshed="RefreshSetup"/>
 <TextBlock x:Name="Info" Style="{StaticResource Sub}" TextWrapping="Wrap" Text="Close competing lighting controllers before detection. Uses OpenRGB in Program Files."/>
 <WrapPanel Margin="0,6"><Button x:Name="Detect" Click="Scan" Content="Detect keyboards"/>
 <ComboBox x:Name="Devices" Width="240" DisplayMemberPath="Name" SelectionChanged="Choose" IsEnabled="False"/>
 <ComboBox x:Name="Modes" Width="150" IsEnabled="False"/>
 <TextBox x:Name="ColorCode" Width="96" Text="FF307A" ToolTip="Static or breathing RGB color, e.g. FF307A"/>
-<Button x:Name="Apply" Click="Send" Content="Apply effect" IsEnabled="False"/></WrapPanel>
+<Button x:Name="Apply" Click="Send" Content="Apply effect" IsEnabled="False"/></WrapPanel></StackPanel></Expander>
+<StackPanel x:Name="OemSection">
 <TextBlock Style="{StaticResource H2}" Tag="Jump:Manufacturer controls" Text="Manufacturer controls" Margin="0,10,0,4"/>
 <WrapPanel Margin="0,6">
 <Button Content="Detect thermal controls" Click="DetectOem" Name="Probe"/>
@@ -25,5 +38,6 @@
 <TextBlock Name="OemStatus" TextWrapping="Wrap" Style="{StaticResource Sub}" Text="Lenovo AC thermal policy, HP AC fan or Dell thermal mode. ASUS profiles are under Performance mode."/>
 <Expander Header="Manufacturer power and thermal settings · read only">
 <StackPanel><Button HorizontalAlignment="Left" Content="Read Lenovo, HP or Dell firmware settings" Click="Firmware"/>
-<TextBlock x:Name="Settings" Style="{StaticResource Sub}" TextWrapping="Wrap"/></StackPanel></Expander>
+<ContentControl x:Name="Settings" HorizontalContentAlignment="Stretch"/></StackPanel></Expander>
+</StackPanel>
 </StackPanel></Border></UserControl>

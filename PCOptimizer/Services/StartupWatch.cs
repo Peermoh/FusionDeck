@@ -16,7 +16,7 @@ public static class StartupWatch
 
     public static void Start()
     {
-        Timer.Tick += async (_, _) => await CheckAsync();
+        Timer.Tick += async (_, _) => await PCOptimizer.Helpers.SafeTick.Run("Startup watch", CheckAsync);
         Timer.Start();
         _ = CheckAsync();
     }

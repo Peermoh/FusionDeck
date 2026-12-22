@@ -23,9 +23,10 @@ public partial class SelfTestView : UserControl
         RunBtn.IsEnabled = CopyBtn.IsEnabled = SaveBtn.IsEnabled = false;
         _results.Clear();
         Status.Text = "Running checks…";
+        EmptyHint.Visibility = Visibility.Collapsed;
         await SelfTest.RunAsync(new Progress<CheckResult>(r => _results.Add(r)));
         int fail = _results.Count(r => r.State == CheckState.Fail), warn = _results.Count(r => r.State == CheckState.Warn);
-        Status.Text = $"Done: {_results.Count} checks, {fail} failed, {warn} warnings. Press Copy report and paste it into your chat with Claude.";
+        Status.Text = $"Done: {_results.Count} checks, {fail} failed, {warn} warnings. Press Copy report to share it with support.";
         ActivityLog.Add("Self-test", $"{_results.Count} checks, {fail} failed, {warn} warnings");
         RunBtn.IsEnabled = CopyBtn.IsEnabled = SaveBtn.IsEnabled = true;
     }

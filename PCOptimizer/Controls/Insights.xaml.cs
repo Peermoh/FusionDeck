@@ -17,8 +17,9 @@ public partial class Insights:UserControl
         InitializeComponent();
         FromTime.Text=TimeSpan.FromMinutes(S.QuietFrom).ToString(@"hh\:mm");
         ToTime.Text=TimeSpan.FromMinutes(S.QuietTo).ToString(@"hh\:mm");
+        DisplayTimer.Bind(this, timer);
         timer.Tick+=(_,_)=>Update();
-        Loaded+=(_,_)=>{Update();timer.Start();};
+        Loaded+=(_,_)=>{Update();};
         Unloaded+=(_,_)=>{timer.Stop();scan?.Cancel();};
     }
     bool Ask(string message)=>SkinDialog.Show(Window.GetWindow(this),message,"FusionDeck",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes;
@@ -114,10 +115,10 @@ public partial class Insights:UserControl
                 bar.SetResourceReference(ForegroundProperty,ink);panel.Children.Add(bar);
             }
             panel.Children.Add(Line(item.Hint,12,item.Review?"WarnBrush":"SubTextBrush"));
-            foreach(var pair in item.Rows){
-                var app=new DockPanel();
-                var reading=Line(pair[1],13,"TextBrush",true);DockPanel.SetDock(reading,Dock.Right);app.Children.Add(reading);
-                var label=Line(pair[0]);label.Margin=new Thickness(0,2,12,3);app.Children.Add(label);panel.Children.Add(app);
+            if(item.Rows.Length>0){
+                var table=Views.ToolkitView.ReportTable(["Process","Reading"],[58,42],item.Rows);
+                if(item.Review)panel.Children.Add(table);
+                else panel.Children.Add(new Expander{Header=$"Process details ({item.Rows.Length})",Content=table,Margin=new Thickness(0,5,0,0)});
             }
             if(item.Rows.Length==0)panel.Children.Add(Line("No process readings in this sample.",12,"SubTextBrush"));
             var box=new Border{Child=panel,Padding=new Thickness(13,9,13,9),CornerRadius=new CornerRadius(12),Margin=new Thickness(0,9,0,0)};

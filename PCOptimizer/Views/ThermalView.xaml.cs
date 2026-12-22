@@ -16,9 +16,9 @@ public partial class ThermalView : UserControl
 
     public ThermalView()
     {
-        InitializeComponent(); ReadUv();UpdateMode();
+        InitializeComponent(); SetupLook(); SetupTune(); ReadUv();UpdateMode();BuildModeCards();
         var (maker, model) = DeviceInfo.Current.Value;
-        ModelText.Text = $"Detected: {(maker.Length > 0 ? maker : "unknown maker")} {model}";
+        ModelText.Text = $"Detected: {DeviceInfo.Friendly}";
         Editor.Changed += ShowValues;
         Editor.EditingChanged += () => { EditGpu.IsChecked = Editor.EditGpu; EditCpu.IsChecked = !Editor.EditGpu; };
 
@@ -46,16 +46,19 @@ public partial class ThermalView : UserControl
 
         bool canGuard = Asus != null || (DeviceInfo.IsDell && DellThermal.CctkPath != null);
         GuardPanel.Visibility = canGuard ? Visibility.Visible : Visibility.Collapsed;
-        GuardOn.Content = "Keep the CPU below this temperature (fans to maximum, then slow the CPU down step by step)";
         GuardOn.IsChecked = S.ThermalGuardEnabled;
         Threshold.Value = Math.Clamp(S.ThermalThreshold, 60, 95);
         ThresholdText.Text = $"{Threshold.Value:0} °C";
         _loading = false;
+        UpdateGuardPill();
+        SetupTarget();
 
-        _timer.Tick += async (_, _) => await Tick();
+        DisplayTimer.Bind(this, _timer);
+        _timer.Tick += async (_, _) => await PCOptimizer.Helpers.SafeTick.Run("Cooling", async () => { RefreshArmoury(); RefreshTarget(); await Tick(); });
         Loaded += async (_, _) =>
         {
-            _timer.Start(); await Tick();
+            RefreshArmoury();
+            await Tick();
             if (Asus != null) await DetectDirect();
             try { var (head, list) = await Task.Run(FanSupport.Check); SupportHead.Text = head; SupportList.ItemsSource = list; }
             catch (Exception ex) { SupportHead.Text = "Couldn't check: " + ex.Message; }
@@ -77,6 +80,7 @@ public partial class ThermalView : UserControl
     {
         static string Row(string name, int[] c) => name + string.Join("  ", Enumerable.Range(0, 8).Select(i => $"{c[i],3}°→{c[8 + i],3}%"));
         CurveValues.Text = Row("CPU ", Editor.Cpu) + "\n" + Row("GPU ", Editor.Gpu);
+        RenderPoints();
     }
 
     private void EditFan_Changed(object sender, RoutedEventArgs e)
@@ -94,24 +98,39 @@ public partial class ThermalView : UserControl
 
     private async Task Tick()
     {
-        GuardState.Text = !S.ThermalGuardEnabled ? "" : ThermalGuard.Level > 0 ? "● Working now: " + ThermalGuard.Describe : "● Watching – not limiting";
+        GuardState.Text = ThermalGuard.Active || S.ThermalGuardEnabled ? ThermalGuard.Describe : "Off";
+        UpdateGuardPill();
         if (Asus is { } a)
         {
-            var r = await Task.Run(() => (a.CpuTempC(), a.GpuTempC(), a.FanRpm(AsusAcpi.CpuFan), a.FanRpm(AsusAcpi.GpuFan), a.Get(AsusAcpi.PerformanceMode)));
+            var r = await Task.Run(() => (a.CpuTempC(), a.GpuTempC(), a.FanRpm(AsusAcpi.CpuFan), a.FanRpm(AsusAcpi.GpuFan), a.ProbePreset()));
             CpuT.Text = r.Item1 is { } c ? $"{c} °C" : "–";
             CpuTherm.Set(r.Item1);
-            CpuTNote.Text = r.Item1 is not { } cn ? "" : cn >= 90 ? "Very hot" : cn >= 80 ? "Hot – working hard" : cn >= 60 ? "Warm" : "Cool";
+            CpuTNote.Text = r.Item1 is not { } cn ? "No reading from this PC" : cn >= 90 ? "Very hot" : cn >= 80 ? "Hot – working hard" : cn >= 60 ? "Warm" : "Cool";
+            CpuTNote.SetResourceReference(TextBlock.ForegroundProperty, r.Item1 is null ? "WarnBrush" : ToneKey(r.Item1));
             Editor.LiveTemp = r.Item1;
             string FanValue(int? rpm)=>rpm switch{null=>"unavailable",0=>"0 RPM reported",_=>$"{rpm:N0} RPM"};
             LimitFans.Text=$"CPU fan  {FanValue(r.Item3)}    ·    GPU fan  {FanValue(r.Item4)}    ·    {DateTime.Now:T}"+
                 (r.Item3==0||r.Item4==0?"\nFans may stop at low load. If temperatures rise and the fan stays off, stop heavy work and run MyASUS fan diagnostics.":"");
             await ShowGpu(r.Item2);
-            CpuF.Text = r.Item3 is { } cf ? (cf == 0 ? "0" : $"{cf}") : "–";
-            GpuF.Text = r.Item4 is { } gf ? (gf == 0 ? "0" : $"{gf}") : "–";
+            CpuF.Text = r.Item3 is { } cf ? $"{cf:N0}" : "–";
+            GpuF.Text = r.Item4 is { } gf ? $"{gf:N0}" : "–";
+            FanNote(CpuFNote, r.Item3);
+            FanNote(GpuFNote, r.Item4);
             // drawn fans that turn with the real speed
             CpuFan.SetRpm(r.Item3);
             GpuFan.SetRpm(r.Item4);
-            ModeText.Text = r.Item5 >= 0 ? $"Current: {AsusAcpi.ModeName(r.Item5)}" + (r.Item5 > 2 ? " – not Silent/Balanced/Turbo; probably set by another utility. Press a mode to pick one." : "") : "";
+            ModeCpu.Text=FanValue(r.Item3);
+            ModeGpu.Text=FanValue(r.Item4);
+            // laptops with a single fan report no GPU fan: don't show an empty or repeated reading
+            ((FrameworkElement)ModeGpu.Parent).Visibility=r.Item4==null?Visibility.Collapsed:Visibility.Visible;
+            ModeOwner.Text=DirectFan.Running?"Fan speed: FusionDeck direct control":S.AsusCustomCurves?"Fan speed: your custom curve":"Fan speed: automatic, follows the fan mode";
+            bool known=S.AsusFanMode is >=0 and <=2;
+            ModeText.Text=r.Item5.Mode>=0?AsusAcpi.ModeName(r.Item5.Mode)
+                :known?AsusAcpi.ModeName(S.AsusFanMode)+" (set by FusionDeck)":"Not set yet – pick one below";
+            ModeAdvice.Text=OtherFanApp()+FanStopNote(r.Item1,r.Item3,r.Item4,r.Item5.Mode>=0?r.Item5.Mode:S.AsusFanMode)+
+                (r.Item5.Mode<0&&!known?r.Item5.Reason+" Press Silent, Balanced or Turbo once – it's applied straight away, highlighted here and re-applied at every start. (Changing it with Fn + F5 or Armoury Crate afterwards isn't seen; press it here again.) ":"")+
+                (!AsusControl.OnCharger?"Connect AC power for Turbo. ":"")+SelfCost();
+            MarkMode(r.Item5.Mode>=0?r.Item5.Mode:S.AsusFanMode);
             if (DirectFan.Running) ActiveText.Text = "Active: " + DirectFan.LiveText;
             else if (_method == "direct" && StopDirectBtn.Visibility == Visibility.Visible) UpdateMethodUi(); // it stopped itself
         }
@@ -121,6 +140,9 @@ public partial class ThermalView : UserControl
             CpuT.Text = t is { } c ? $"{c:0} °C" : "n/a";
             CpuTherm.Set(t);
             CpuF.Text = GpuF.Text = "n/a";LimitFans.Text="Fan telemetry unavailable on this device.";
+            CpuFNote.Text = GpuFNote.Text = "Fan speed isn't reported on this PC";
+            CpuTNote.Text = t is { } tn ? (tn >= 90 ? "Very hot" : tn >= 80 ? "Hot – working hard" : tn >= 60 ? "Warm" : "Cool") : "No reading from this PC";
+            CpuTNote.SetResourceReference(TextBlock.ForegroundProperty, t is { } tk ? ToneKey((int)Math.Round(tk)) : "WarnBrush");
             await ShowGpu(null);
         }
     }
@@ -176,19 +198,142 @@ public partial class ThermalView : UserControl
 
     // ---------- ASUS ----------
 
+    /// <summary>Fills the button of the active fan mode (reported by the firmware, else the last one FusionDeck set).</summary>
+    private void MarkMode(int mode)
+    {
+        foreach (var b in ModeButtons.Children.OfType<Button>())
+        {
+            bool on = b.Tag is string t && t == mode.ToString();
+            if (b.Content is Border frame && frame.Tag is Border badge)
+            {
+                if (on) { frame.SetResourceReference(Border.BorderBrushProperty, "GoodBrush"); frame.BorderThickness = new Thickness(2); frame.SetResourceReference(Border.BackgroundProperty, "SelectedBrush"); }
+                else { frame.SetResourceReference(Border.BorderBrushProperty, "BorderBrush"); frame.BorderThickness = new Thickness(1); frame.SetResourceReference(Border.BackgroundProperty, "CardBrush"); }
+                badge.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+                if (on) PaintBadge(badge);
+            }
+            else if (on) b.SetResourceReference(StyleProperty, "Primary");
+            else b.ClearValue(StyleProperty);
+        }
+    }
+
+    static ControlTemplate? plainTemplate;
+    /// <summary>Silent / Balanced / Turbo as three cards (approved layout): glass picture, what the mode does, and a badge on the active one.</summary>
+    private void BuildModeCards()
+    {
+        plainTemplate ??= (ControlTemplate)System.Windows.Markup.XamlReader.Parse(
+            "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' TargetType='Button'><ContentPresenter/></ControlTemplate>");
+        var words = new Dictionary<string, (string Name, string Picture, string About, string Pill)>
+        {
+            ["2"] = ("Silent", "moon", "Quietest. CPU power lowered so it stays cool on light work.", "Battery saver"),
+            ["0"] = ("Balanced", "gauge", "The laptop decides. Good for browsing, office and video.", "Everyday"),
+            ["1"] = ("Turbo", "bolt", "Fan spins faster and earlier. Best for games and long heavy work.", "Needs charger"),
+        };
+        var font = new System.Windows.Media.FontFamily("Segoe MDL2 Assets");
+        // the page's header band already says "Fan mode"
+        if (ModeButtons.Parent is Panel holder && holder.Children.OfType<TextBlock>().FirstOrDefault(t => t.Text == "Fan mode") is { } dup) dup.Visibility = Visibility.Collapsed;
+        foreach (var b in ModeButtons.Children.OfType<Button>().ToList())
+        {
+            if (b.Tag is not string tag || !words.TryGetValue(tag, out var w)) continue;
+            var stack = new StackPanel();
+            var top = new DockPanel();
+            // solid light accent with black or white text chosen by contrast (white on the light accent was unreadable)
+            var badgeText = new TextBlock { Text = "\u2713 Active", FontWeight = FontWeights.SemiBold, FontSize = 12.5 };
+            var badge = new Border { Child = badgeText, CornerRadius = new CornerRadius(11), Padding = new Thickness(10, 3, 10, 3), VerticalAlignment = VerticalAlignment.Top, Visibility = Visibility.Collapsed };
+            PaintBadge(badge);
+            DockPanel.SetDock(badge, Dock.Right); top.Children.Add(badge);
+            top.Children.Add(new Image { Width = 64, Height = 64, Margin = new Thickness(-6, -6, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, Source = PCOptimizer.Helpers.GlassArt.Tile(w.Picture, null, "", font) });
+            stack.Children.Add(top);
+            var name = new TextBlock { Text = w.Name, FontSize = 19, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 8, 0, 4) };
+            name.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+            stack.Children.Add(name);
+            var about = new TextBlock { Text = w.About, TextWrapping = TextWrapping.Wrap, FontSize = 13.5, MinHeight = 38 };
+            about.SetResourceReference(TextBlock.ForegroundProperty, "SubTextBrush");
+            stack.Children.Add(about);
+            var pill = new Border { CornerRadius = new CornerRadius(10), Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 10, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
+            pill.SetResourceReference(Border.BackgroundProperty, "InputBrush");
+            var pt = new TextBlock { Text = w.Pill, FontSize = 12.5, FontWeight = FontWeights.SemiBold };
+            pt.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+            pill.Child = pt; stack.Children.Add(pill);
+            var frame = new Border { Child = stack, Padding = new Thickness(18, 16, 18, 16), CornerRadius = new CornerRadius(14), BorderThickness = new Thickness(1), Tag = badge };
+            frame.SetResourceReference(Border.BackgroundProperty, "CardBrush");
+            frame.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+            PCOptimizer.Helpers.Icon.SetGlyph(b, "");
+            b.Content = frame; b.Template = plainTemplate; b.Margin = new Thickness(0, 0, 12, 12); b.Cursor = System.Windows.Input.Cursors.Hand;
+            b.HorizontalContentAlignment = HorizontalAlignment.Stretch; b.VerticalContentAlignment = VerticalAlignment.Stretch;
+            System.Windows.Automation.AutomationProperties.SetName(b, w.Name + " fan mode");
+            b.ToolTip = w.About;
+            b.MouseEnter += (_, _) => frame.Opacity = .92; b.MouseLeave += (_, _) => frame.Opacity = 1;
+        }
+        MarkMode(S.AsusFanMode);
+    }
+
+    /// <summary>Another fan tool changes the same ASUS settings; whichever wrote last wins, so readings here can look "wrong".</summary>
+    static string OtherFanApp()
+    {
+        string? name=null;
+        try
+        {
+            if(System.Diagnostics.Process.GetProcessesByName("GHelper").Length>0)name="G-Helper";
+            else if(System.Diagnostics.Process.GetProcessesByName("ArmouryCrate").Length>0)name="Armoury Crate";
+        }catch{}
+        return name==null?"":$"⚠ {name} is running too. It sets its own fan curves, power mode, CPU boost and power limits and re-applies them when its window opens " +
+            "(that's why the fans jump to its speed, e.g. 3,200 RPM, while FusionDeck's buttons use the BIOS's own curves and ramp up slowly). Use one app for fans and modes and quit the other. ";
+    }
+    static (DateTime At,TimeSpan Cpu)? selfLast;
+    /// <summary>FusionDeck's own CPU use since the last reading, so you can see the app isn't what's heating the laptop.</summary>
+    static string SelfCost()
+    {
+        try
+        {
+            using var me=System.Diagnostics.Process.GetCurrentProcess();
+            var now=(DateTime.UtcNow,me.TotalProcessorTime);
+            var last=selfLast;selfLast=now;
+            if(last is not {} l||(now.UtcNow-l.At).TotalSeconds<1)return "";
+            double pct=(now.TotalProcessorTime-l.Cpu).TotalSeconds/(now.UtcNow-l.At).TotalSeconds/Environment.ProcessorCount*100;
+            return $"FusionDeck itself: {pct:0.0} % CPU right now.";
+        }catch{return "";}
+    }
+    bool fansWereSpinning;
+    /// <summary>Explains 0 RPM with the temperature, and keeps a short log of every stop while the CPU was warm.</summary>
+    string FanStopNote(int? cpu,int? cpuFan,int? gpuFan,int mode)
+    {
+        bool stopped=cpuFan==0&&gpuFan is null or 0;
+        if(stopped&&fansWereSpinning&&cpu is int c0&&c0>=50)
+            Reports.Append("FanStops",$"{DateTime.Now:yyyy-MM-dd HH:mm:ss}   {c0} °C   {AsusAcpi.ModeName(mode)}",60);
+        if(cpuFan>0||gpuFan>0)fansWereSpinning=true;else if(stopped)fansWereSpinning=false;
+        var log=Reports.Read("FanStops");
+        int today=log.Count(l=>l.StartsWith(DateTime.Now.ToString("yyyy-MM-dd")));
+        string history=today>0?$"Stopped while warm {today}× today (latest {log[0][11..]}). ":"";
+        if(!stopped||cpu is not int c)return history;
+        if(c>=80)return $"⚠ Fans report 0 RPM at {c} °C. Press Balanced (this reloads the firmware's fan curve). If you can't hear them within a minute, stop heavy work and run MyASUS › Fan diagnostics. "+history;
+        return $"Fans are resting at {c} °C – that's the firmware's fan-stop, not a fault. ASUS stops the fans at light load to stay silent and lets the CPU sit around 50–65 °C (safe; the limit is 105 °C). They start again when it warms past the firmware's threshold. "+
+            (mode==AsusAcpi.ModeSilent?"Silent mode keeps them off the longest – Balanced starts them sooner. ":"")+
+            "To keep them spinning, use Fan control method › Direct control with a curve that starts at about 25 % from 50 °C. "+history;
+    }
+
+    private async void RetryFans(object sender,RoutedEventArgs e){
+        await Tick();
+        Status.Text="Fan readings refreshed at "+DateTime.Now.ToString("T");
+    }
     private void Mode_Click(object sender, RoutedEventArgs e)
     {
         if (Asus is not { } a || sender is not Button { Tag: string tag }) return;
         int requested = int.Parse(tag);
+        if (SkinDialog.Show(Window.GetWindow(this), $"Switch the fan mode to {AsusAcpi.ModeName(requested)}?\n\nFusionDeck sets it now and puts it back after sleep and restarts.",
+                "Fan mode", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         if (!a.SetMode(requested))
         {
-            Status.Text = "Firmware could not confirm this mode. Check Device Control and charger status.";
+            Status.Text = requested==AsusAcpi.ModeTurbo && !AsusControl.OnCharger?"Turbo needs AC power.":
+                "Preset change unconfirmed. Recheck the firmware reading before trying again.";
+            MarkMode(S.AsusFanMode);ModeText.Text="Not changed – the laptop didn't accept it";
             return;
         }
         S.AsusFanMode = requested;
         S.Save();
+        MarkMode(requested);
+        (FindName("ToolPageHeading") as PCOptimizer.Controls.PageHeader)?.RefreshChip();
         FanSettings.ApplyAsus(a); // mode + (if on) custom curves, which the BIOS resets on mode change
-        Status.Text = $"Fan mode set to {AsusAcpi.ModeName(S.AsusFanMode)}." + (S.AsusCustomCurves ? " Custom curves re-applied." : "");
+        Status.Text = $"Fan mode set to {AsusAcpi.ModeName(S.AsusFanMode)}." + (a.ModeReadBack ? "" : " The firmware accepted it; this laptop can't report the active preset back, so FusionDeck shows your choice.") + (S.AsusCustomCurves ? " Custom curves re-applied." : "");
     }
 
     private async void ApplyCurves_Click(object sender, RoutedEventArgs e)
@@ -245,7 +390,7 @@ public partial class ThermalView : UserControl
         ActiveText.Text = active;
         MethodNote.Text = m switch
         {
-            "bios" when FanSettings.BiosIgnoresCurves => "⚠ On this model (FA506Q…) the BIOS is reported to ignore custom curves – they may have no effect. Direct control is the alternative.",
+            "bios" when FanSettings.BiosIgnoresCurves => "⚠ On this model the BIOS is reported to ignore custom curves – they may have no effect. Direct control is the alternative.",
             "bios" => "The curve is written to the BIOS, which then runs the fans by it (re-sent at every start and mode change).",
             "direct" => "Experimental. Fans go back to automatic (BIOS) if FusionDeck closes, crashes, the PC sleeps, or the temperature can't be read. Don't run another utility fan control at the same time.",
             _ => FanSettings.BiosIgnoresCurves ? "The curve editor is hidden: this laptop's BIOS ignores custom curves. Use Silent / Balanced / Turbo, and the overheat switch below." : "The curve editor is hidden. Pick BIOS fan curve or Direct control to use your own curve.",
@@ -259,8 +404,7 @@ public partial class ThermalView : UserControl
         bool ok = DirectFan.Available || DirectFan.Running;
         var sci = await Task.Run(DirectFan.SciDriverVersion);
         _sciVersion = sci;
-        MDirect.Content = ok ? "Direct control (experimental)" : "Direct control (unavailable – click for why)";
-        MDirect.FontStyle = ok ? FontStyles.Normal : FontStyles.Italic; // dimmed by style, not by fading (fading made it hard to read)
+        SetDirectAvailable(ok); // said in words on the card, not by fading (fading made it hard to read)
         DirectInfo.Text = "Direct control: " + result +
             (sci != null ? $" · ASUS System Control Interface driver {sci}" + (DirectFan.SciTooNew(sci) ? " ⚠ versions from 3.1.41 on are reported to break direct control (3.1.38.0 works)" : "") : "");
         if (!ok && FanSettings.Method == "direct") { S.AsusFanMethod = "modes"; S.Save(); SelectMethod("modes"); }
@@ -350,6 +494,12 @@ public partial class ThermalView : UserControl
                 "•  close other fan controllers first – they would fight over the fans\n\nUse direct control?",
                 "Fan control method", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
         { SelectMethod(_method); return; }
+        if (m != "direct" && SkinDialog.Show(Window.GetWindow(this),
+                "Switch the fan control method to \"" + FanSettings.MethodName(m) + "\"?\n\n" +
+                (_method == "direct" ? "Direct control stops and the fans go back to the BIOS.\n" : "") +
+                (m != "bios" ? "Your BIOS fan curve is switched off and the fan mode is set again, so the BIOS's own curves apply.\n" : "You can then edit the curve and press Check & apply.\n"),
+                "Fan control method", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+        { SelectMethod(_method); return; }
 
         if (_method == "direct") await Task.Run(() => DirectFan.Stop("switched to " + FanSettings.MethodName(m)));
         _method = m;
@@ -408,8 +558,15 @@ public partial class ThermalView : UserControl
 
     private void Guard_Changed(object sender, RoutedEventArgs e)
     {
-        S.ThermalGuardEnabled = GuardOn.IsChecked == true; S.Save();
-        Status.Text = S.ThermalGuardEnabled ? $"Watching: above {S.ThermalThreshold} °C the fans go to maximum cooling." : "Temperature threshold off.";
+        bool on = GuardOn.IsChecked == true;
+        if (!on && S.ThermalGuardEnabled && !_loading &&
+            SkinDialog.Show(Window.GetWindow(this), "Turn off the temperature guard?\n\nWithout it only the CPU's own limit (about 95–105 °C) applies. Keeping it on is recommended.",
+                "Temperature guard", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+        { GuardOn.IsChecked = true; return; }
+        S.ThermalGuardEnabled = on; S.Save(); RefreshTarget();
+        (FindName("ToolPageHeading") as PCOptimizer.Controls.PageHeader)?.RefreshChip();
+        Status.Text = S.ThermalGuardEnabled ? $"Guard trigger set to {S.ThermalThreshold} °C." : "Temperature guard off.";
+        UpdateGuardPill();
     }
 
     private void Threshold_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -417,7 +574,7 @@ public partial class ThermalView : UserControl
         if (ThresholdText == null) return;
         ThresholdText.Text = $"{Threshold.Value:0} °C";
         if (_loading) return;
-        S.ThermalThreshold = (int)Threshold.Value; S.Save();
+        S.ThermalThreshold = (int)Threshold.Value; S.Save(); RefreshTarget(); UpdateGuardPill();
     }
 
     internal static string Profiles(string json){
@@ -439,7 +596,7 @@ public partial class ThermalView : UserControl
     (int Minutes,bool Gradual,double Temperature,double Speed,double Load)? baseline;
     void ClearUv(object sender,RoutedEventArgs e){
         if(_stressCts!=null||CurveTrial.Pending||!ConfirmCurve("Clear both comparisons and their baselines?"))return;
-        curveBaseline=null;UvLive.Text=UvComparison.Text="";UpdateCurve();baseline=null;CompareUv.Text="Waiting for a baseline test.";}
+        curveBaseline=null;UvLive.Text="";UvComparison.Content=null;UpdateCurve();baseline=null;CompareUv.Text="Waiting for a baseline test.";}
     internal void CompareTest(int minutes,List<StressSample> samples,bool gradual=true){
         if(samples.Count==0||samples[^1].Second<minutes*60-2||samples.Any(s=>s.TempC==null||s.TempC>=StressTest.SafetyStopC)){
             CompareUv.Text="Incomplete test or missing thermal data. Baseline unchanged.";return;
@@ -469,7 +626,7 @@ public partial class ThermalView : UserControl
         if (SkinDialog.Show(Window.GetWindow(this),
                 $"Run the CPU stress test for {minutes} minute(s)?\n\n"+
                 (gradual?"Workload rises from 20% to 100% over 40 seconds.":"Full workload starts immediately.")+
-                "\nHeat and fan noise may increase. The test stops at 98 °C or on missing sensor data. You can stop at any time.",
+                 $"\nHeat and fan noise may increase. The test stops at {StressTest.StopLimit(false):0} °C or on missing sensor data. You can stop at any time.",
                 "CPU stress test", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         _stressCts = new CancellationTokenSource();
         _stress.Clear();
@@ -478,10 +635,11 @@ public partial class ThermalView : UserControl
         UpdateCurve();
         StressBtn.Content = "Stop";
         StressMode.IsEnabled = StressDur.IsEnabled = false;
-        StressVerdict.Text = ""; StressDetails.Text = "";
+        StressVerdict.Text = ""; StressDetails.Text = ""; ClearStressTiles();
         var progress = new Progress<StressSample>(smp =>
         {
             _stress.Add(smp);
+            ShowStressSample(smp);
             StressLive.Text = $"Target {StressTest.Target(smp.Second,gradual)}%  /  {smp.Second / 60}:{smp.Second % 60:00} · load {smp.Load:0} % · {smp.Mhz / 1000:0.00} GHz · limit {smp.PerfLimit:0} %" +
                               (smp.TempC is { } t ? $" · {t:0} °C" : "") +
                               (ThermalGuard.Level > 0 ? $" · guard: {ThermalGuard.Describe}" : "");
@@ -495,6 +653,7 @@ public partial class ThermalView : UserControl
             StressVerdict.Text = r.Verdict;
             StressDetails.Text = r.Details;
             ActivityLog.Add("Stress test", r.Verdict);
+            RememberStress(r);
         }
         catch (Exception ex) { StressVerdict.Text = "❌ " + ex.Message; }
         if(_stress.Count==0)StressLive.Text="";
@@ -503,6 +662,7 @@ public partial class ThermalView : UserControl
         UpdateCurve();
         StressBtn.Content = "Start stress test";
         StressMode.IsEnabled = StressDur.IsEnabled = true;
+        ShowLastStress();
     }
 
     private void StressChart_SizeChanged(object sender, SizeChangedEventArgs e) => DrawStress();
@@ -526,6 +686,21 @@ public partial class ThermalView : UserControl
 
     private static ComboBoxItem Item(string text, int tag) => new() { Content = text, Tag = tag };
     private static int TagOf(ComboBox c) => c.SelectedItem is ComboBoxItem { Tag: int t } ? t : 0;
+    private void PreviewCpu(object sender,RoutedEventArgs e)
+    {
+        if(sender is not Button { Tag:string key } || CpuMax.Items.Count==0 || CpuBoost.Items.Count==0)return;
+        int target=0;
+        if(key=="cool"){
+            target=CpuMax.Items.OfType<ComboBoxItem>().Select(i=>i.Tag).OfType<int>()
+                .Where(n=>n is >0 and <=2500).DefaultIfEmpty(0).Max();
+            if(target==0){PreviewNote.Text="No supported speed at or below 2.5 GHz. Choose a speed manually.";return;}
+        }
+        Select(CpuMax,target);
+        Select(CpuBoost,key=="fast"?0:1);
+        PreviewNote.Text="Preview only. Select Apply to review the change.";
+        MarkLimitState();
+    }
+
     private static void Select(ComboBox c, int tag)
     {
         c.SelectedItem = c.Items.OfType<ComboBoxItem>().FirstOrDefault(i => i.Tag is int t && t == tag) ?? c.Items.OfType<ComboBoxItem>().FirstOrDefault();
@@ -536,12 +711,15 @@ public partial class ThermalView : UserControl
         int? baseMhz = await Task.Run(() => CpuLimits.BaseMhz.Value);
         CpuMax.Items.Clear();
         CpuMax.Items.Add(Item("No limit – full speed (default)", 0));
+        int? top = CpuLimits.TopMhz;
         foreach (var mhz in CpuLimits.SpeedChoicesMhz)
         {
+            if (top is int t && mhz >= t) continue; // the CPU can't run this fast, so the limit would do nothing
             string use = mhz switch
             {
-                <= 2000 => "coolest, apps feel slow",
-                <= 2500 => "very cool, for battery",
+                <= 1500 => "coolest, apps feel slow",
+                <= 2000 => "very cool, a bit slow",
+                <= 2500 => "cool, good for battery",
                 <= 3000 => "cool & quiet, fine for everyday use",
                 _ => "trims the hottest peaks",
             };
@@ -559,9 +737,17 @@ public partial class ThermalView : UserControl
         if (CpuMax.SelectedItem is ComboBoxItem { Tag: int sel } && sel != now.maxMhz && now.maxMhz > 0)
         { CpuMax.Items.Add(Item($"{now.maxMhz / 1000.0:0.0} GHz", now.maxMhz)); Select(CpuMax, now.maxMhz); }
         Select(CpuBoost, now.boostOn == false ? 1 : 0);
+        string topText = top is int tm ? $"This CPU: base {(baseMhz ?? 0) / 1000.0:0.0} GHz, up to {tm / 1000.0:0.0} GHz with turbo on. Speeds it can't reach aren't listed."
+            : $"This CPU: base {(baseMhz ?? 0) / 1000.0:0.0} GHz. Its top turbo speed isn't known yet – press Check speed with turbo on and faster choices it can't reach will be hidden.";
+        bool turboOff = now.boostOn == false;
+        CpuTop.Text = (turboOff ? $"⚠ Turbo is off, so the CPU stays near {(baseMhz ?? 0) / 1000.0:0.0} GHz – a limit above that does nothing. Turn turbo on for full speed.\n" : "") + topText;
+        CpuTop.SetResourceReference(TextBlock.ForegroundProperty, turboOff ? "WarnBrush" : "SubTextBrush");
+        ShowTurboWarning(turboOff);
+        appliedCpuMax = now.maxMhz; appliedBoostOff = now.boostOn == false;
         StateAssist.IsChecked=S.CpuStateAssist;
         StateAssist.IsEnabled=baseMhz>0;
         CpuLimitNow.Text=now.summary;
+        SetLimitPill(now.maxMhz, now.boostOn);
         bool asusTemp = await Task.Run(() => GpuLimits.AsusTempSupported), asusBoost = await Task.Run(() => GpuLimits.AsusBoostSupported);
         GpuTemp.Items.Clear(); GpuTemp.Items.Add(Item("Laptop default", 0));
         foreach (var t in GpuLimits.TempChoices) GpuTemp.Items.Add(Item($"{t} °C", t));
@@ -584,6 +770,10 @@ public partial class ThermalView : UserControl
               ", dynamic boost " + (S.GpuDynamicBoost > 0 ? $"{S.GpuDynamicBoost} W" : "laptop default") +
               ", top clock " + (S.GpuMaxClock > 0 ? $"{S.GpuMaxClock} MHz" : "no limit") + "." +
               (asusTemp ? "" : " (Temperature target: this laptop's firmware doesn't offer it.)");
+        gpuHasTemp = asusTemp; gpuHasBoost = asusBoost; gpuHasClock = GpuLimits.NvidiaPresent;
+        limitsRead = true;
+        ShowGpuState();
+        MarkLimitState();
     }
 
     private async void CheckClock_Click(object sender,RoutedEventArgs e){

@@ -16,7 +16,7 @@ public record RestorePoint(uint Sequence, string Description, DateTime Created, 
     public string Display => $"{Created:yyyy-MM-dd HH:mm}   {Description}";
 }
 
-public record ProcessRow(int Pid, string Name, long WorkingSet, string Path = "", string About = "")
+public record ProcessRow(int Pid, string Name, long WorkingSet, string Path = "", string About = "", DateTime? Started = null)
 {
     public string MemoryText => Format.Bytes(WorkingSet);
     public bool HasAbout => About.Length > 0;
@@ -36,7 +36,8 @@ public static partial class PerformanceService
         var r = await ProcessRunner.RunAsync("powercfg", "/list");
         var plans = new List<PowerPlan>();
         foreach (Match m in PlanLine().Matches(r.Output))
-            plans.Add(new PowerPlan(Guid.Parse(m.Groups[1].Value), m.Groups[2].Value, m.Groups[3].Success));
+            // Plans made by the previous release keep their Windows name; show and treat them as ours.
+            plans.Add(new PowerPlan(Guid.Parse(m.Groups[1].Value), m.Groups[2].Value == LegacyPlanName ? OurPlanName : m.Groups[2].Value, m.Groups[3].Success));
         return plans;
     }
 
@@ -47,7 +48,8 @@ public static partial class PerformanceService
         return r.ExitCode == 0;
     }
 
-    public const string OurPlanName = "High performance (PC Optimizer)";
+    public const string OurPlanName = "High performance (FusionDeck)";
+    public const string LegacyPlanName = "High performance (PC Optimizer)";
     private static readonly Guid Balanced = new("381b4222-f694-41f0-9685-ff5bb260df2e");
 
     [GeneratedRegex(@"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")]
@@ -235,7 +237,7 @@ public static partial class PerformanceService
         var rows = new List<ProcessRow>();
         foreach (var p in Process.GetProcesses())
         {
-            try { rows.Add(new ProcessRow(p.Id, p.ProcessName, p.WorkingSet64)); } catch { }
+            try { rows.Add(new ProcessRow(p.Id, p.ProcessName, p.WorkingSet64, Started: ProcessSafety.StartTime(p))); } catch { }
             finally { p.Dispose(); }
         }
         return rows.OrderByDescending(r => r.WorkingSet).Take(count)
@@ -299,20 +301,24 @@ public static partial class PerformanceService
 
     public static string Explain(string name) => Known.TryGetValue(name, out var a) ? a : "";
 
-    private static readonly HashSet<string> Protected = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "System", "Idle", "Registry", "smss", "csrss", "wininit", "winlogon", "services", "lsass",
-        "svchost", "dwm", "fontdrvhost", "Memory Compression", "MsMpEng", "explorer",
-    };
-
     public static (bool ok, string message) EndTask(ProcessRow row)
     {
-        if (Protected.Contains(row.Name)) return (false, $"\"{row.Name}\" is a Windows system process and is protected.");
         if (row.Pid == Environment.ProcessId) return (false, "That is FusionDeck itself.");
+        if (ProcessSafety.IsProtected(row.Name)) return (false, $"\"{row.Name}\" is a Windows system process and is protected.");
         try
         {
             using var p = Process.GetProcessById(row.Pid);
-            p.Kill(entireProcessTree: true);
+            string live;
+            try { live = p.ProcessName; } catch { return (false, $"{row.Name} has already closed."); }
+            if (ProcessSafety.IsProtected(live)) return (false, $"\"{live}\" is a Windows system process and is protected.");
+            if (!live.Equals(row.Name, StringComparison.OrdinalIgnoreCase))
+                return (false, "That process ID now belongs to a different program. Refresh the list and try again.");
+            var now = ProcessSafety.StartTime(p);
+            if (row.Started is not { } was || now is null)
+                return (false, $"Not ended: Windows did not report when {row.Name} started, so FusionDeck can't confirm it is the same process. Use Task Manager if you're sure.");
+            if (now.Value != was)
+                return (false, $"Not ended: {row.Name} (PID {row.Pid}) has restarted or closed since the list was made. Refresh and try again.");
+            p.Kill(entireProcessTree: false);
             ActivityLog.Add("Performance", $"Ended task {row.Name} (PID {row.Pid})");
             return (true, $"Ended {row.Name}.");
         }

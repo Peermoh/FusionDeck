@@ -5,9 +5,9 @@
              xmlns:c="clr-namespace:PCOptimizer.Controls">
   <DockPanel>
     <StackPanel DockPanel.Dock="Top">
-      <c:PageHeader Glyph="&#xE9D9;" Title="Self-test"/>
+      <c:PageHeader x:Name="ToolPageHeading" Tag="Self-test" Glyph="&#xE9D9;" Title="Self-test"/>
       <TextBlock x:Name="Status" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,12"
-                 Text="Checks every feature on this PC and makes a report you can copy and paste back to Claude. Read-only: nothing is changed, cleaned or blocked."/>
+                 Text="Checks every feature on this PC and makes a report you can copy and send to support. Read-only: nothing is changed, cleaned or blocked."/>
       <WrapPanel Margin="0,0,0,12">
         <Button x:Name="RunBtn" Content="Run self-test" h:Icon.Glyph="&#xE768;" Style="{StaticResource Primary}" Click="Run_Click"/>
         <Button x:Name="CopyBtn" Content="Copy report" h:Icon.Glyph="&#xE8C8;" IsEnabled="False" Click="Copy_Click"/>
@@ -15,22 +15,28 @@
       </WrapPanel>
     </StackPanel>
     <Border Style="{StaticResource Card}" Padding="8">
+      <Grid>
+      <TextBlock x:Name="EmptyHint" Panel.ZIndex="1" IsHitTestVisible="False" VerticalAlignment="Top" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="10,14" HorizontalAlignment="Center" TextAlignment="Center"
+                 Text="No results yet. Press &quot;Run self-test&quot; – it takes about half a minute and changes nothing."/>
       <ListBox x:Name="List">
         <ListBox.ItemTemplate>
           <DataTemplate>
-            <Grid>
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="26"/>
-                <ColumnDefinition Width="180"/>
-                <ColumnDefinition Width="*"/>
-              </Grid.ColumnDefinitions>
-              <TextBlock Text="{Binding Icon}" Foreground="{Binding Color}" FontWeight="Bold"/>
-              <TextBlock Grid.Column="1" Text="{Binding Name}" FontWeight="SemiBold"/>
-              <TextBlock Grid.Column="2" Text="{Binding Detail}" TextWrapping="Wrap"/>
-            </Grid>
+            <Border BorderThickness="3,0,0,0" BorderBrush="{Binding Color}" Padding="10,3,0,3">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="26"/>
+                  <ColumnDefinition Width="200"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Icon}" Foreground="{Binding Color}" FontWeight="Bold" FontSize="14"/>
+                <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="13.5" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,10,0"/>
+                <TextBlock Grid.Column="2" Text="{Binding Detail}" FontSize="12.5" Foreground="{DynamicResource SubTextBrush}" TextWrapping="Wrap"/>
+              </Grid>
+            </Border>
           </DataTemplate>
         </ListBox.ItemTemplate>
       </ListBox>
+      </Grid>
     </Border>
   </DockPanel>
 </UserControl>

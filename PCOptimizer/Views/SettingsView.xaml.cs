@@ -110,15 +110,23 @@ public partial class SettingsView : UserControl
         Status.Text = "Applies to pages opened from now on (all of them after a restart).";
     }
 
+    private void HideUnsupported_Click(object sender, RoutedEventArgs e)
+    {
+        S.HideUnsupported = HideUnsupportedBox.IsChecked == true; S.Save();
+        (Window.GetWindow(this) as MainWindow)?.ReloadPages("asus");
+        Status.Text = S.HideUnsupported ? "Unsupported features are now hidden." : "Unsupported features are shown greyed out.";
+    }
+
     private bool _checking;
     private async void DesignCheck_Click(object sender, RoutedEventArgs e)
     {
         if (_checking || Window.GetWindow(this) is not MainWindow w) return;
-        bool all = (sender as FrameworkElement)?.Tag as string == "all";
+        string mode = (sender as FrameworkElement)?.Tag as string ?? "";
+        bool all = mode == "all", every = mode == "every";
         _checking = true;
         try
         {
-            var zip = await DesignCheck.RunAsync(w, all, m => SkinStatus.Text = "Design check: " + m);
+            var zip = await DesignCheck.RunAsync(w, all, m => SkinStatus.Text = (every ? "Capturing: " : "Design check: ") + m, every);
             SkinStatus.Text = $"Design check saved: {zip}";
             System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{zip}\"");
         }
@@ -129,6 +137,7 @@ public partial class SettingsView : UserControl
     private void SetupSkins()
     {
         ShortTextBox.IsChecked = S.ShortExplanations;
+        HideUnsupportedBox.IsChecked = S.HideUnsupported;
         SkinChoices.Children.Clear();
         string selected = _pickedSkin ?? SkinService.Current.Name;
         foreach (var sk in SkinService.Available)
@@ -136,7 +145,7 @@ public partial class SettingsView : UserControl
             var glyph = new TextBlock { Text = sk.Glyph, FontSize = 18, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Top };
             glyph.SetResourceReference(TextBlock.FontFamilyProperty, "IconFont");
             glyph.SetResourceReference(TextBlock.ForegroundProperty, "AccentLightBrush");
-            var desc = new TextBlock { Text = sk.Desc, TextWrapping = TextWrapping.Wrap, FontSize = 11.5 };
+            var desc = new TextBlock { Text = sk.Desc, TextWrapping = TextWrapping.Wrap, FontSize = 12 };
             desc.SetResourceReference(TextBlock.ForegroundProperty, "SubTextBrush");
             var text = new StackPanel();
             string tag = sk.Name == SkinService.Current.Name ? "  (current)" : sk.File != null ? "  (installed)" : "";
@@ -383,7 +392,14 @@ public partial class SettingsView : UserControl
 
     private void Capture(object sender, KeyEventArgs e)
     {
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        var m = Keyboard.Modifiers;
+        bool strong = (m & (ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Windows)) != 0;
+        // Tab / Shift+Tab / Esc keep moving focus as usual, so the keyboard is never stuck in this box.
+        if (!strong && key is Key.Tab or Key.Escape) return;
         e.Handled = true;
+        if (!strong && key is Key.Back or Key.Delete) { ((TextBox)sender).Text = ""; return; }
+        if (!strong) return; // a hotkey needs Ctrl, Alt or Win
         var combo = HotkeyService.Describe(e);
         if (combo != null) ((TextBox)sender).Text = combo;
     }

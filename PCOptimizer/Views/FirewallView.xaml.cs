@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using PCOptimizer.Helpers;
 using PCOptimizer.Services;
 
 namespace PCOptimizer.Views;
@@ -24,6 +25,7 @@ public partial class FirewallView : UserControl
         AskCountry.IsChecked = AppSettings.Current.AskNewCountry;
         ShowStrict();
         ShowMaster();
+        DisplayTimer.Bind(this, _liveTimer);
         _liveTimer.Tick += (_, _) => { if (ShowLive.IsChecked == true && LivePause.IsChecked != true && IsVisible) RefreshLive(); };
         Unloaded += (_, _) => _liveTimer.Stop();
         _settingsReady = true;
@@ -33,7 +35,7 @@ public partial class FirewallView : UserControl
         {
             NetworkGuard.AppsChanged -= Reload; NetworkGuard.AppsChanged += Reload;
             Reload();
-            _liveTimer.Start();
+            
             GeoIp.EnsureLoaded();
             ShowGeo();
             FwState.Text = await FirewallService.IsFirewallOnAsync()
@@ -44,12 +46,13 @@ public partial class FirewallView : UserControl
 
     private void Reload()
     {
-        if (ShowWindows == null || ShowLog == null) return;
+        if (ShowWindows == null || ShowLog == null || List == null || LiveList == null || LogList == null) return;
         bool log = ShowLog.IsChecked == true, live = ShowLive.IsChecked == true;
         LogCard.Visibility = log ? Visibility.Visible : Visibility.Collapsed;
         LiveCard.Visibility = live ? Visibility.Visible : Visibility.Collapsed;
         AppsCard.Visibility = log || live ? Visibility.Collapsed : Visibility.Visible;
         GeoBar.Visibility = log || live ? Visibility.Visible : Visibility.Collapsed;
+        ShowCountries();
         if (log) { ShowLogList(); return; }
         if (live) { RefreshLive(); return; }
         bool win = ShowWindows.IsChecked == true;
@@ -59,12 +62,28 @@ public partial class FirewallView : UserControl
             .GroupBy(e => e.Path, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.Select(e => e.Country.Split(' ')[0]).Distinct().ToList(), StringComparer.OrdinalIgnoreCase);
         foreach (var a in apps) a.SeenCountries = seen.TryGetValue(a.Path, out var cs) ? cs : new();
+        var keep = (List.SelectedItem as FwAppRow)?.App.Path;
+        var rows = AppRows(apps);
         List.ItemsSource = null;
-        List.ItemsSource = apps;
+        List.ItemsSource = rows;
+        if (keep != null) List.SelectedItem = rows.FirstOrDefault(r => string.Equals(r.App.Path, keep, StringComparison.OrdinalIgnoreCase));
         Count.Text = $"{apps.Count} apps · {apps.Count(a => !a.Allowed)} blocked · {apps.Count(a => a.TemporaryBlock)} until restart";
+        int newToday = apps.Count(a => a.FirstSeen.Date == DateTime.Today);
+        Summary(($"{apps.Count} {(win ? "Windows apps" : "apps")}", ListUi.Tone.Accent),
+                ($"{apps.Count(a => a.Allowed)} allowed", ListUi.Tone.Good),
+                ($"{apps.Count(a => !a.Allowed && !a.TemporaryBlock)} blocked", ListUi.Tone.Bad),
+                ($"{apps.Count(a => a.TemporaryBlock)} blocked until restart", ListUi.Tone.Warn),
+                ($"{newToday} new today", ListUi.Tone.Neutral),
+                (AppFirewall.On ? "App firewall on" : "App firewall off", AppFirewall.On ? ListUi.Tone.Good : ListUi.Tone.Warn),
+                (StrictFirewall.On ? "Strict mode on" : "Strict mode off", StrictFirewall.On ? ListUi.Tone.Good : ListUi.Tone.Neutral));
     }
 
-    private void Filter_Changed(object sender, RoutedEventArgs e) => Reload();
+    private void Filter_Changed(object sender, RoutedEventArgs e)
+    {
+        if (List != null) List.SelectedItem = null;
+        HideDetails();
+        Reload();
+    }
 
     private void ClearLog_Click(object sender, RoutedEventArgs e)
     {
@@ -103,8 +122,12 @@ public partial class FirewallView : UserControl
         bool allow = box.IsChecked == true;
         if (!allow && app.IsWindows && !NetworkGuard.CriticalNames.Contains(app.Name) &&
             SkinDialog.Show($"{app.Name} is part of Windows. Blocking it can break features such as updates, the Store or sign-in.\n\nBlock it anyway?",
-                "App Firewall", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+                "App Firewall", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
         { box.IsChecked = true; return; }
+        if (!(!allow && app.IsWindows) &&
+            SkinDialog.Show(allow ? $"Allow {app.Name} to use the internet again?" : $"Block {app.Name} from the internet?\n\nIt can't connect until you tick it again here.",
+                "App Firewall", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+        { box.IsChecked = !allow; return; }
         box.IsEnabled = false;
         if (!await NetworkGuard.SetAllowedAsync(app, allow)) box.IsChecked = app.Allowed;
         box.IsEnabled = true;
@@ -130,7 +153,7 @@ public partial class FirewallView : UserControl
                 "• Apps already allowed in the list keep working; Windows' own programs are allowed automatically (if that box is ticked).\n" +
                 "• Any other app that tries to go online is blocked and you get an Allow / Block popup.\n" +
                 "• It stays on even when FusionDeck is closed – new apps then stay blocked until you open it. Turn it off here at any time.",
-                "Strict mode", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+                "Strict mode", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         StrictOn.IsEnabled = false;
         var p = new Progress<string>(m => StrictState.Text = m);
         try { StrictState.Text = want ? await StrictFirewall.EnableAsync(p) : await StrictFirewall.DisableAsync(p); }
@@ -144,6 +167,7 @@ public partial class FirewallView : UserControl
     {
         bool on = AppFirewall.On;
         MasterOn.IsChecked = on;
+        FirewallSummary.Text=(on?"App firewall on":"App firewall off")+(StrictFirewall.On?"   /   Strict mode on":"   /   Strict mode off");
         MasterState.Text = on
             ? "ON – FusionDeck watches which apps go online, asks you about new or changed ones, and adds Windows Firewall rules for your choices."
             : "OFF – only Windows Firewall's own rules apply. No popups; FusionDeck's block rules are kept but switched off. Tick the box to turn them back on.";
@@ -160,7 +184,7 @@ public partial class FirewallView : UserControl
             : "Turn the App Firewall off and use only Windows Firewall?\n\n• No more Allow / Block popups and no monitoring.\n• FusionDeck's block rules are switched off (kept, not deleted) – apps you blocked can go online again.\n" +
               (StrictFirewall.On ? "• Strict mode is turned off (Windows' normal 'allow outgoing' comes back); it's turned on again when you switch the App Firewall back on.\n" : "") +
               "• Your list of apps and choices is kept.";
-        if (SkinDialog.Show(Window.GetWindow(this), q, "App Firewall", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        if (SkinDialog.Show(Window.GetWindow(this), q, "App Firewall", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         MasterOn.IsEnabled = false;
         var p = new Progress<string>(m => MasterState.Text = m);
         string msg;
@@ -230,7 +254,7 @@ public partial class FirewallView : UserControl
         if (todo.Count == 0) { RecState.Text = "All recommended ones are already blocked."; return; }
         if (SkinDialog.Show(Window.GetWindow(this), "Block these from the internet?\n\n" + string.Join("\n", todo.Select(t => "• " + t.Title)) +
                 "\n\nNothing is disabled; each can be allowed again here. The 'Optional' ones are left as they are.",
-                "App Firewall", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+                "App Firewall", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         RecAllBtn.IsEnabled = false;
         var errs = new List<string>();
         foreach (var r in todo) if (await RecommendedBlocks.SetAsync(r, true) is { } err) errs.Add($"{r.Title}: {err}");
@@ -266,7 +290,8 @@ public partial class FirewallView : UserControl
         GeoBtn.Content = GeoIp.Downloaded ? "Update country database" : "Download country database";
         GeoState.Text = GeoIp.Downloaded
             ? $"Countries shown from the offline database ({GeoIp.FileDate:MMM yyyy}). {GeoIp.Attribution}."
-            : "Download the country database (once, ~4.5 MB) to see which country each destination is in. Lookups then happen on this PC only.";
+            : "Countries need a one-time download.";
+        GeoBtn.ToolTip = "Downloads the country database once (about 4.5 MB) so each destination shows its country. Lookups then happen on this PC only – addresses are never sent anywhere.";
     }
 
     private async void GeoDownload_Click(object sender, RoutedEventArgs e)
@@ -288,6 +313,9 @@ public partial class FirewallView : UserControl
             : ConnectionLog.Entries.Where(x => (x.App + " " + x.Event + " " + x.Route + " " + x.Path).Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
         LogList.ItemsSource = items;
         Count.Text = q.Length == 0 ? $"{ConnectionLog.Entries.Count} events" : $"{((System.Collections.IList)items).Count} of {ConnectionLog.Entries.Count} events";
+        int today = ConnectionLog.Entries.Count(x => x.Time.Date == DateTime.Today);
+        Summary(($"{ConnectionLog.Entries.Count} events kept", ListUi.Tone.Accent), ($"{today} today", ListUi.Tone.Neutral),
+                (AppSettings.Current.LogDestinations ? "Logging every new destination" : "Logging app decisions only", ListUi.Tone.Neutral));
     }
 
     private void LogFilter_Changed(object sender, TextChangedEventArgs e) => ShowLogList();
@@ -323,6 +351,10 @@ public partial class FirewallView : UserControl
             LiveList.ItemsSource = rows;
             if (keep != null) LiveList.SelectedItem = rows.FirstOrDefault(r => r.Pid == keep.Pid && r.Destination == keep.Destination && r.LocalPort == keep.LocalPort);
             Count.Text = $"{rows.Count} connection(s) · {rows.Select(r => r.Path).Distinct().Count()} app(s)" + (PacketCapture.Running ? $" · ● capturing since {PacketCapture.Started:T}" : "");
+            if (ShowLive.IsChecked == true)
+                Summary(($"{rows.Count} connections", ListUi.Tone.Accent), ($"{rows.Select(r => r.Path).Distinct().Count()} apps", ListUi.Tone.Neutral),
+                        ($"{rows.Count(r => r.State == "connected")} connected", ListUi.Tone.Good),
+                        (PacketCapture.Running ? $"Capturing since {PacketCapture.Started:T}" : "Not capturing", PacketCapture.Running ? ListUi.Tone.Warn : ListUi.Tone.Neutral));
         }
         catch (Exception ex) { Count.Text = ex.Message; }
         finally { _liveBusy = false; }

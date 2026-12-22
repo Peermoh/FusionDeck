@@ -12,7 +12,7 @@
       <Border.Effect><DropShadowEffect x:Name="MoodShadow" BlurRadius="9" ShadowDepth="0" Opacity="0.85"/></Border.Effect>
     </Border>
     <Popup x:Name="QuickPopup" Placement="Left" AllowsTransparency="True" StaysOpen="False" PopupAnimation="None">
-      <Border x:Name="Drawer" Width="348" CornerRadius="16" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" Background="{DynamicResource PanelBrush}" Padding="14">
+      <Border x:Name="Drawer" Width="348" CornerRadius="16" BorderThickness="1" BorderBrush="{DynamicResource PopupBorderBrush}" Background="{DynamicResource PopupBrush}" Padding="14">
         <DockPanel>
           <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
             <Button DockPanel.Dock="Right" Content="Close" Click="CloseQuick"/>
@@ -69,9 +69,9 @@
     <DockPanel x:Name="CompactBar" Visibility="Collapsed">
       <Thumb x:Name="CompactGrip" Cursor="SizeAll" Width="24" Height="22" ToolTip="Move gadget" AutomationProperties.Name="Move gadget" DragStarted="GripStart" DragDelta="GripMove" DragCompleted="GripEnd">
  <Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="Transparent"><Path Stroke="{DynamicResource AccentLightBrush}" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center" Data="M2,2 h0.2 M8,2 h0.2 M2,8 h0.2 M8,8 h0.2 M2,14 h0.2 M8,14 h0.2"/></Border></ControlTemplate></Thumb.Template></Thumb>
-      <Button DockPanel.Dock="Right" x:Name="CompactBackBtn" Content="&#xE740;" FontFamily="{StaticResource IconFont}" FontSize="10" Padding="4,0" Margin="2,0,0,0" MinHeight="0"
+      <Button DockPanel.Dock="Right" x:Name="CompactBackBtn" Content="&#xE740;" FontFamily="{StaticResource IconFont}" FontSize="12" Padding="4,0" Margin="2,0,0,0" MinHeight="24" MinWidth="24"
               Background="Transparent" BorderBrush="Transparent" ToolTip="Back to the full gadget" Click="Compact_Click"/>
-      <Button DockPanel.Dock="Right" x:Name="CompactPinBtn" Content="&#xE718;" FontFamily="{StaticResource IconFont}" FontSize="10" Padding="4,0" Margin="6,0,0,0" MinHeight="0"
+      <Button DockPanel.Dock="Right" x:Name="CompactPinBtn" Content="&#xE718;" FontFamily="{StaticResource IconFont}" FontSize="12" Padding="4,0" Margin="6,0,0,0" MinHeight="24" MinWidth="24"
               Background="Transparent" BorderBrush="Transparent" Click="ClickThrough_Click"
               ToolTip="Click-through: clicks go to the window behind. Turn it off with the hotkey (default Ctrl+Alt+T) or the tray icon."/>
       <Button DockPanel.Dock="Right" x:Name="CompactEdge" Content="&#xE76C;" FontFamily="{StaticResource IconFont}" Padding="5,2" Margin="0" MinHeight="0" ToolTip="Dock to nearest edge" Click="Collapse_Click"/>
@@ -82,15 +82,15 @@
       <DockPanel Margin="0,0,0,6">
         <!-- header buttons: fade away in glass mode until the mouse is on the gadget -->
         <StackPanel x:Name="HeaderButtons" DockPanel.Dock="Right" Orientation="Horizontal">
-          <Button x:Name="MenuBtn" Content="&#xE712;" FontFamily="{StaticResource IconFont}" FontSize="11" Padding="6,0" Margin="0" Background="Transparent" BorderBrush="Transparent"
+          <Button x:Name="MenuBtn" MinWidth="24" MinHeight="24" Content="&#xE712;" FontFamily="{StaticResource IconFont}" FontSize="12" Padding="6,0" Margin="0" Background="Transparent" BorderBrush="Transparent"
                   ToolTip="Gadget options: glass look, see-through, size, compact, edge tab… (or right-click anywhere on the gadget)" Click="Menu_Click"/>
-          <Button x:Name="PinBtn" Content="&#xE718;" FontFamily="{StaticResource IconFont}" FontSize="11" Padding="6,0" Margin="0" Background="Transparent" BorderBrush="Transparent"
+          <Button x:Name="PinBtn" MinWidth="24" MinHeight="24" Content="&#xE718;" FontFamily="{StaticResource IconFont}" FontSize="12" Padding="6,0" Margin="0" Background="Transparent" BorderBrush="Transparent"
                   ToolTip="Click-through: clicks go to the window behind the gadget. Turn it off with the hotkey (default Ctrl+Alt+T) or the tray icon." Click="ClickThrough_Click"/>
-          <Button x:Name="CompactBtn" Content="&#xE73F;" FontFamily="{StaticResource IconFont}" FontSize="11" Padding="6,0" Margin="0" Background="Transparent" BorderBrush="Transparent"
+          <Button x:Name="CompactBtn" MinWidth="24" MinHeight="24" Content="&#xE73F;" FontFamily="{StaticResource IconFont}" FontSize="12" Padding="6,0" Margin="0" Background="Transparent" BorderBrush="Transparent"
                   ToolTip="Compact mode: one slim line with only icons and values" Click="Compact_Click"/>
-          <Button x:Name="SlideBtn" Content="&#xE76C;" FontFamily="{StaticResource IconFont}" FontSize="11" Padding="6,0" Margin="0" Background="Transparent" BorderBrush="Transparent"
+          <Button x:Name="SlideBtn" MinWidth="24" MinHeight="24" Content="&#xE76C;" FontFamily="{StaticResource IconFont}" FontSize="12" Padding="6,0" Margin="0" Background="Transparent" BorderBrush="Transparent"
                   ToolTip="Slide the gadget to the screen edge (click the small tab to bring it back)" Click="Collapse_Click"/>
-          <Button x:Name="HideBtn" Content="&#xE711;" FontFamily="{StaticResource IconFont}" FontSize="11" Padding="6,0" Margin="0" Background="Transparent" BorderBrush="Transparent"
+          <Button x:Name="HideBtn" MinWidth="24" MinHeight="24" Content="&#xE711;" FontFamily="{StaticResource IconFont}" FontSize="12" Padding="6,0" Margin="0" Background="Transparent" BorderBrush="Transparent"
                   ToolTip="Hide (bring back with the gadget hotkey or the tray icon)" Click="Hide_Click"/>
         </StackPanel>
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center"><Thumb x:Name="FullGrip" Cursor="SizeAll" Width="24" Height="22" ToolTip="Move gadget" AutomationProperties.Name="Move gadget" DragStarted="GripStart" DragDelta="GripMove" DragCompleted="GripEnd">
@@ -111,7 +111,7 @@
               Click="More_Click" ToolTip="Show every reading (CPU, memory, drives, GPU, fans, battery…) – press again for your own list">
         <StackPanel Orientation="Horizontal">
           <TextBlock x:Name="MoreGlyph" Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="10" VerticalAlignment="Center" Margin="0,0,6,0"/>
-          <TextBlock x:Name="MoreText" Text="Show everything" FontSize="11"/>
+          <TextBlock x:Name="MoreText" Text="Show everything" FontSize="12"/>
         </StackPanel>
       </Button>
       <Button x:Name="FullQuick" Content="Quick controls   ›" HorizontalAlignment="Stretch" Padding="4,5" Margin="0,6,0,0" Click="Quick_Click"/>
@@ -120,8 +120,8 @@
         <Button Content="&#xE895;" FontFamily="{StaticResource IconFont}" ToolTip="Flush DNS" Margin="2,0" Padding="0,5" Click="Dns_Click"/>
         <Button Content="&#xE713;" FontFamily="{StaticResource IconFont}" ToolTip="Open FusionDeck" Margin="4,0,0,0" Padding="0,5" Click="Open_Click"/>
       </UniformGrid>
-      <TextBlock x:Name="Status" Style="{StaticResource Sub}" FontSize="11" Margin="0,6,0,0" Visibility="Collapsed"/>
-      <TextBlock x:Name="ClickThroughNote" Style="{StaticResource Sub}" FontSize="10" Margin="0,6,0,0" Visibility="Collapsed" TextWrapping="Wrap"/>
+      <TextBlock x:Name="Status" Style="{StaticResource Sub}" FontSize="12" Margin="0,6,0,0" Visibility="Collapsed"/>
+      <TextBlock x:Name="ClickThroughNote" Style="{StaticResource Sub}" FontSize="12" Margin="0,6,0,0" Visibility="Collapsed" TextWrapping="Wrap"/>
     </StackPanel>
     <!-- drag the right edge to make the gadget wider or narrower -->
     <!-- corner mark: the gadget can be resized from any edge or corner (the mouse pointer changes there) -->

@@ -11,13 +11,17 @@ public partial class SkinDialog : Window
     {
         var skin=owner is Windows.GadgetWindow ? SkinService.GadgetSkin : SkinService.Current;
         if (skin!=SkinService.Current) Resources=SkinService.BuildResources(skin,AppSettings.Current.Theme,AppSettings.Current.Accent);
+        // the main window holds the colours chosen in Appearance (which can differ from the start-up skin): use the same ones
+        else if((owner as MainWindow ?? Application.Current?.Windows.OfType<MainWindow>().FirstOrDefault()) is { } main)
+            foreach(var key in main.Resources.Keys)
+                if(main.Resources[key] is System.Windows.Media.Brush or CornerRadius or System.Windows.Media.FontFamily)Resources[key]=main.Resources[key];
         InitializeComponent();
         if(owner is { IsVisible:true, WindowState:not WindowState.Minimized }) Owner=owner;
         else {WindowStartupLocation=WindowStartupLocation.CenterScreen; ShowInTaskbar=true;}
         Title=Heading.Text=string.IsNullOrWhiteSpace(caption) ? "FusionDeck" : caption;
         Body.Text=message;
         BodyScroll.MaxHeight=Math.Clamp(SystemParameters.WorkArea.Height*.52,100,500);
-        Width=Math.Min(492,SystemParameters.WorkArea.Width-30);
+        Width=Math.Min(520,SystemParameters.WorkArea.Width-30);
         Glyph.Text=image switch { MessageBoxImage.Warning=>"\uE7BA", MessageBoxImage.Error=>"\uEA39",MessageBoxImage.Question=>"\uE897",_=>"\uE946" };
         if(image is MessageBoxImage.Warning or MessageBoxImage.Error) Glyph.SetResourceReference(ForegroundProperty,"WarnBrush");
         Answer=buttons switch { MessageBoxButton.YesNo=>MessageBoxResult.No, MessageBoxButton.OK=>MessageBoxResult.OK,_=>MessageBoxResult.Cancel };

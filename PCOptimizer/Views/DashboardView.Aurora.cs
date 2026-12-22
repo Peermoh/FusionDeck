@@ -13,6 +13,7 @@ using PCOptimizer.Windows;
 namespace PCOptimizer.Views;
 public partial class DashboardView
 {
+    readonly StackPanel recentPanel=new();
     readonly StackPanel surface=new(){Margin=new Thickness(0,0,7,8)};
     readonly UniformGrid metrics=new(),lower=new(){Columns=2},shortcuts=new(){Columns=3};
     readonly Grid hero=new();
@@ -121,6 +122,7 @@ public partial class DashboardView
         var intro=Head("System overview",ActionButton("Diagnose PC","\uE9D9",()=>OpenInsight(0),true),28,dashboardTitle);
         surface.Children.Add(intro);
         subhead.Margin=new Thickness(0,-9,0,17);surface.Children.Add(subhead);
+        surface.Children.Add(noticed);
         hero.ColumnDefinitions.Add(new(){Width=new GridLength(1.25,GridUnitType.Star)});hero.ColumnDefinitions.Add(new());
         hero.RowDefinitions.Add(new(){Height=GridLength.Auto});hero.RowDefinitions.Add(new(){Height=GridLength.Auto});
         var summary=healthPanel;
@@ -177,19 +179,75 @@ public partial class DashboardView
         graphs["Frame rate"].AutoScale=graphs["CPU fan"].AutoScale=true;
         surface.Children.Add(metrics);
         surface.Children.Add(hero);
-        var quick=new StackPanel();quick.Children.Add(Head("Quick actions",ActionButton("Edit","\uE70F",EditPins)));
+        var quick=new StackPanel();quick.Children.Add(Head("Favorites",ActionButton("Edit","\uE70F",EditPins)));
         quick.Children.Add(shortcuts);lower.Children.Add(Surface(quick));
         var rec=new StackPanel();rec.Children.Add(Head("Recommendations",ActionButton("Report","\uE8A5",ShowReport)));rec.Children.Add(suggestions);
         lower.Children.Add(Surface(rec));surface.Children.Add(lower);
+        surface.Children.Add(recentPanel);
         surface.Children.Add(activity);
         surface.Children.Insert(surface.Children.IndexOf(metrics),advancedBand);
         extras.Children.Add(ActionButton("Automation","\uE708",()=>OpenInsight(1)));extras.Children.Add(ActionButton("Before & after","\uE9D2",()=>OpenInsight(2)));
         extras.Children.Add(ActionButton("Gadget glow","\uE790",()=>OpenInsight(3)));
         extras.Children.Add(ActionButton("Classic dashboard","\uE80F",()=>SwitchHome(false)));surface.Children.Add(extras);
-        Unloaded+=(_,_)=>{Aurora.Busy=false;StopLiveFps();};
-        Loaded+=(_,_)=>{FillShortcuts();ChangeLevel();RefreshModes();};
-        SizeChanged+=(_,_)=>LayoutSurface();
+        void InsightsChanged()=>Dispatcher.BeginInvoke(FillNoticed);
+        Unloaded+=(_,_)=>{Aurora.Busy=false;StopLiveFps();InsightEngine.Changed-=InsightsChanged;InsightWatch.StatusChanged-=WatchChanged;};
+        Loaded+=(_,_)=>{FillShortcuts();ChangeLevel();RefreshModes();InsightEngine.Changed-=InsightsChanged;InsightEngine.Changed+=InsightsChanged;InsightWatch.StatusChanged-=WatchChanged;InsightWatch.StatusChanged+=WatchChanged;FillNoticed();};
+        SizeChanged+=(_,_)=>{LayoutSurface();LayoutEveryday();};
+        BuildEveryday();
         FillShortcuts();ChangeLevel();LayoutSurface();
+    }
+    readonly StackPanel noticed=new();
+    /// <summary>"FusionDeck noticed": the top notes from the rule-based Insight engine (up to three), each with its one suggested tool.</summary>
+    void FillNoticed()
+    {
+        noticed.Children.Clear();everydayNoticed.Children.Clear();
+        List<Insight> list;
+        try{list=InsightEngine.Current();}catch{return;}
+        // notes marked "Reviewed" on Home stay out of Home (and the menu count) until what they show changes
+        var unreviewed=list.Where(i=>{try{return !InsightEngine.IsReviewed(i);}catch{return true;}}).ToList();
+        Shell?.ShowInsightCount(unreviewed.Count);
+        noticed.Children.Add(NoticedCard(unreviewed,false));
+        everydayNoticed.Children.Add(EverydayNoticed(list));
+        if(unreviewed.Count==0)noticed.Children.Clear();
+    }
+    Border NoticedCard(List<Insight> list,bool always)
+    {
+        var stack=new StackPanel();
+        var head=new DockPanel{Margin=new Thickness(0,0,0,12)};
+        var pic=InsightsView.Picture("bulb",50);pic.Margin=new Thickness(-4,-4,10,-4);
+        DockPanel.SetDock(pic,Dock.Left);head.Children.Add(pic);
+        var open=ActionButton(list.Count>3?$"See all {list.Count}":"Open Insights","\uEA80",()=>Shell?.Navigate("insights"));
+        open.VerticalAlignment=VerticalAlignment.Center;
+        DockPanel.SetDock(open,Dock.Right);head.Children.Add(open);
+        var words=new StackPanel{VerticalAlignment=VerticalAlignment.Center};
+        words.Children.Add(Text("FusionDeck noticed",17,true));
+        words.Children.Add(Text("Learned on this PC from its own history · nothing leaves your PC",12));
+        head.Children.Add(words);
+        stack.Children.Add(head);
+        if(list.Count==0&&always)
+        {
+            var calm=Text("Nothing needs you right now. FusionDeck keeps watching quietly and tells you here when something changes.",13);
+            calm.Margin=new Thickness(4,4,4,8);stack.Children.Add(calm);
+        }
+        foreach(var item in list.Take(3))
+        {
+            var row=new DockPanel();
+            var p=InsightsView.Picture(item.Picture,48);p.Margin=new Thickness(-4,-4,10,-4);
+            DockPanel.SetDock(p,Dock.Left);row.Children.Add(p);
+            var buttons=new StackPanel{Orientation=Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Center};
+            var later=ActionButton("Not now","",()=>InsightEngine.NotNow(item.Rule));
+            var act=ActionButton(item.ActionLabel,"",()=>InsightsView.Act(item,this),true);
+            buttons.Children.Add(later);buttons.Children.Add(act);
+            DockPanel.SetDock(buttons,Dock.Right);row.Children.Add(buttons);
+            var text=new StackPanel{VerticalAlignment=VerticalAlignment.Center};
+            text.Children.Add(Text(item.Title,15,true));
+            var detail=Text(item.Detail,12.5);detail.MaxHeight=36;detail.TextTrimming=TextTrimming.CharacterEllipsis;text.Children.Add(detail);
+            row.Children.Add(text);
+            var box=new Border{Child=row,Padding=new Thickness(14,10,12,10),Margin=new Thickness(0,0,0,10),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(12)};
+            box.SetResourceReference(Border.BackgroundProperty,"InputBrush");box.SetResourceReference(Border.BorderBrushProperty,"BorderBrush");
+            stack.Children.Add(box);
+        }
+        return Surface(stack,18);
     }
     void SwitchHome(bool modern)
     {
@@ -278,26 +336,36 @@ public partial class DashboardView
     }
     void FillShortcuts()
     {
+        recentPanel.Children.Clear();
+        if(Shell is {} window&&window.RecentTools.Count>0)
+        {
+            var row=new WrapPanel();
+            foreach(var (group,tool) in window.RecentTools)
+                row.Children.Add(ActionButton(tool.Label,tool.Glyph,()=>window.OpenEntry(group,tool)));
+            recentPanel.Children.Add(Head("Recently used",ActionButton("Clear","\uE894",()=>{window.RecentTools.Clear();FillShortcuts();})));
+            recentPanel.Children.Add(row);
+        }
         shortcuts.Children.Clear();
         var shown=new HashSet<string>();
-        foreach(var f in AppSettings.Current.PinnedFeatures.Select(FeatureIndex.ByTitle).OfType<Feature>().Where(x=>AppSettings.Current.VaultMenuVisible||x.Page is not ("passwords" or "vault")).Take(6))
-            {shown.Add(f.Page);shortcuts.Children.Add(ActionButton(f.Title,f.Glyph,()=>Jump.To(f)));}
-        foreach(var (name,glyph,key) in new[]{("Clean","\uEA99","cleaner"),("Games","\uE7FC","kitgame"),("Cooling","\uE9CA","thermal"),("Updates","\uE896","kitapps"),("Wi-Fi","\uE701","kitwifi"),("Battery","\uE83F","kithealth")})
+        foreach(var f in AppSettings.Current.PinnedFeatures.Select(FeatureIndex.ByTitle).OfType<Feature>().DistinctBy(f=>f.DisplayTitle).Where(x=>AppSettings.Current.VaultMenuVisible||x.Page is not ("passwords" or "vault")).Take(6))
+            {shown.Add(f.Page);shortcuts.Children.Add(ActionButton(f.DisplayTitle,f.Glyph,()=>Jump.To(f)));}
+        foreach(var (name,glyph,key) in new[]{("Clean","\uEA99","cleaner"),("Games","\uE7FC","kitgame"),("Cooling","\uE9CA","cooling"),("Updates","\uE896","kitapps"),("Wi-Fi","\uE701","kitwifi"),("Battery","\uE83F","battery")})
             if(shortcuts.Children.Count<6&&!shown.Contains(key))shortcuts.Children.Add(ActionButton(name,glyph,()=>Shell?.Navigate(key)));
         foreach(Button b in shortcuts.Children){b.Height=55;b.Padding=new Thickness(4);b.FontSize=12;}
     }
+    /// <summary>The Smart Scan report as a centred popup window (was a side drawer).</summary>
     void ShowReport()
     {
-        var panel=new StackPanel();
-        panel.Children.Add(Mirror(ReportLine,16,true));panel.Children.Add(Mirror(ScanStatus));
-        panel.Children.Add(ActionButton("Review files","\uE8B7",()=>Shell?.Navigate("cleaner")));
-        var fix=ActionButton("Fix selected issues","\uE73E",()=>Fix_Click(this,new()));
-        fix.SetBinding(IsEnabledProperty,new Binding("IsEnabled"){Source=FixBtn});panel.Children.Add(fix);
-        if(Findings.ItemsSource is IEnumerable<Finding> list)foreach(var f in list)
-        {
-            var row=new StackPanel();row.Children.Add(Text(f.Title+"   /   "+f.Verdict,14,true));row.Children.Add(Text(f.Detail,13));panel.Children.Add(Surface(row));
-        }
-        Shell?.Drawer("Scan report",panel);
+        var items=(Findings.ItemsSource as IEnumerable<Finding>)?.Select(f=>{
+            var (name,picture,page)=Topic(f.Title);
+            Action? open=page.Length>0?()=>Shell?.Navigate(page):null;
+            return new ScanReportWindow.Item(f.Title,f.Detail,f.Level,f.Verdict,picture??"bulb",name,open);
+        }).ToList()??[];
+        var junk=_junk.Select(c=>(c.Name,c.SizeBytes)).ToList();
+        string when=ReportLine.Text.Split("  ·  ")[0];
+        var window=new ScanReportWindow(Window.GetWindow(this),when,ScoreText.Text,items,junk,FixBtn.IsEnabled,
+            ()=>Shell?.Navigate("cleaner"),()=>Fix_Click(this,new()));
+        window.Show();
     }
     internal void OpenInsight(int kind)
     {
@@ -307,6 +375,8 @@ public partial class DashboardView
     }
     internal void ChangeLevel()
     {
+        HomeSlot.Content=Mode=="Everyday"?everyday:surface;
+        LayoutEveryday();
         activity.Children.Clear();
         bool advanced=Mode=="Expert",gaming=Mode=="Gaming";
         LoadLinks();ArrangeTiles();LayoutSurface();
@@ -338,19 +408,23 @@ public partial class DashboardView
         if(suggestions.Children.Count==0)suggestions.Children.Add(Mirror(ReportLine));
         ring.Effect=Aurora.Style.Glow==0?null:new DropShadowEffect{Color=ThemeService.GetColor("AccentBrush"),ShadowDepth=0,BlurRadius=14,Opacity=Aurora.Style.Glow/160d};
     }
+    static bool firmwareRemembered;
     static int ReadFirmware(){
-        try{return AsusAcpi.Instance?.Get(AsusAcpi.PerformanceMode)??-1;}catch{return -1;}
+        try{
+            if(AsusAcpi.Instance is not {} a)return -1;
+            var (m,remembered)=a.EffectiveMode();firmwareRemembered=remembered;return m;
+        }catch{return -1;}
     }
     async void RefreshModes(){
         if(profileBusy)return;
         var generation=++profileGeneration;
         var mode=await Task.Run(ReadFirmware);
         if(generation!=profileGeneration||profileBusy)return;
-        firmwareProfiles=mode is >=0 and <=2;
+        firmwareProfiles=mode is >=0 and <=2||AsusAcpi.Instance!=null;
         var windows=PerformanceService.GetPowerMode();
-        profileName.Text=firmwareProfiles?"ASUS  ·  "+AsusAcpi.ModeName(mode):"Windows  ·  "+(windows??"Power plans");
-        profileHint.Text=firmwareProfiles?(AsusControl.OnCharger?"Cooling and device performance":"Connect the charger to use Turbo"):
-            windows==null?"Power modes unavailable. Open a choice to review plans.":DeviceInfo.IsAsus?"ASUS mode unavailable. These controls change Windows power mode only.":"Windows power mode only. Fan settings stay unchanged.";
+        profileName.Text=firmwareProfiles?"Fan mode  ·  "+AsusAcpi.ModeName(mode):"Windows  ·  "+(windows??"Power plans");
+        profileHint.Text=firmwareProfiles?(firmwareRemembered?"Set by FusionDeck · ":"")+(AsusControl.OnCharger?"Cooling and performance":"Connect the charger to use Turbo"):
+            windows==null?"Power modes unavailable. Open a choice to review plans.":AsusAcpi.Instance!=null?"Pick a fan mode below – FusionDeck sets it and keeps it.":"Windows power mode only. Fan settings stay unchanged.";
         foreach(var b in profileButtons){
             int m=(int)b.Tag;
             bool selected=m>=0&&(firmwareProfiles?m==mode:WindowsTarget(m)==windows);
@@ -402,7 +476,7 @@ public partial class DashboardView
         Indicate("CPU load",cpu);Indicate("Memory",mem);
         if(_tick%15==0)RefreshModes();
         subhead.Text=(DeviceInfo.IsAsus?"ASUS   /   ":"")+SystemMonitor.CpuName()+"     \u00b7     "+(AsusControl.OnCharger?"Plugged in":"On battery");
-        graphs["CPU load"].Push(cpu);graphs["Memory"].Push(mem);
+        graphs["CPU load"].Push(cpu);graphs["Memory"].Push(mem);PushNow("CPU load",cpu);PushNow("Memory",mem);
         if(Mode=="Everyday")return;
         if(Mode=="Gaming")UpdateGame(FpsMonitor.Current);
         if(Mode=="Expert"&&!readingFan){

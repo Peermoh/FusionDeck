@@ -52,7 +52,11 @@ public static class StartupGrouping
         string? company = null;
         try { if (ExePath(item.Command) is { } exe) company = FileVersionInfo.GetVersionInfo(exe).CompanyName; } catch { }
         company = company?.Trim();
+        // Some programs ship placeholder details ("TODO: <company name>"): fall back to where they're installed.
+        if (string.IsNullOrEmpty(company) || company.StartsWith("TODO", StringComparison.OrdinalIgnoreCase) || company.Contains('<') || company.Any(ch => ch > 0x2E80))
+            company = FromFolder(item.Command);
         if (string.IsNullOrEmpty(company)) return "Other (maker not shown)";
+        if (company.StartsWith("ASUS", StringComparison.OrdinalIgnoreCase)) return "ASUSTeK Computer";
         if (company.Contains("Microsoft", StringComparison.OrdinalIgnoreCase)) return "Microsoft";
         bool changed = true;
         while (changed)
@@ -62,6 +66,17 @@ public static class StartupGrouping
                 if (company.EndsWith(s, StringComparison.OrdinalIgnoreCase) && company.Length > s.Length + 1) { company = company[..^s.Length].TrimEnd(); changed = true; }
         }
         return company;
+    }
+
+    /// <summary>The maker guessed from the install folder: …\ASUS\… → ASUS, Program Files\GiliSoft\… → GiliSoft.</summary>
+    private static string? FromFolder(string command)
+    {
+        var parts = Environment.ExpandEnvironmentVariables(command).Trim('"').Split('\\', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Any(x => x.Equals("ASUS", StringComparison.OrdinalIgnoreCase) || x.StartsWith("ArmouryDevice", StringComparison.OrdinalIgnoreCase))) return "ASUSTeK Computer";
+        for (int i = 0; i < parts.Length - 2; i++)
+            if (parts[i].StartsWith("Program Files", StringComparison.OrdinalIgnoreCase))
+                return parts[i + 1].Length > 1 ? parts[i + 1] : null;
+        return null;
     }
 
     private static ImageSource? IconOf(StartupItem item)

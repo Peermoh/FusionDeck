@@ -6,10 +6,18 @@ namespace PCOptimizer.Views;
 
 public partial class NetworkView : UserControl
 {
+    private void FormatOutput(object sender,System.Windows.Controls.TextChangedEventArgs e)
+    {
+        if(NetResults==null)return;
+        var lines=((System.Windows.Controls.TextBox)sender).Text.Split('\n',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries);
+        NetResults.Content=ToolkitView.ReportTable(["Step","Result"],[15,85],
+            lines.Take(12).Select((line,i)=>new[]{(i+1).ToString(),line}),"Run a test, repair or benchmark to see results.");
+    }
     public NetworkView()
     {
         InitializeComponent();
         DnsList.ItemsSource = NetworkService.Providers.Select(p => new DnsResult { Provider = p }).ToList();
+        FormatOutput(Output,null!);
         UpdateCurrentDns();
     }
 
@@ -65,7 +73,11 @@ public partial class NetworkView : UserControl
             await Run(() => NetworkService.SetDnsAsync(r.Provider));
     }
 
-    private async void ResetDns_Click(object s, RoutedEventArgs e) => await Run(NetworkService.ResetDnsToAutomaticAsync);
+    private async void ResetDns_Click(object s, RoutedEventArgs e)
+    {
+        if (Confirm("Set DNS back to automatic (from your router) on all active network adapters?"))
+            await Run(NetworkService.ResetDnsToAutomaticAsync);
+    }
 
     private async void Ping_Click(object s, RoutedEventArgs e)
     {
@@ -73,11 +85,19 @@ public partial class NetworkView : UserControl
         if (target.Length == 0) return;
         PingBtn.IsEnabled = false;
         PingResult.Text = $"Pinging {target} 20 times…";
-        var st = await NetworkService.PingTestAsync(target);
-        PingResult.Text = st.LossPercent >= 100
-            ? $"{target} did not respond (100% loss)."
-            : $"Ping {st.AvgMs:0} ms (min {st.MinMs:0}, max {st.MaxMs:0})   ·   Jitter {st.JitterMs:0.0} ms   ·   Loss {st.LossPercent:0}%";
-        PingBtn.IsEnabled = true;
+        QualityMetrics.Content=null;
+        try{
+            var st=await NetworkService.PingTestAsync(target);
+            bool noReply=st.LossPercent>=100;
+            PingResult.Text=noReply?"No replies. The target may block ping. Try another host.":st.LossPercent>0?"Some probes were lost. Repeat with a different target.":"All 20 probes returned.";
+            QualityMetrics.Content=ToolkitView.ReportTable(["Metric","Reading"],[1,1],new[]{
+                new[]{"Average latency",noReply?"Unavailable":$"{st.AvgMs:0.0} ms"},
+                new[]{"Range",noReply?"Unavailable":$"{st.MinMs:0} to {st.MaxMs:0} ms"},
+                new[]{"Jitter",noReply?"Unavailable":$"{st.JitterMs:0.0} ms"},
+                new[]{"Packet loss",$"{st.LossPercent:0}%"}});
+        }catch(Exception ex){PingResult.Text="Test failed. "+ex.Message;}
+        finally{PingBtn.IsEnabled=true;}
+
     }
 
     private static bool Confirm(string text) =>

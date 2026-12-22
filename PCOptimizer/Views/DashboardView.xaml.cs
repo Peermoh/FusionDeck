@@ -22,7 +22,8 @@ public partial class DashboardView : UserControl
         OsText.Text = SystemMonitor.OsName();
         CpuName.Text = SystemMonitor.CpuName();
         _monitor.GetCpuUsage(); // prime the delta
-        _timer.Tick += (_, _) => {if(IsVisible&&Window.GetWindow(this)?.WindowState!=WindowState.Minimized)Refresh();};
+        DisplayTimer.Bind(this, _timer);
+        _timer.Tick += (_, _) => PCOptimizer.Helpers.SafeTick.Run("Dashboard", () => {if(IsVisible&&Window.GetWindow(this)?.WindowState!=WindowState.Minimized)Refresh();});
         ScanOnOpenBox.IsChecked = AppSettings.Current.ScanOnOpen;
         ShowPins();
         FeatureIndex.PinsChanged += ShowPins;
@@ -40,7 +41,7 @@ public partial class DashboardView : UserControl
         Loaded += (_, _) =>
         {
             CpuTrace.Clear(); RamTrace.Clear();
-            Refresh(); _timer.Start();
+            Refresh(); 
             if (_autoScanned && !_scanning && JunkReport.Current is {} report && (report!=_junk || report.Sum(c=>c.SizeBytes)!=_reportedBytes))
             {
                 ReportLine.Text=$"File scan updated  ·  {Format.Bytes(report.Sum(c=>c.SizeBytes))}  ·  Review files";
@@ -175,10 +176,18 @@ public partial class DashboardView : UserControl
     {
         if (AsusAcpi.Instance is not { } a || sender is not RadioButton { Tag: string tag }) return;
         int requested = int.Parse(tag);
+        if (SkinDialog.Show(Window.GetWindow(this), $"Switch the fan mode to {AsusAcpi.ModeName(requested)}?", "Fan mode", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+        {
+            int m = AppSettings.Current.AsusFanMode;
+            CkSilent.IsChecked = m == AsusAcpi.ModeSilent; CkBalanced.IsChecked = m == AsusAcpi.ModeBalanced; CkTurbo.IsChecked = m == AsusAcpi.ModeTurbo;
+            return;
+        }
         if (!a.SetMode(requested))
         {
             if(ModernScroll.IsVisible)Shell?.Drawer("Power profile",Text("Firmware could not confirm the change. Check your charger and Device Control."));
             ScanStatus.Text = "Firmware could not confirm this mode. Check Device Control and charger status.";
+            int m0 = AppSettings.Current.AsusFanMode;
+            CkSilent.IsChecked = m0 == AsusAcpi.ModeSilent; CkBalanced.IsChecked = m0 == AsusAcpi.ModeBalanced; CkTurbo.IsChecked = m0 == AsusAcpi.ModeTurbo;
             return;
         }
         AppSettings.Current.AsusFanMode = requested; AppSettings.Current.Save();
@@ -224,7 +233,7 @@ public partial class DashboardView : UserControl
             double usedPct = 100.0 * (d.TotalSize - d.TotalFreeSpace) / d.TotalSize;
             DiskText.Text = $"{usedPct:0}%";
             DiskBar.Value = usedPct;
-            graphs["Storage used"].Push(usedPct);
+            graphs["Storage used"].Push(usedPct);PushNow("Storage used",usedPct);
             DiskDetail.Text = $"{Format.Bytes(d.TotalFreeSpace)} free of {Format.Bytes(d.TotalSize)}";
         }
         UptimeText.Text = Format.Duration(SystemMonitor.Uptime);
@@ -235,7 +244,7 @@ public partial class DashboardView : UserControl
     private async Task RefreshTemperature()
     {
         var t = await Task.Run(TemperatureService.ReadCelsius);
-        graphs["Temperature"].Push(t);Indicate("Temperature",t);
+        graphs["Temperature"].Push(t);PushNow("CPU temperature",t);Indicate("Temperature",t);
         if (_cockpit) _ = RefreshCockpitSlow(t);
         if (t is { } c)
         {
@@ -429,12 +438,14 @@ public partial class DashboardView : UserControl
     {
         if (JunkReport.Busy || JunkReport.Current!=_junk) { ScanStatus.Text="File report changed. Run Smart Scan again.";return; }
         var chosen=_junk.Where(c=>!c.IsRecycleBin && c.SizeBytes>0 && c.IsSelected).ToList();
-        long total=chosen.Sum(c=>c.SizeBytes);
+        // same rule as JunkReport.Clean: a partly ticked category removes only its chosen files, a fully ticked one the whole category
+        long total=chosen.Sum(c=>c.IsPartial ? c.ChosenBytes : c.SizeBytes);
+        int partly=chosen.Count(c=>c.IsPartial);
         if (chosen.Count==0 && !_switchToHighPerf) {ScanStatus.Text="No cleanup categories selected. Choose Review files.";return;}
-        var msg=$"Remove up to {Format.Bytes(total)} from {chosen.Count} selected categories and flush the DNS cache?"+
+        var msg=$"Remove up to {Format.Bytes(total)} from {chosen.Count} selected categor{(chosen.Count==1?"y":"ies")}"+(partly>0?$" ({partly} with only some files chosen)":"")+" and flush the DNS cache?"+
             (_switchToHighPerf ? "\n\nWindows will also switch to the Balanced power plan." : "")+
             "\n\nThe Recycle Bin stays untouched. Choose No and then Review files to change your selection.";
-        if(SkinDialog.Show(Window.GetWindow(this),msg,"Fix all",MessageBoxButton.YesNo,MessageBoxImage.Warning)!=MessageBoxResult.Yes)return;
+        if(SkinDialog.Show(Window.GetWindow(this),msg,"Fix all",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
         ScanBtn.IsEnabled=FixBtn.IsEnabled=false;
         var result=await JunkReport.Clean(chosen);
         if(result==null){ScanBtn.IsEnabled=true; ScanStatus.Text="Unable to finish. Refresh the report.";return;}

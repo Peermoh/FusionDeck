@@ -57,19 +57,45 @@ internal static class WindowsReadings
         {
             foreach(var ev in Events("System","Provider[@Name='Microsoft-Windows-Power-Troubleshooter'] and EventID=1",8))
             {
-                var reason=ev.Get("WakeSourceText");
-                if(string.IsNullOrWhiteSpace(reason))reason=ev.Get("WakeTimerOwner");
-                text.Add($"{ev.At:g}   /   "+(string.IsNullOrWhiteSpace(reason)?"Wake source unknown":reason));
+                var reason=new[]{"WakeSourceText","WakeTimerOwner","WakeTimerContext"}.Select(ev.Get)
+                    .FirstOrDefault(x=>!string.IsNullOrWhiteSpace(x)&&!x.Trim().Equals("Unknown",StringComparison.OrdinalIgnoreCase)&&x.Trim()!="0");
+                string duration="Unavailable";
+                if(DateTimeOffset.TryParse(ev.Get("SleepTime"),out var sleep)&&DateTimeOffset.TryParse(ev.Get("WakeTime"),out var end)&&end>sleep)
+                    duration=$"{(int)(end-sleep).TotalHours} h {(end-sleep).Minutes} min";
+                text.Add($"{ev.At:g}   /   {duration}   /   {reason??"No trigger recorded"}");
             }
         }catch{text.Add("Wake history unavailable.");}
-        foreach(var (name,arg) in new[]{("Last wake","/lastwake"),("Current sleep blockers","/requests"),("Scheduled wake timers","/waketimers")})
-            try{text.Add(name+"\n"+await Power(arg));}catch(Exception ex){text.Add(name+" unavailable. "+ex.Message);}
+        foreach(var (name,arg) in new[]{("Last wake","/lastwake"),("Devices allowed to wake the PC","/devicequery wake_armed"),("Current sleep blockers","/requests"),("Scheduled wake timers","/waketimers")})
+            try{text.Add(name+":\n"+await Power(arg));}catch(Exception ex){text.Add(name+" unavailable. "+ex.Message);}
         return string.Join("\n\n",text);
     }
     static readonly Guid Buttons=new("4f971e89-eebd-4455-a8de-9e59040e7347"),Lid=new("5ca83367-6e45-459f-a27b-476b1d01c936"),
         Sleep=new("238c9fa8-0aad-41ed-83f4-97be242c8f20"),TimeoutId=new("29f6c1db-86da-48c5-9fdb-f2b67b1f44da");
     [DllImport("powrprof.dll")]static extern uint PowerReadACValueIndex(IntPtr key,in Guid plan,in Guid group,in Guid setting,out uint value);
     [DllImport("powrprof.dll")]static extern uint PowerReadDCValueIndex(IntPtr key,in Guid plan,in Guid group,in Guid setting,out uint value);
+    static readonly Guid Wireless=new("19cbb8fa-5279-450e-9fac-8a3d5fedd0c1"),WirelessSetting=new("12bbebe6-58d6-4636-95bb-3217ef867c1a");
+    internal static uint? WifiMode(Guid plan,bool ac){
+        uint code=ac?PowerReadACValueIndex(0,plan,Wireless,WirelessSetting,out uint value):PowerReadDCValueIndex(0,plan,Wireless,WirelessSetting,out value);
+        return code==0?value:null;
+    }
+    internal static async Task SetWifiMode(Guid plan,bool ac,uint previous,uint next){
+        if(previous>3||next>3)throw new ArgumentOutOfRangeException();
+        async Task<bool> Active()=> (await PerformanceService.GetPowerPlansAsync()).Any(x=>x.Id==plan&&x.IsActive);
+        if(!await Active()||WifiMode(plan,ac)!=previous)throw new IOException("Power settings changed. Refresh first.");
+        string command=$"/set{(ac?"ac":"dc")}valueindex {plan} {Wireless} {WirelessSetting} ";
+        try{
+            await Power(command+next);
+            if(!await Active())throw new IOException("Active plan changed.");
+            await Power("/setactive "+plan);
+            if(WifiMode(plan,ac)!=next)throw new IOException("Windows did not confirm the Wi-Fi setting.");
+        }catch{
+            if(WifiMode(plan,ac)==next){
+                await Power(command+previous);
+                if(await Active())await Power("/setactive "+plan);
+            }
+            throw;
+        }
+    }
     internal static uint? Read(Guid plan,bool ac,bool lid)
     {
         var group=lid?Buttons:Sleep;var id=lid?Lid:TimeoutId;
@@ -112,12 +138,27 @@ internal static class WindowsReadings
                     if(child==null)continue;
                     if(key=="NonPackaged"){Collect(child);continue;}
                     if(child.GetValue("LastUsedTimeStart") is not long start||start<=0||child.GetValue("LastUsedTimeStop") is not long stop)continue;
-                    rows.Add((device+"   /   "+key.Split('#').Last(),DateTime.FromFileTime(start),stop==0?null:DateTime.FromFileTime(stop)));
+                    rows.Add(((device=="webcam"?"Camera":"Microphone")+"   /   "+AppName(key.Split('#').Last()),DateTime.FromFileTime(start),stop==0?null:DateTime.FromFileTime(stop)));
                 }catch{}
             }
             Collect(root);
         }
         return rows.OrderByDescending(x=>x.Start).ToList();
+    }
+    static readonly Dictionary<string,string> KnownApps=new(StringComparer.OrdinalIgnoreCase){
+        ["Microsoft.WindowsCamera"]="Camera app",["Microsoft.XboxGamingOverlay"]="Xbox Game Bar",["Microsoft.WindowsSoundRecorder"]="Sound Recorder",
+        ["windows.immersivecontrolpanel"]="Windows Settings",["Microsoft.WindowsStore"]="Microsoft Store",["MicrosoftTeams"]="Microsoft Teams",["MSTeams"]="Microsoft Teams",
+        ["Microsoft.Windows.Photos"]="Photos",["Microsoft.ScreenSketch"]="Snipping Tool",["Microsoft.SkypeApp"]="Skype",["Clipchamp.Clipchamp"]="Clipchamp",
+        ["rundll32.exe"]="rundll32.exe (Windows helper)",["svchost.exe"]="svchost.exe (Windows service)"};
+    /// <summary>"Microsoft.WindowsCamera_8wekyb3d8bbwe" → "Camera app"; other Store packages lose their publisher code.</summary>
+    internal static string AppName(string raw)
+    {
+        string name=raw;
+        int us=name.LastIndexOf('_');
+        if(us>0&&name.Length-us==14)name=name[..us]; // Store package publisher id
+        if(KnownApps.TryGetValue(name,out var known))return known;
+        if(name.Contains('.')&&!name.EndsWith(".exe",StringComparison.OrdinalIgnoreCase))name=name[(name.LastIndexOf('.')+1)..];
+        return name;
     }
     internal static string WifiAnalysis(string info,string networks)
     {
@@ -145,7 +186,8 @@ internal static class WindowsReadings
         if(counts.Any(x=>x.Key.channel==channel&&x.Value>=4&&(band==""||x.Key.band==""||x.Key.band==band)))lines.Add("Several access points share this channel. Try automatic channel selection on your router.");
         return string.Join("\n",lines);
     }
-    internal static async Task<string> Wifi()
+    internal record Drop(DateTime Time,string Reason,TimeSpan? Gap);
+    internal static async Task<(string Info,List<Drop>? Drops)> Wifi()
     {
         string exe=Path.Combine(Environment.SystemDirectory,"netsh.exe");
         var info=await ProcessRunner.RunAsync(exe,"wlan show interfaces");
@@ -154,16 +196,15 @@ internal static class WindowsReadings
         try
         {
             var logs=Events("Microsoft-Windows-WLAN-AutoConfig/Operational","EventID=8001 or EventID=8003",30).ToList();
-            result+="\n\nRecent disconnections";
+            var drops=new List<Drop>();
             DateTime? reconnect=null;
             foreach(var ev in logs)
             {
                 if(ev.Id==8001){reconnect=ev.At;continue;}
-                result+=$"\n{ev.At:g}   {ev.Get("Reason")}"+(reconnect.HasValue?$"   Next connection after {(reconnect.Value-ev.At).TotalSeconds:0} s":"");
+                drops.Add(new(ev.At,ev.Get("Reason"),reconnect-ev.At));
                 reconnect=null;
             }
-            if(logs.All(x=>x.Id!=8003))result+="   None recorded.";
-        }catch{result+="\nWi-Fi event history unavailable.";}
-        return result;
+            return (result,drops);
+        }catch{return (result,null);}
     }
 }

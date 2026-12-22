@@ -90,6 +90,8 @@ public sealed class FanIcon : Viewbox
         }
         Child = root;
         Loaded += (_, _) => Paint();
+        Unloaded += (_,_)=>Motion.Spin(_rotor,0);
+        IsVisibleChanged+=(_,_)=>{if(!IsVisible)Motion.Spin(_rotor,0);};
     }
 
     /// <summary>Gradient blades and the glow need real colours, so they are made once the fan is on screen (any skin).</summary>
@@ -106,20 +108,22 @@ public sealed class FanIcon : Viewbox
             _glow.Fill = new RadialGradientBrush(Color.FromArgb(150, light.R, light.G, light.B), Color.FromArgb(0, light.R, light.G, light.B)) { RadiusX = 0.5, RadiusY = 0.5 };
     }
 
+    /// <summary>Keep spinning while another app is in front (the desktop gadget, when chosen).</summary>
+    public bool AlwaysAnimate { get; set; }
+    /// <summary>A still picture like the other gadget icons: never turns, so it can never look "stuck".</summary>
+    public bool Static { get; set; }
     /// <summary>Current fan speed; 0 or null stops it.</summary>
     public void SetRpm(double? rpm)
     {
-        double r = rpm ?? 0;
-        Motion.Spin(_rotor, r);
+        if (Static) return;
+        double r = rpm is >0 and <100000 ? rpm.Value : 0;
+        Motion.Spin(_rotor,r,AlwaysAnimate);
         if (!_big) return;
         double s = r < 1 ? 0 : Math.Clamp(r / 5000, 0.15, 1); // 0 … 1, about 5000 rpm is flat out
         if (Math.Abs(s - _speed) < 0.04) return;
         _speed = s;
-        if (_air != null) Motion.Spin(_air, r < 1 ? 0 : r * 1.7);
         var t = TimeSpan.FromMilliseconds(Motion.Enabled ? 700 : 0);
         _glow?.BeginAnimation(OpacityProperty, new DoubleAnimation(s == 0 ? 0 : 0.25 + 0.65 * s, t));
         _air?.BeginAnimation(OpacityProperty, new DoubleAnimation(s == 0 ? 0 : 0.2 + 0.6 * s, t));
-        // motion blur: a fast fan is a smear, not crisp blades (off when Windows animations are off)
-        _blur?.BeginAnimation(BlurEffect.RadiusProperty, new DoubleAnimation(Motion.Enabled ? s * 3.2 : 0, t));
     }
 }

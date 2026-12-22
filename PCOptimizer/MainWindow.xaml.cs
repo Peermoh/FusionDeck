@@ -10,14 +10,43 @@ public partial class MainWindow : Window
     // Pages are created once and kept, so scan results survive switching tabs.
     private readonly Dictionary<string, UserControl> _pages = new();
 
+    // Keep controls clear of a narrow docked gadget on the same monitor.
+    internal void FitEdgeTab()
+    {
+        if(!IsLoaded || PageHost==null || !IsVisible || !Workspace.IsVisible || WindowState==WindowState.Minimized)return;
+        double left=0,right=0;
+        var tab=Application.Current?.Windows.OfType<Windows.GadgetWindow>().FirstOrDefault(w=>w.IsVisible && w.IsLoaded && w.ActualWidth is >0 and <=120);
+        if(tab!=null && Workspace.ActualWidth>400 && PresentationSource.FromVisual(tab)!=null && PresentationSource.FromVisual(Workspace)!=null){
+            var start=Workspace.PointFromScreen(tab.PointToScreen(new Point(0,0)));
+            var end=Workspace.PointFromScreen(tab.PointToScreen(new Point(tab.ActualWidth,tab.ActualHeight)));
+            if(end.Y>0 && start.Y<Workspace.ActualHeight){
+                double overlap=Workspace.ActualWidth-start.X;
+                if(overlap>0 && overlap<=125)right=overlap+6;
+                else if(end.X>0 && end.X<=125)left=end.X+6;
+            }
+        }
+        PageHost.Margin=new Thickness(left,0,right,0);
+        PageToolbar.Margin=new Thickness(left,0,12+right,10);
+    }
+
     public MainWindow()
     {
         InitializeComponent();
+        LocationChanged+=(_,_)=>FitEdgeTab();
+        SizeChanged+=(_,_)=>FitEdgeTab();
+        Activated+=(_,_)=>FitEdgeTab();
         Title="FusionDeck "+Services.BuildInfo.Version.TrimStart('v');
         BuildCaption.Text=Services.BuildInfo.Version+"   /   Windows x64";
         PrepareGroups();
         ApplySkinShell();
         SetupAurora();
+        SetupShell();
+        // big Windows scaling (175–200 %) on a 1080p screen: never open larger than the screen
+        var work = SystemParameters.WorkArea;
+        if (Width > work.Width) Width = Math.Max(MinWidth, work.Width);
+        if (Height > work.Height) Height = Math.Max(MinHeight, work.Height);
+        if (MinWidth > work.Width) MinWidth = Math.Max(480, work.Width);
+        if (MinHeight > work.Height) MinHeight = Math.Max(400, work.Height);
         ApplyVaultMenu();
         App.Instance.VaultMenuToggled += OnVaultToggled;
         Closed += (_, _) => App.Instance.VaultMenuToggled -= OnVaultToggled;
@@ -69,7 +98,7 @@ public partial class MainWindow : Window
         System.Windows.Media.TextOptions.SetTextFormattingMode(Root, Math.Abs(z - 1) < 0.01 ? System.Windows.Media.TextFormattingMode.Ideal : System.Windows.Media.TextFormattingMode.Display);
     }
 
-    private void FocusSearch()
+    internal void FocusSearch()
     {
         if (SearchArea.Visibility != Visibility.Visible) SetPane(true, save: false);
         SearchBox.Focus(); SearchBox.SelectAll();
@@ -96,6 +125,23 @@ public partial class MainWindow : Window
     }
     private void SearchIcon_Click(object sender, RoutedEventArgs e) => FocusSearch();
     private void TogglePane() => SetPane(!_paneOpen);
+    private Button? _expandBtn;
+    /// <summary>The » "Expand menu" button at the bottom of the folded menu (made on first use).</summary>
+    private Button ExpandButton()
+    {
+        if (_expandBtn != null) return _expandBtn;
+        _expandBtn = new Button { Content = "\uE76C", ToolTip = "Expand menu (Ctrl+B)", HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 14), Visibility = Visibility.Collapsed };
+        _expandBtn.SetResourceReference(StyleProperty, "RailIconButton");
+        System.Windows.Automation.AutomationProperties.SetName(_expandBtn, "Expand menu");
+        _expandBtn.Click += (_, _) => SetPane(true);
+        DockPanel.SetDock(_expandBtn, Dock.Bottom);
+        SideDock.Children.Insert(Math.Max(0, SideDock.Children.IndexOf(NavScroll)), _expandBtn);
+        return _expandBtn;
+    }
+    /// <summary>For the screen capture: whether the side menu is open, and a way to fold/unfold it without saving the choice.</summary>
+    internal bool PaneOpen => _paneOpen;
+    internal bool CanFoldPane => HasPane;
+    internal void SetPaneForCapture(bool open) => SetPane(open, save: false, animate: false);
 
     private void SetPane(bool open, bool save = true, bool animate = true)
     {
@@ -107,7 +153,9 @@ public partial class MainWindow : Window
 
         foreach (var rb in NavButtons)
         {
-            rb.SetResourceReference(StyleProperty, open ? "NavButton" : "NavRail");
+            // folded: icons only, the page name as the tool tip (the settings gear keeps its own box)
+            if (rb != SettingsNav) rb.SetResourceReference(StyleProperty, open ? "NavButton" : "NavIcon");
+            else rb.SetResourceReference(StyleProperty, open ? "NavButton" : "NavRail");
             rb.ToolTip = rb==SettingsNav?"Settings":open ? null : rb.Content;
             Helpers.NavIcons.Apply(rb);
         }
@@ -127,9 +175,14 @@ public partial class MainWindow : Window
         ((FrameworkElement)Brand.Children[0]).Margin = open ? new Thickness(0, 0, 10, 0) : new Thickness(0);
         PaneBtn.HorizontalAlignment = open ? HorizontalAlignment.Left : HorizontalAlignment.Center;
         PaneBtn.Margin = open ? new Thickness(-6, -6, 0, 8) : new Thickness(0, -6, 0, 8);
-        PaneBtn.ToolTip = open ? "Reduce menu size – compact sidebar (Ctrl+B)" : "Expand navigation (Ctrl+B)";
+        PaneBtn.ToolTip = open ? "Fold the menu to icons (Ctrl+B)" : "Expand menu (Ctrl+B)";
+        // folded: the top button becomes a » chevron, and a second one sits at the bottom of the rail
+        PaneBtn.Content = open ? "\uE700" : "\uE76C";
+        System.Windows.Automation.AutomationProperties.SetName(PaneBtn, open ? "Fold menu" : "Expand menu");
+        ExpandButton().Visibility = open ? Visibility.Collapsed : Visibility.Visible;
 
         double to = open ? (rail ? 250 : 264) : 132;
+        Dispatcher.BeginInvoke(FitNav, System.Windows.Threading.DispatcherPriority.Loaded);
         if (!animate || !Helpers.Motion.Enabled) { SideBar.BeginAnimation(WidthProperty, null); SideBar.Width = to; return; }
         var a = new System.Windows.Media.Animation.DoubleAnimation(SideBar.ActualWidth > 0 ? SideBar.ActualWidth : SideBar.Width, to, TimeSpan.FromMilliseconds(160))
         { EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut } };
@@ -276,6 +329,7 @@ public partial class MainWindow : Window
         try { DragMove(); } catch (InvalidOperationException) { }
     }
 
+    private void SimpleClick(object sender, RoutedEventArgs e) => (Application.Current as App)?.ShowSimpleWindow();
     private void Min_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
     private void Max_Click(object sender, RoutedEventArgs e) => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
@@ -452,18 +506,19 @@ public partial class MainWindow : Window
         var current = _pages.FirstOrDefault(kv => kv.Value == PageHost.Content).Key ?? "dashboard";
         if (tag == null) _pages.Clear(); else _pages.Remove(tag);
         PageHost.Content = null;
-        Show(current);
+        if(currentTool is {} active)OpenEntry(parent,active);
+            else Show(current);
     }
 
     private void Show(string tag)
     {
         HideDrawer();UpdateGroups(tag);
-        UpdateBack(tag);
+        TrackPage(tag);UpdateBack(tag);BackCaption();
         if (!_pages.TryGetValue(tag, out var page))
         {
             page = tag switch
             {
-                _ when ToolkitView.Pages.ContainsKey(tag) => new ToolkitView(tag),
+                _ when ToolkitView.Pages.ContainsKey(tag) => new ToolkitView(tag,openingTool?.Tab),
                 "studio" => new AppearanceView(),
                 _ when Sections.ContainsKey(tag)=>SectionPage(tag),
                 "cleaner" => new CleanerView(),
@@ -482,16 +537,30 @@ public partial class MainWindow : Window
                 "log" => new LogView(),
                 "selftest" => new SelfTestView(),
                 "settings" => new SettingsView(),
+                "insights" => new InsightsView(),
                 _ => new DashboardView(),
             };
             _pages[tag] = page;
         }
+        if(page is ToolkitView focused)focused.FocusTool(openingTool?.Label);
+        if(page.FindName("FeatureTabs") is FrameworkElement tabs)
+            tabs.Visibility=openingTool?.Tab==null?Visibility.Visible:Visibility.Collapsed;
+        if(page.FindName("ToolPageHeading") is PCOptimizer.Controls.PageHeader heading)
+            {
+                heading.Title=openingTool?.Label??(string)heading.Tag;
+                heading.Uid=heading.Uid.Length==0?heading.Glyph:heading.Uid;
+                heading.Glyph=openingTool?.Glyph??heading.Uid;
+                foreach(var reset in heading.Resets)
+                    reset.Visibility=openingTool==null?Visibility.Visible:Visibility.Collapsed;
+            }
         Helpers.ToolSelection.Mount(page);
         PageHost.Content = page;
         if(page is ThermalView thermal)thermal.UpdateMode();
         if(page is ToolkitView toolkit)toolkit.UpdateMode();
         PCOptimizer.Helpers.Motion.Enter(PageHost);
+        PCOptimizer.Helpers.Motion.Stagger(page);
         if (page is VaultView v) v.Refresh();
         if (page is PasswordsView pv) pv.Refresh();
+        ShellAfterShow(tag,page);
     }
 }

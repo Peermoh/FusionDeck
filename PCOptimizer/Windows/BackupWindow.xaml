@@ -76,8 +76,8 @@
               <DataTemplate>
                 <StackPanel>
                   <TextBlock Text="{Binding Display}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                  <TextBlock Text="{Binding Path}" Style="{StaticResource Sub}" FontSize="11" TextTrimming="CharacterEllipsis"/>
-                  <TextBlock Text="{Binding Status}" Style="{StaticResource Sub}" FontSize="11" TextWrapping="Wrap"/>
+                  <TextBlock Text="{Binding Path}" Style="{StaticResource Sub}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Text="{Binding Status}" Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap"/>
                 </StackPanel>
               </DataTemplate>
             </ListBox.ItemTemplate>
@@ -107,7 +107,7 @@
               <DataTemplate>
                 <StackPanel>
                   <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
-                  <TextBlock Text="{Binding Info}" Style="{StaticResource Sub}" FontSize="11"/>
+                  <TextBlock Text="{Binding Info}" Style="{StaticResource Sub}" FontSize="12"/>
                 </StackPanel>
               </DataTemplate>
             </ListBox.ItemTemplate>

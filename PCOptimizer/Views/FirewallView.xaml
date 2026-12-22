@@ -2,12 +2,21 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:h="clr-namespace:PCOptimizer.Helpers"
-             xmlns:c="clr-namespace:PCOptimizer.Controls">
+             xmlns:c="clr-namespace:PCOptimizer.Controls"
+             xmlns:v="clr-namespace:PCOptimizer.Views">
+  <UserControl.Resources>
+    <v:InitialConverter x:Key="Initial"/>
+    <v:InitialBrushConverter x:Key="InitialBrush"/>
+  </UserControl.Resources>
   <DockPanel>
     <StackPanel DockPanel.Dock="Top">
-      <c:PageHeader Glyph="&#xEA18;" Title="App Firewall" Reset="firewall"/>
-      <TextBlock Style="{StaticResource Sub}" Margin="0,0,0,8" TextWrapping="Wrap"
-                 Text="Choose which apps may use the internet, see where each app connects (with the country), trace the route, or capture its packets. Blocks are Windows Firewall rules, so they stay in force when FusionDeck is closed."/>
+      <c:PageHeader x:Name="ToolPageHeading" Tag="App firewall" Glyph="&#xEA18;" Title="App firewall" Reset="firewall"/>
+<Expander Margin="0,0,0,8">
+<Expander.Header><WrapPanel>
+<TextBlock Text="Firewall settings" FontWeight="SemiBold" Margin="0,0,16,0"/>
+<TextBlock Name="FirewallSummary" Foreground="{DynamicResource AccentLightBrush}" TextWrapping="Wrap"/>
+</WrapPanel></Expander.Header><StackPanel>
+<TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Text="Windows Firewall rules remain active after FusionDeck closes."/>
 
       <!-- master switch -->
       <Border Style="{StaticResource Card}" Padding="14,10">
@@ -28,13 +37,13 @@
       <Border x:Name="StrictCard" Style="{StaticResource Card}" Padding="14,10">
         <StackPanel>
           <DockPanel>
-            <CheckBox x:Name="StrictOn" DockPanel.Dock="Left" Content="Block by default (strict mode, like simplewall)" FontWeight="SemiBold" Click="Strict_Click" VerticalAlignment="Center"
+            <CheckBox x:Name="StrictOn" DockPanel.Dock="Left" Content="Block by default (strict mode)" Tag="Jump:Block by default (strict mode, like simplewall)" FontWeight="SemiBold" Click="Strict_Click" VerticalAlignment="Center"
                       ToolTip="Like simplewall: FusionDeck adds its own filters to the Windows Filtering Platform (the engine under Windows Firewall) that block every app's outgoing traffic unless you allowed it. Every blocked attempt pops up Allow / Block at once – even apps that only try for a moment."/>
             <TextBlock x:Name="FwState" Style="{StaticResource Sub}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
           </DockPanel>
           <TextBlock x:Name="StrictState" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,4,0,0"/>
-          <CheckBox x:Name="StrictWin" Content="In strict mode, allow Windows' own programs automatically (recommended – updates, Store, sign-in keep working)" Margin="0,6,0,0" Click="StrictWin_Click"/>
-          <CheckBox x:Name="StrictClassicBox" Content="Use the older method (Windows Firewall rules + Security log) instead of Windows Filtering Platform filters" Margin="0,6,0,0" Click="StrictClassic_Click"
+          <CheckBox x:Name="StrictWin" Content="Allow Windows programs automatically in strict mode" Margin="0,6,0,0" Click="StrictWin_Click"/>
+          <CheckBox x:Name="StrictClassicBox" Content="Use legacy Windows Firewall rules and Security logging" Margin="0,6,0,0" Click="StrictClassic_Click"
                     ToolTip="Only if the WFP method gives you trouble. Takes effect the next time strict mode is turned on. Popups are slower with the older method."/>
         </StackPanel>
       </Border>
@@ -53,15 +62,15 @@
           <CheckBox x:Name="AskCountry" Content="Ask when an allowed app connects to a country it never used before" Margin="0,0,0,6" Click="Change_Click"
                     ToolTip="Needs the country list (downloaded with the connection log). The first country an app uses is just learned."/>
           <CheckBox x:Name="LogDest" Content="Log every new place an app connects to (source → destination, country)" Click="LogDest_Click"/>
-          <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,6,0,0"
-                     Text="Why you may not have seen popups: on first start every app that was already online is learned as allowed, and normal mode only notices apps that keep a connection open. Strict mode catches every attempt."/>
+          <Expander Header="Why prompts may be missing" Margin="0,3,0,7"><TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,6,0,0"
+                     Text="Why you may not have seen popups: on first start every app that was already online is learned as allowed, and normal mode only notices apps that keep a connection open. Strict mode catches every attempt."/></Expander>
         </StackPanel>
       </Expander>
 
       <Expander x:Name="RecExp" Header="Recommended to block – Windows telemetry &amp; extras" Expanded="RecExp_Expanded">
         <StackPanel>
-          <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
-                     Text="Windows services and programs that talk to the internet but that you don't need. Blocking cuts them off from the internet with a Windows Firewall rule – the service keeps running and nothing is disabled. 'Recommended' ones break nothing you'd notice; 'Optional' ones say what stops working. Never on this list: Windows Update, Defender, SmartScreen, time sync, sign-in and the Store."/>
+          <Expander Header="About Windows background services" Margin="0,3,0,7"><TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,8"
+                     Text="Windows services and programs that talk to the internet but that you don't need. Blocking cuts them off from the internet with a Windows Firewall rule – the service keeps running and nothing is disabled. 'Recommended' ones break nothing you'd notice; 'Optional' ones say what stops working. Never on this list: Windows Update, Defender, SmartScreen, time sync, sign-in and the Store."/></Expander>
           <WrapPanel>
             <Button x:Name="RecAllBtn" Content="Block all recommended" Click="RecAll_Click"/>
             <TextBlock x:Name="RecState" Style="{StaticResource Sub}" VerticalAlignment="Center" Margin="6,0,0,6" TextWrapping="Wrap"/>
@@ -78,7 +87,7 @@
                       </TextBlock>
                       <TextBlock Text="{Binding Why}" Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap"/>
                       <TextBlock Text="{Binding Breaks, StringFormat=If blocked: {0}}" Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap"/>
-                      <TextBlock Text="{Binding What}" Style="{StaticResource Sub}" FontSize="11" TextWrapping="Wrap"/>
+                      <TextBlock Text="{Binding What}" Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap"/>
                     </StackPanel>
                     <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
                       <TextBlock Text="{Binding StateText}" HorizontalAlignment="Right" Margin="0,0,0,4"/>
@@ -94,16 +103,18 @@
           </ItemsControl>
         </StackPanel>
       </Expander>
-
-      <WrapPanel Margin="0,2,0,6">
-        <Border Style="{StaticResource TabBar}" Margin="0,0,8,0"><StackPanel Orientation="Horizontal">
+</StackPanel></Expander>
+      <WrapPanel Margin="0,2,0,8">
+        <Border x:Name="FeatureTabs" Style="{StaticResource TabBar}" Margin="0,0,8,0"><StackPanel Orientation="Horizontal">
         <RadioButton x:Name="ShowOther" Content="Other apps" GroupName="f" IsChecked="True" Style="{StaticResource Tab}" Checked="Filter_Changed"/>
         <RadioButton x:Name="ShowWindows" Content="Windows apps" GroupName="f" Style="{StaticResource Tab}" Checked="Filter_Changed"/>
         <RadioButton x:Name="ShowLive" Content="Live connections" GroupName="f" Style="{StaticResource Tab}" Checked="Filter_Changed"/>
         <RadioButton x:Name="ShowLog" Content="Connection log" GroupName="f" Style="{StaticResource Tab}" Checked="Filter_Changed"/>
         </StackPanel></Border>
-        <TextBlock x:Name="Count" Style="{StaticResource Sub}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+        <TextBlock x:Name="Count" FontWeight="SemiBold" Foreground="{DynamicResource AccentLightBrush}" VerticalAlignment="Center" Margin="8,0,0,0" TextWrapping="Wrap"/>
       </WrapPanel>
+      <!-- summary strip: coloured pills with the real counts of the open list -->
+      <WrapPanel x:Name="FwSummary" Margin="0,0,0,4"/>
       <DockPanel x:Name="GeoBar" Margin="0,0,0,6">
         <Button x:Name="GeoBtn" DockPanel.Dock="Right" Content="Download country database" h:Icon.Glyph="&#xE896;" Click="GeoDownload_Click"
                 ToolTip="DB-IP's free IP-to-country list (~4.5 MB, once). Countries are then looked up on this PC – addresses are never sent anywhere."/>
@@ -111,32 +122,52 @@
       </DockPanel>
     </StackPanel>
 
-    <Grid>
+    <Grid SizeChanged="Body_SizeChanged">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition x:Name="SideCol" Width="290"/>
+      </Grid.ColumnDefinitions>
+
       <!-- log -->
-      <Border x:Name="LogCard" Style="{StaticResource Card}" Padding="8" Visibility="Collapsed">
+      <Border x:Name="LogCard" Style="{StaticResource Card}" Padding="14,12" Visibility="Collapsed">
         <DockPanel>
-          <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+          <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
             <Button DockPanel.Dock="Right" Content="Clear" Click="ClearLog_Click" Margin="6,0,0,0"/>
             <Button DockPanel.Dock="Right" Content="Export CSV…" h:Icon.Glyph="&#xE74E;" Click="ExportLog_Click" Margin="6,0,0,0"/>
-            <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="2,0,8,0" Foreground="{DynamicResource SubTextBrush}"/>
-            <TextBox x:Name="LogFilter" TextChanged="LogFilter_Changed" VerticalContentAlignment="Center" ToolTip="Filter by app, address, country or event"/>
+            <TextBox x:Name="LogFilter" TextChanged="LogFilter_Changed" VerticalContentAlignment="Center" h:ListUi.Hint="Search by app, address, country or event"
+                     ToolTip="Filter by app, address, country or event" AutomationProperties.Name="Search the connection log"/>
           </DockPanel>
-          <ListBox x:Name="LogList" VirtualizingPanel.IsVirtualizing="True">
+          <Grid DockPanel.Dock="Top" Margin="6,4,24,6">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="48"/><ColumnDefinition Width="170"/><ColumnDefinition Width="140"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="1" Text="APP" Style="{StaticResource Sub}" FontSize="11.5" FontWeight="SemiBold"/>
+            <TextBlock Grid.Column="2" Text="TIME" Style="{StaticResource Sub}" FontSize="11.5" FontWeight="SemiBold"/>
+            <TextBlock Grid.Column="3" Text="EVENT AND ROUTE" Style="{StaticResource Sub}" FontSize="11.5" FontWeight="SemiBold"/>
+          </Grid>
+          <ListBox x:Name="LogList" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                   VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" SelectionChanged="LogList_SelectionChanged">
             <ListBox.ItemTemplate>
               <DataTemplate>
-                <Grid>
+                <Grid Margin="0,4">
                   <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="130"/>
-                    <ColumnDefinition Width="150"/>
+                    <ColumnDefinition Width="48"/>
+                    <ColumnDefinition Width="170"/>
+                    <ColumnDefinition Width="140"/>
                     <ColumnDefinition Width="*"/>
                   </Grid.ColumnDefinitions>
-                  <TextBlock Text="{Binding TimeText}" Style="{StaticResource Sub}" FontSize="12" VerticalAlignment="Top"/>
-                  <TextBlock Grid.Column="1" Text="{Binding App}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}"/>
-                  <StackPanel Grid.Column="2">
+                  <Border Width="34" Height="34" CornerRadius="10" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding App, Converter={StaticResource InitialBrush}}">
+                    <TextBlock Text="{Binding App, Converter={StaticResource Initial}}" Foreground="White" FontWeight="Bold" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Border>
+                  <StackPanel Grid.Column="1" Margin="0,0,10,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding App}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}"/>
+                    <TextBlock Text="{Binding Path}" Style="{StaticResource RowDetail}"/>
+                  </StackPanel>
+                  <TextBlock Grid.Column="2" Text="{Binding TimeText}" Style="{StaticResource Sub}" FontSize="12" VerticalAlignment="Center"/>
+                  <StackPanel Grid.Column="3" VerticalAlignment="Center">
                     <TextBlock Text="{Binding Event}" TextWrapping="Wrap"/>
                     <TextBlock Text="{Binding Route}" FontSize="12" TextTrimming="CharacterEllipsis" ToolTip="{Binding Route}">
                       <TextBlock.Style>
                         <Style TargetType="TextBlock" BasedOn="{StaticResource Sub}">
+                          <Setter Property="TextWrapping" Value="NoWrap"/>
                           <Style.Triggers><DataTrigger Binding="{Binding HasRoute}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
                         </Style>
                       </TextBlock.Style>
@@ -150,13 +181,13 @@
       </Border>
 
       <!-- live connections -->
-      <Border x:Name="LiveCard" Style="{StaticResource Card}" Padding="8" Visibility="Collapsed">
+      <Border x:Name="LiveCard" Style="{StaticResource Card}" Padding="14,12" Visibility="Collapsed">
         <DockPanel>
-          <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-            <CheckBox x:Name="LivePause" DockPanel.Dock="Right" Content="Pause" VerticalAlignment="Center" Margin="8,0,0,0"/>
-            <CheckBox x:Name="LiveUdp" DockPanel.Dock="Right" Content="Show UDP" VerticalAlignment="Center" Margin="8,0,0,0" Click="LiveRefresh_Click"/>
-            <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="2,0,8,0" Foreground="{DynamicResource SubTextBrush}"/>
-            <TextBox x:Name="LiveFilter" TextChanged="LiveRefresh_Click" VerticalContentAlignment="Center" ToolTip="Filter by app, address or country"/>
+          <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <CheckBox x:Name="LivePause" DockPanel.Dock="Right" Content="Pause" VerticalAlignment="Center" Margin="10,0,0,0"/>
+            <CheckBox x:Name="LiveUdp" DockPanel.Dock="Right" Content="Show UDP" VerticalAlignment="Center" Margin="10,0,0,0" Click="LiveRefresh_Click"/>
+            <TextBox x:Name="LiveFilter" TextChanged="LiveRefresh_Click" VerticalContentAlignment="Center" h:ListUi.Hint="Search by app, address or country"
+                     ToolTip="Filter by app, address or country" AutomationProperties.Name="Search live connections"/>
           </DockPanel>
           <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
             <Button Content="Trace route" h:Icon.Glyph="&#xE81D;" Click="Trace_Click" ToolTip="Shows every hop (router) between this PC and the selected destination, with each hop's country"/>
@@ -168,20 +199,48 @@
             <Button Content="Copy" h:Icon.Glyph="&#xE8C8;" Click="LiveCopy_Click"/>
           </WrapPanel>
           <TextBox x:Name="TraceOut" DockPanel.Dock="Bottom" Height="150" IsReadOnly="True" FontFamily="Consolas" FontSize="12" Visibility="Collapsed"
-                   VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Margin="0,6,0,0"/>
-          <ListBox x:Name="LiveList" VirtualizingPanel.IsVirtualizing="True">
+                   VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Margin="0,6,0,0" AutomationProperties.Name="Trace route output"/>
+          <Grid DockPanel.Dock="Top" Margin="6,6,24,6">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="48"/><ColumnDefinition Width="24*"/><ColumnDefinition Width="13*"/><ColumnDefinition Width="31*"/><ColumnDefinition Width="17*"/><ColumnDefinition Width="15*"/></Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="1" Style="{StaticResource Sub}" FontSize="11.5" FontWeight="SemiBold" Text="APP"/>
+            <TextBlock Grid.Column="2" Style="{StaticResource Sub}" FontSize="11.5" FontWeight="SemiBold" Text="PROTOCOL"/>
+            <TextBlock Grid.Column="3" Style="{StaticResource Sub}" FontSize="11.5" FontWeight="SemiBold" Text="CONNECTED TO"/>
+            <TextBlock Grid.Column="4" Style="{StaticResource Sub}" FontSize="11.5" FontWeight="SemiBold" Text="STATE"/>
+            <TextBlock Grid.Column="5" Style="{StaticResource Sub}" FontSize="11.5" FontWeight="SemiBold" Text="COUNTRY"/>
+          </Grid>
+          <ListBox x:Name="LiveList" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                   VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" SelectionChanged="LiveList_SelectionChanged">
             <ListBox.ItemTemplate>
               <DataTemplate>
-                <Grid>
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="150"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="170"/>
-                  </Grid.ColumnDefinitions>
-                  <TextBlock Text="{Binding App}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}"/>
-                  <TextBlock Grid.Column="1" Text="{Binding Line}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Line}" Margin="8,0"/>
-                  <TextBlock Grid.Column="2" Text="{Binding Country}" Style="{StaticResource Sub}" TextTrimming="CharacterEllipsis"/>
+                <Grid ToolTip="{Binding Line}" Margin="0,4">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="48"/><ColumnDefinition Width="24*"/><ColumnDefinition Width="13*"/><ColumnDefinition Width="31*"/><ColumnDefinition Width="17*"/><ColumnDefinition Width="15*"/></Grid.ColumnDefinitions>
+                  <Border Width="34" Height="34" CornerRadius="10" HorizontalAlignment="Left" Background="{Binding App, Converter={StaticResource InitialBrush}}">
+                    <TextBlock Text="{Binding App, Converter={StaticResource Initial}}" Foreground="White" FontWeight="Bold" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Border>
+                  <StackPanel Grid.Column="1" Margin="0,0,8,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding App}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}"/>
+                    <TextBlock Text="{Binding Pid,StringFormat='PID {0}'}" Style="{StaticResource Sub}" FontSize="12"/>
+                  </StackPanel>
+                  <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,6,0">
+                    <TextBlock Text="{Binding Proto}" FontWeight="SemiBold" Foreground="{DynamicResource AccentLightBrush}"/>
+                    <TextBlock Text="{Binding Service}" Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap"/>
+                  </StackPanel>
+                  <StackPanel Grid.Column="3" Margin="0,0,8,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Destination}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                    <TextBlock Text="{Binding Source,StringFormat='from {0}'}" ToolTip="{Binding Source}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Style="{StaticResource Sub}" FontSize="12"/>
+                  </StackPanel>
+                  <Grid Grid.Column="4" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,6,0">
+                    <Border x:Name="StateWash" CornerRadius="9" Background="{DynamicResource SubTextBrush}" Opacity="0.16"/>
+                    <TextBlock x:Name="StateText" Text="{Binding State}" FontSize="12" FontWeight="SemiBold" Margin="9,3,9,4" TextWrapping="Wrap" Foreground="{DynamicResource SubTextBrush}"/>
+                  </Grid>
+                  <TextBlock Grid.Column="5" Text="{Binding Country}" VerticalAlignment="Center" TextWrapping="Wrap"/>
                 </Grid>
+                <DataTemplate.Triggers>
+                  <DataTrigger Binding="{Binding State}" Value="connected">
+                    <Setter TargetName="StateWash" Property="Background" Value="{DynamicResource GoodBrush}"/>
+                    <Setter TargetName="StateText" Property="Foreground" Value="{DynamicResource GoodBrush}"/>
+                  </DataTrigger>
+                </DataTemplate.Triggers>
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
@@ -189,42 +248,99 @@
       </Border>
 
       <!-- apps -->
-      <Border x:Name="AppsCard" Style="{StaticResource Card}" Padding="8">
-        <ListBox x:Name="List">
-          <ListBox.ItemTemplate>
-            <DataTemplate>
-              <Grid>
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="Auto"/>
-                  <ColumnDefinition Width="*"/>
-                  <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <CheckBox IsChecked="{Binding Allowed, Mode=OneWay}" Tag="{Binding}" Click="Toggle_Click" VerticalAlignment="Center" Margin="0,0,12,0"
-                          ToolTip="Ticked = allowed to use the internet"/>
-                <StackPanel Grid.Column="1">
-                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
-                  <TextBlock Text="{Binding Path}" Style="{StaticResource Sub}" FontSize="12" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
-                  <TextBlock FontSize="12" Foreground="{DynamicResource LabelBrush}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" ToolTip="{Binding CountriesText}">
-                    <Run Text="&#xE774;" FontFamily="{StaticResource IconFont}"/><Run Text=" "/><Run Text="{Binding CountriesText, Mode=OneWay}"/>
-                    <TextBlock.Style>
-                      <Style TargetType="TextBlock">
-                        <Style.Triggers><DataTrigger Binding="{Binding HasCountries}" Value="False"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
-                      </Style>
-                    </TextBlock.Style>
-                  </TextBlock>
-                </StackPanel>
-                <TextBlock Grid.Column="2" x:Name="State" Text="Allowed" Margin="12,0,4,0" VerticalAlignment="Center" Foreground="{DynamicResource GoodBrush}"/>
-              </Grid>
-              <DataTemplate.Triggers>
-                <DataTrigger Binding="{Binding Allowed}" Value="False">
-                  <Setter TargetName="State" Property="Text" Value="Blocked"/>
-                  <Setter TargetName="State" Property="Foreground" Value="{DynamicResource BadBrush}"/>
-                </DataTrigger>
-              </DataTemplate.Triggers>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
+      <Border x:Name="AppsCard" Style="{StaticResource Card}" Padding="14,12">
+        <DockPanel>
+          <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <Border DockPanel.Dock="Right" Style="{StaticResource TabBar}" Margin="10,0,0,0"><StackPanel Orientation="Horizontal">
+              <RadioButton x:Name="FAll" Content="All" GroupName="fwstate" IsChecked="True" Style="{StaticResource Tab}" Checked="AppFilter_Changed"/>
+              <RadioButton x:Name="FAllowed" Content="Allowed" GroupName="fwstate" Style="{StaticResource Tab}" Checked="AppFilter_Changed"/>
+              <RadioButton x:Name="FBlocked" Content="Blocked" GroupName="fwstate" Style="{StaticResource Tab}" Checked="AppFilter_Changed"/>
+            </StackPanel></Border>
+            <TextBox x:Name="AppSearch" h:ListUi.Hint="Search apps" TextChanged="AppSearch_Changed" VerticalContentAlignment="Center" AutomationProperties.Name="Search apps"/>
+          </DockPanel>
+          <Grid DockPanel.Dock="Top" Margin="6,4,24,6">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="48"/><ColumnDefinition Width="5*"/><ColumnDefinition Width="4*"/><ColumnDefinition Width="160"/><ColumnDefinition Width="70"/></Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="1" Text="APP" Style="{StaticResource Sub}" FontSize="11.5" FontWeight="SemiBold"/>
+            <TextBlock Grid.Column="2" Text="LAST CONNECTED" Style="{StaticResource Sub}" FontSize="11.5" FontWeight="SemiBold"/>
+            <TextBlock Grid.Column="3" Text="STATUS" Style="{StaticResource Sub}" FontSize="11.5" FontWeight="SemiBold"/>
+            <TextBlock Grid.Column="4" Text="INTERNET" Style="{StaticResource Sub}" FontSize="11.5" FontWeight="SemiBold"/>
+          </Grid>
+          <ListBox h:RowClick.Off="True" x:Name="List" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                   VirtualizingPanel.IsVirtualizing="True" SelectionChanged="List_SelectionChanged">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <Grid Margin="0,5">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="48"/>
+                    <ColumnDefinition Width="5*"/>
+                    <ColumnDefinition Width="4*"/>
+                    <ColumnDefinition Width="160"/>
+                    <ColumnDefinition Width="70"/>
+                  </Grid.ColumnDefinitions>
+                  <Border Width="36" Height="36" CornerRadius="10" HorizontalAlignment="Left" Background="{Binding Badge}">
+                    <TextBlock Text="{Binding Initial}" Foreground="White" FontWeight="Bold" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Border>
+                  <StackPanel Grid.Column="1" Margin="0,0,10,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis" ToolTip="{Binding App.Path}"/>
+                    <TextBlock Text="{Binding Detail}" Style="{StaticResource RowDetail}" FontSize="12"/>
+                  </StackPanel>
+                  <StackPanel Grid.Column="2" Margin="0,0,10,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Where}" TextTrimming="CharacterEllipsis" ToolTip="{Binding App.CountriesText}"/>
+                    <TextBlock Text="{Binding When}" Style="{StaticResource Sub}" FontSize="12" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                  </StackPanel>
+                  <Grid Grid.Column="3" HorizontalAlignment="Left" VerticalAlignment="Center">
+                    <Border x:Name="Wash" CornerRadius="9" Background="{DynamicResource GoodBrush}" Opacity="0.16"/>
+                    <Border x:Name="Edge" CornerRadius="9" BorderBrush="{DynamicResource GoodBrush}" BorderThickness="1" Opacity="0.3"/>
+                    <TextBlock x:Name="State" Text="{Binding StateText}" FontSize="12.5" FontWeight="SemiBold" Margin="10,3,10,4" Foreground="{DynamicResource GoodBrush}"/>
+                  </Grid>
+                  <CheckBox Grid.Column="4" IsChecked="{Binding App.Allowed, Mode=OneWay}" Tag="{Binding App}" Click="Toggle_Click" VerticalAlignment="Center"
+                            ToolTip="On = allowed to use the internet" AutomationProperties.Name="{Binding SwitchName}"/>
+                </Grid>
+                <DataTemplate.Triggers>
+                  <DataTrigger Binding="{Binding Tone}" Value="Bad">
+                    <Setter TargetName="Wash" Property="Background" Value="{DynamicResource BadBrush}"/>
+                    <Setter TargetName="Edge" Property="BorderBrush" Value="{DynamicResource BadBrush}"/>
+                    <Setter TargetName="State" Property="Foreground" Value="{DynamicResource BadBrush}"/>
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding Tone}" Value="Warn">
+                    <Setter TargetName="Wash" Property="Background" Value="{DynamicResource WarnBrush}"/>
+                    <Setter TargetName="Edge" Property="BorderBrush" Value="{DynamicResource WarnBrush}"/>
+                    <Setter TargetName="State" Property="Foreground" Value="{DynamicResource WarnBrush}"/>
+                  </DataTrigger>
+                </DataTemplate.Triggers>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
       </Border>
+
+      <!-- side column: countries of today's connections and the selected row's details -->
+      <ScrollViewer x:Name="SidePanel" Grid.Column="1" VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+          <Border Style="{StaticResource Card}" Padding="16,14" Margin="0,0,0,16">
+            <StackPanel>
+              <DockPanel Margin="0,0,0,6">
+                <TextBlock Text="&#xE774;" FontFamily="{StaticResource IconFont}" FontSize="16" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource AccentLightBrush}"/>
+                <TextBlock Text="Countries today" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+              </DockPanel>
+              <StackPanel x:Name="CountryRows"/>
+            </StackPanel>
+          </Border>
+          <Border x:Name="DetailCard" Style="{StaticResource Card}" Padding="16,14" Margin="0,0,0,16" Visibility="Collapsed">
+            <StackPanel x:Name="DetailRows"/>
+          </Border>
+          <Border Style="{StaticResource Card}" Padding="16,14" Margin="0,0,0,16">
+            <StackPanel>
+              <DockPanel Margin="0,0,0,6">
+                <TextBlock Text="&#xE946;" FontFamily="{StaticResource IconFont}" FontSize="16" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource AccentLightBrush}"/>
+                <TextBlock Text="Good to know" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+              </DockPanel>
+              <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,0,0,6" Text="Pick a row to see its details here."/>
+              <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Text="Windows Firewall rules stay active after FusionDeck closes. Every block or allow asks you first."/>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
     </Grid>
   </DockPanel>
 </UserControl>

@@ -16,7 +16,7 @@ internal static class Observations
     static readonly DispatcherTimer Timer=new(){Interval=TimeSpan.FromSeconds(5)};
     static AppSettings S=>AppSettings.Current;
     static readonly SystemMonitor Monitor=new();
-    static DateTime next,usbNext;
+    static DateTime next,usbNext,peakNext;
     static (DateTime At,long Bytes)? last;
     static List<Device>? previous;
     static HashSet<string> active=new();
@@ -37,7 +37,7 @@ internal static class Observations
     }
     internal static void Configure()
     {
-        Timer.IsEnabled=S.HistoryEnabled||S.AccessAlerts;
+        Timer.IsEnabled=S.HistoryEnabled||S.AccessAlerts||CpuLimits.TopMhz==null;
         if(!S.HistoryEnabled){previous=null;last=null;primed=false;}
         if(!S.AccessAlerts)active.Clear();
         if(S.HistoryEnabled&&!primed){Monitor.GetCpuUsage();next=DateTime.UtcNow.AddSeconds(5);primed=true;}
@@ -84,7 +84,7 @@ internal static class Observations
             last=(now,bytes);
         }catch{}
         return new(DateTime.Now,Monitor.GetCpuUsage(),Monitor.GetMemory().loadPercent,TemperatureService.ReadCelsius(),mbps,
-            a?.FanRpm(AsusAcpi.CpuFan),a?.Get(AsusAcpi.PerformanceMode)??-1,b.OnAc,b.ChargePercent);
+            a?.FanRpm(AsusAcpi.CpuFan),a?.EffectiveMode().Mode??-1,b.OnAc,b.ChargePercent);
     }
     internal static Week? Aggregate(Frame x,IEnumerable<Week> history)
     {
@@ -134,6 +134,12 @@ internal static class Observations
         busy=true;
         try
         {
+            // Learn the CPU's real top speed during normal use (only while turbo is allowed), so speed limits it can't reach are hidden.
+            if(DateTime.UtcNow>=peakNext)
+            {
+                peakNext=DateTime.UtcNow.AddSeconds(15);
+                if(!S.CpuBoostOff&&S.CpuMaxMhz==0)try{await Task.Run(StressTest.SampleClock);}catch{}
+            }
             if(S.AccessAlerts)
             {
                 List<(string App,DateTime Start,DateTime? Stop)>? rows=null;

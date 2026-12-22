@@ -14,6 +14,9 @@ public static class TemperatureService
     {
         // ASUS laptops report the real CPU temperature through ATKACPI – prefer it.
         try { if (AsusAcpi.Instance?.CpuTempC() is int asus) return asus; } catch { }
+        // Any other PC: the built-in sensor library reads the real CPU temperature once PawnIO is installed.
+        // Without PawnIO it cannot read the CPU, so it is not started just for this.
+        try { if (HardwareSensors.PawnIoInstalled && HardwareSensors.CpuTemperature() is double cpu) return Math.Round(cpu, 1); } catch { }
 
         var readings = new List<double>();
 

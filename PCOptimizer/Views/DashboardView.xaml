@@ -89,7 +89,7 @@
             </Ellipse>
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
               <TextBlock x:Name="CkCpuText" Text="–" FontSize="40" FontWeight="Light" HorizontalAlignment="Center"/>
-              <TextBlock Text="C P U   L O A D" Style="{StaticResource Sub}" FontSize="11" HorizontalAlignment="Center"/>
+              <TextBlock Text="C P U   L O A D" Style="{StaticResource Sub}" FontSize="12" HorizontalAlignment="Center"/>
             </StackPanel>
           </Grid>
           <!-- centre: system health -->
@@ -103,7 +103,7 @@
               <TextBlock x:Name="CkHealthText" Text="…" FontSize="72" FontWeight="Light" HorizontalAlignment="Center">
                 <TextBlock.Effect><DropShadowEffect Color="#7DD3FC" BlurRadius="20" ShadowDepth="0" Opacity="0.7"/></TextBlock.Effect>
               </TextBlock>
-              <TextBlock Text="S Y S T E M   H E A L T H" Style="{StaticResource Sub}" FontSize="11" HorizontalAlignment="Center"/>
+              <TextBlock Text="S Y S T E M   H E A L T H" Style="{StaticResource Sub}" FontSize="12" HorizontalAlignment="Center"/>
               <TextBlock x:Name="CkHealthNote" Text="Smart Scan not run yet" FontSize="12" Margin="0,10,0,0" HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="190" TextWrapping="Wrap"/>
             </StackPanel>
           </Grid>
@@ -115,7 +115,7 @@
             </Ellipse>
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
               <TextBlock x:Name="CkTempText" Text="–" FontSize="40" FontWeight="Light" HorizontalAlignment="Center"/>
-              <TextBlock Text="C P U   T E M P" Style="{StaticResource Sub}" FontSize="11" HorizontalAlignment="Center"/>
+              <TextBlock Text="C P U   T E M P" Style="{StaticResource Sub}" FontSize="12" HorizontalAlignment="Center"/>
             </StackPanel>
           </Grid>
         </Grid>

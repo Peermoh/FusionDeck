@@ -22,7 +22,7 @@ public static class AppChangeWatch
     {
         if (_timer != null) return;
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
-        _timer.Tick += async (_, _) => await CheckAsync();
+        _timer.Tick += async (_, _) => await PCOptimizer.Helpers.SafeTick.Run("App changes", CheckAsync);
         _timer.Start();
         _ = CheckAsync();
     }

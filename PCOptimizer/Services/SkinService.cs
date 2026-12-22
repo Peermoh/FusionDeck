@@ -157,6 +157,7 @@ public static class SkinService
         d["GlyphGlow"] = s.Glow is Color g ? new DropShadowEffect { Color = g, BlurRadius = 14, ShadowDepth = 0, Opacity = 0.9 } : new DropShadowEffect { BlurRadius = 0, ShadowDepth = 0, Opacity = 0 };
         d["KnobEffect"] = s.Glow is Color g2 ? new DropShadowEffect { Color = g2, BlurRadius = 10, ShadowDepth = 0, Opacity = 1 } : new DropShadowEffect { BlurRadius = 0, ShadowDepth = 0, Opacity = 0 };
         if (s.TextSwitch && Application.Current.Resources["TextSwitch"] is Style ts) d[typeof(CheckBox)] = ts;
+        Aurora.EnsureEdge(d);
         return d;
     }
 
@@ -175,6 +176,26 @@ public static class SkinService
             // keep the existing brush objects where possible (styles already point at them)
             if (res[key] is SolidColorBrush b && !b.IsFrozen && d[key] is SolidColorBrush nb) {b.Color = nb.Color;b.Opacity=nb.Opacity;}
             else res[key] = d[key];
+        }
+    }
+
+    /// <summary>
+    /// Copies a skin's colours into the application-wide resources (keeping the existing brush objects), so
+    /// windows other than the main one – dialogs, pop-up windows, the gadget when it follows the app – show the
+    /// skin chosen in Appearance and not the one the app started with.
+    /// </summary>
+    internal static void ShareWithAllWindows(ResourceDictionary d)
+    {
+        var res = Application.Current?.Resources;
+        if (res == null) return;
+        foreach (var key in d.Keys)
+        {
+            try
+            {
+                if (d[key] is SolidColorBrush nb && res[key] is SolidColorBrush b && !b.IsFrozen) { b.Color = nb.Color; b.Opacity = nb.Opacity; }
+                else if (d[key] is Brush or CornerRadius or Thickness or FontFamily or double) res[key] = d[key];
+            }
+            catch { /* a value that cannot be shared keeps the start-up one */ }
         }
     }
 

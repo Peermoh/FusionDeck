@@ -18,6 +18,15 @@ public static class RowClick
     private static readonly MethodInfo? OnClick = typeof(ButtonBase).GetMethod("OnClick", BindingFlags.Instance | BindingFlags.NonPublic);
     private static ListBoxItem? _downOn;
 
+    /// <summary>
+    /// Set on a list whose row click means "show details" or whose box is an on/off switch that changes the PC:
+    /// there a row click only selects, and the box must be clicked itself (so reading a row never ticks or switches anything).
+    /// </summary>
+    public static readonly DependencyProperty OffProperty =
+        DependencyProperty.RegisterAttached("Off", typeof(bool), typeof(RowClick), new PropertyMetadata(false));
+    public static bool GetOff(DependencyObject o) => (bool)o.GetValue(OffProperty);
+    public static void SetOff(DependencyObject o, bool v) => o.SetValue(OffProperty, v);
+
     public static void Install()
     {
         EventManager.RegisterClassHandler(typeof(ListBoxItem), UIElement.PreviewMouseLeftButtonDownEvent,
@@ -30,6 +39,7 @@ public static class RowClick
     {
         if (sender is not ListBoxItem item || !ReferenceEquals(_downOn, item)) return;
         _downOn = null;
+        if (ItemsControl.ItemsControlFromItemContainer(item) is { } owner && GetOff(owner)) return;
         if(item.DataContext is Services.FoundFile && ItemsControl.ItemsControlFromItemContainer(item) is ListBox {Name:"FileList"})return;
         // a click on something that already reacts to clicks: leave it alone
         for (var d = e.OriginalSource as DependencyObject; d != null && d != item; d = Parent(d))
